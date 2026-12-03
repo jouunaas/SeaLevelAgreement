@@ -72,6 +72,11 @@ PALETTE = {
     "SLA_DialFace": M((0.93, 0.91, 0.84), 0.0, 0.5, grime=0.1),
     "SLA_AccentA": M((0.85, 0.20, 0.30), 0.0, 0.4, grime=0.0),             # dog-sample props (hats, boards, balls)
     "SLA_AccentB": M((0.20, 0.55, 0.85), 0.0, 0.4, grime=0.0),
+    # founder hats (forge_hat_*.py; never tinted, the player picks the hat)
+    "SLA_Knit": M((0.66, 0.19, 0.15), 0.0, 0.06, grime=0.15),             # harbour-red fisherman beanie
+    "SLA_CapNavy": M((0.11, 0.15, 0.27), 0.0, 0.22, grime=0.15),          # company cap crown and brim
+    "SLA_CapCream": M((0.93, 0.90, 0.82), 0.0, 0.25, grime=0.1),          # cap patch, beanie label
+    "SLA_Logo": M((0.98, 0.47, 0.12), 0.0, 0.35, grime=0.0),              # the company orange (the badge band)
     # collider proxies (never rendered)
     "COLLIDER": M((1.0, 0.0, 1.0), 0.0, 0.0),
 }

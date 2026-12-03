@@ -22,11 +22,16 @@ namespace SLA.Dev
         SlaGame G => SlaGame.I;
         Player P => G.Player;
         string _role, _test;
-        readonly List<string> _result = new();
-        bool _failed;
+        // static: a test that leaves to the title (a scene reload) carries on in the next driver with the same results
+        static readonly List<string> _result = new();
+        static bool _failed;
+        static bool _leavingOnPurpose;
+        /// <summary>True while a test is leaving to the title on purpose: the reloaded game adds a new driver.</summary>
+        public static bool Resumes => _leavingOnPurpose;
 
         IEnumerator Start()
         {
+            _leavingOnPurpose = false;
             Capture.Open(Args.Get("-slaCapture", "Captures/test"));
             _role = Args.Get("-slaRole", "host");
             _test = Args.Get("-slaTest", Args.Has("-slaTour") ? "tour" : "first");
@@ -49,6 +54,11 @@ namespace SLA.Dev
                 ("coopfour", _) => FourGuest(),
                 ("save", "host") => SaveFirst(),
                 ("save", "load") => SaveContinue(),
+                ("founder", "host") => FounderHost(),
+                ("founder", "guest") => FounderGuest(),
+                ("founder", "late") => FounderLate(),
+                ("founder", "rejoin") => FounderRejoin(),
+                ("founder", "solo") => FounderSolo(),
                 _ => Unknown(),
             };
             yield return run;
@@ -63,7 +73,7 @@ namespace SLA.Dev
         /// stop, instead of leaving a process that never writes its result.</summary>
         void OnDestroy()
         {
-            if (_finished || _role == null) return;
+            if (_finished || _role == null || _leavingOnPurpose) return;
             Check("session_still_up", false, "the session ended under the test: " + (G != null ? G.Status : "?"));
             Finish();
         }

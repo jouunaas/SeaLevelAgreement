@@ -1,6 +1,12 @@
 # Sea Level Agreement: handoff
 
-State on 2026-12-02. The vertical slice is built and a bot plays it end to end without dev commands (solo). Co-op is
+**2026-12-03: the founder.** Every player is now the owner's founder character (`Founder_Character.fbx`): rigged,
+with a voice-driven mouth (crew voice chat, push to talk on V), gaze and blinks, four expressions (1-4), colours and
+hats in a wardrobe on the title screen and in the pause menu, and a badge (HOLD B) that clocks you in at the
+terminal. Its own handoff, with controls, paths, tests, what is not verified and how to add a hat or a palette:
+**[FOUNDER.md](FOUNDER.md)**. Wire protocol `sla-2`: older builds cannot join.
+
+State of the slice on 2026-12-02. The vertical slice is built and a bot plays it end to end without dev commands (solo). Co-op is
 tested by bots through the first failure and its crew fix, and by the network tests below (late join, disconnect,
 simultaneous purchase); no bot crew has played the whole slice together. Every automated test below passes.
 
@@ -11,7 +17,7 @@ reviewed by the owner. The first visible launch is also the first click-through.
 
 ## Where the build is and how to run it
 
-- **Build**: `Build\SeaLevelAgreement\SeaLevelAgreement.exe` (Windows x64, about 100 MB, self-contained). Copy the whole
+- **Build**: `Build\SeaLevelAgreement\SeaLevelAgreement.exe` (Windows x64, about 112 MB, self-contained). Copy the whole
   `Build\SeaLevelAgreement` folder to share it; the game reads nothing from `NewUnityPatch` (a copy elsewhere passes
   the tests, see [Standalone proof](#standalone-proof)).
 - **Save file** (solo or host; guests keep none):
@@ -24,7 +30,10 @@ reviewed by the owner. The first visible launch is also the first click-through.
   - **PLAY SOLO**: a fresh harbour, no network.
   - **HOST CO-OP**: a fresh harbour that friends can join. **CONTINUE**: the host's autosave, also open to friends.
   - **JOIN A FRIEND**: type the host's IP address and press **JOIN**.
-  - **YOUR NAME**: what the crew sees over your head. It starts as your Windows user name; change it here.
+  - **YOUR NAME**: what the crew sees over your head. It starts as your Windows user name; change it here. With
+    Steam running, your badge shows your Steam name and picture once the host has checked your Steam ticket (Valve's
+    test app 480: Steam shows you as playing "Spacewar"; `-slaNoSteam` turns Steam off).
+  - **Wardrobe** (beside the main panel, and in the pause menu): palette, body and polo colour, hat, expression.
 
 ### Playing with a friend
 
@@ -56,7 +65,10 @@ reviewed by the owner. The first visible launch is also the first click-through.
 | F or middle mouse | point: a ping everyone sees |
 | R (hold 3 s) | the quay winch hauls you back onto the float from anywhere |
 | Crane console | E take the controls; A/D slew, W/S boom out/in, R/F hook up/down, E hook on/off, Q leave |
-| Esc / F1 | pause menu (and closes the terminal) / hide the HUD |
+| B (hold) | hold your badge out; at the contract terminal, clock in as the order's operator |
+| 1 / 2 / 3 / 4 | expression: deadpan / pleased / suspicious / panic |
+| V (hold) | push to talk (pause menu → VOICE: open mic, mic off, crew volume, mute a crewmate) |
+| Esc / F1 | pause menu (wardrobe, voice; closes the terminal) / hide the HUD |
 
 The HUD's bottom line repeats the context keys. Not built: Tab crew panel, Alt free cursor, gamepad.
 
@@ -110,20 +122,22 @@ coughing 7 times a second, gain 0.78).
 ## Tests
 
 All run hidden and muted from Git Bash, `bash Tools/sla.sh <name>` (`Tools/coop.py` launches the players). Everything
-below ran on the final build (2026-12-02 21:18), one suite: check-props, build, every test, the bench, the standalone
-proof (log: `Docs\evidence\m2-m6\suite-2026-12-02.txt`).
+below ran on the founder build (2026-12-03 13:44), one suite: build, check-props, every test (log:
+`Docs\evidence\founder\results\suite-2026-12-03.txt`); then the standalone proof. The bench figures further down
+are from the 2026-12-02 build, before the founder.
 
 | Test | What it proves | Result |
 |---|---|---|
 | `capture` | the solo bot plays the whole slice at 1920×1080 and saves the frames below | PASS, 41 checks |
-| `slice` | the same with no dev verbs: float, second rack, spit walk, crane lift, rush, THE BIG ONE, result card, still playable after | PASS, 41 checks, 185 s at 8× |
+| `slice` | the same with no dev verbs: float, second rack, spit walk, crane lift, rush, THE BIG ONE, result card, still playable after | PASS, 41 checks, 186 s at 8× |
 | `first-solo` | a new player reaches the first failure and fixes it alone | PASS, 18 checks (also from the standalone copy) |
 | `first` | host + guest: the guest sees everything, the crew fix | PASS, 31 checks |
-| `coop` | the host sees the intake in the guest's hands; a late joiner after a 0.6 m drop, the float and the second rack sees all of it; paired SYNC lines match | PASS, 29 checks: the host sees the intake 0.52 m from the guest's hip; the late joiner sees the 0.75 m drop, the floating intake, the second rack and the latched head; 76 + 74 paired SYNC lines, 0 mismatches; the host's pause menu shows a LAN address and port 7788 |
+| `coop` | the host sees the intake in the guest's hands; a late joiner after a 0.6 m drop, the float and the second rack sees all of it; paired SYNC lines match | PASS, 29 checks: the host sees the intake 0.52 m from the guest's hip; the late joiner sees the 0.75 m drop, the floating intake, the second rack and the latched head; 73 + 75 paired SYNC lines, 0 mismatches; the host's pause menu shows a LAN address and port 7788 |
 | `coopfour` | four players; two guests press BUY on the same item in the same frame: one purchase | PASS, 13 checks (guest3 bought; guest2 was told "ALREADY ORDERED BY GUEST3"; money charged once) |
 | `drop` | a guest disconnects while holding the intake: the host drops it where it can be reached; the guest rejoins and regrabs it | PASS, 16 checks (the head lands Resting on the deck; the rejoiner gets the same slot and regrabs it) |
 | `save` | play, save, quit, CONTINUE: every saved field and item identical | PASS, 6 checks (13 fields and 4 items identical; also from the standalone copy) |
-| `check-props` | every forged model against its contract | PASS, 171/0 |
+| `check-props` | every forged model against its contract | PASS, 195/0 (the founder and two hats added) |
+| `founder` (2026-12-03) | the founder: see [FOUNDER.md](FOUNDER.md#tests-and-what-they-used) | PASS, 70 checks, 83 s (also from the standalone copy) |
 
 Dev commands appear only in `coop`, `coopfour`, `drop`, `save` and `bench`, where the test is about the network, the
 save file or frame time, and they are named in each log.
@@ -131,18 +145,21 @@ save file or frame time, and they are named in each log.
 One harness fix during the day: `coop` first reported 2 "mismatches" at harbour t 247.47. A job was paid between
 two host samples (t 247.20 and 248.00), and the guest's sample was paired with the earlier one. The comparison now
 requires the guest's whole state to equal the host sample just before or just after; a planted desync still fails it.
-Summaries, reports and key frames: `Docs\evidence\m2-m6\` (`suite-2026-12-02.txt` is the suite's own log).
+Summaries, reports and key frames: `Docs\evidence\m2-m6\` (the 2026-12-02 suite) and `Docs\evidence\founder\`
+(this one). `test sim solo` and `test sim duo` (the harbour simulation without graphics) also pass.
 
 ## Standalone proof
 
-`Build\SeaLevelAgreement` (102 MB, 180 files) was copied outside `NewUnityPatch` (to a temp folder), and `save` and
-`first-solo` were run from the copy: both PASS (`Docs\evidence\m2-m6\standalone-proof.txt`). A case-insensitive grep of
+`Build\SeaLevelAgreement` (113 MB, 183 files) was copied outside `NewUnityPatch` (to a temp folder), and `save`,
+`first-solo` and `founder` were run from the copy: all three PASS (6, 18 and 70 checks) (`Docs\evidence\founder\results\standalone-proof.txt`;
+the 2026-12-02 proof is in `Docs\evidence\m2-m6\`). The copy carries `steam_api64.dll` and no `steam_appid.txt`
+(the app id is set in code). A case-insensitive grep of
 every file in the copy finds no `Thalassophobia`, `MoneyBin`, `MokkiWeekend`, `SaunaWeekend` or `BeforeItComesBack`.
-It finds `NewUnityPatch` in three places, none of them a path the game reads:
+It finds `NewUnityPatch` in four places, none of them a path the game reads:
 
 - `app.info` and `globalgamemanagers`: the company name (see the save file above).
-- `Telepathy.dll`: the debug record of the locally compiled assembly holds this project's own `Library\Bee` path,
-  which includes the Windows user name. Harmless; it only names where the file was compiled.
+- `Telepathy.dll` and (since the founder) `com.rlabrecque.steamworks.net.dll`: the debug record of each locally
+  compiled assembly holds this project's own `Library\Bee` path, which includes the Windows user name. Harmless; it only names where the file was compiled.
 
 Unity writes a `…_BurstDebugInformation_DoNotShip` folder into the player folder; `sla.sh build` now moves it to
 `Build\BurstDebugInformation_DoNotShip`, so `Build\SeaLevelAgreement` is exactly what to share.
@@ -170,7 +187,9 @@ Comparisons:
   harbour is outdoors and bright and 62 % read as pale grey. This was an agent's comparison; the owner has not
   reviewed it.
 
-Keepers from the final run are in `Docs\evidence\m2-m6\` (frames, summaries, reports, the suite log).
+Keepers from the final run are in `Docs\evidence\m2-m6\` (frames, summaries, reports, the suite log). The founder's
+frames (`Captures\founder\<role>\`) are listed in [FOUNDER.md](FOUNDER.md#tests-and-what-they-used); keepers in
+`Docs\evidence\founder\frames\`.
 
 ## Performance
 
@@ -209,16 +228,25 @@ version.
   should click through HOST CO-OP / JOIN once.
 - **Never tested between two PCs**: all co-op runs were 2-4 copies on one PC over 127.0.0.1.
 - **Nobody has listened to the audio**: every run was muted; the pump and rack sounds are checked as logged
-  synthesiser parameters only.
-- **The shared folder names its builder**: `Telepathy.dll`'s debug record contains this PC's project path, Windows
+  synthesiser parameters only, and the voice chat ran on a synthetic speech buzz, never a microphone.
+- **The shared folder names its builder**: the debug records of `Telepathy.dll` and the Steamworks.NET dll contain this PC's project path, Windows
   user name included (see [Standalone proof](#standalone-proof)).
 - **Art nits**: the intake head is small in the frame from the float; the hose has small kinks where it bends hard,
   and the slack red hose zig-zags once the sea is far down (visible in `finale_mark.png`).
   (The white stripe across the crane post is the old-waterline salt mark: the crane stood in the sea up to there.)
-- Not built (paper only): stages 3-5, gamepad, voice chat, character customisation, more than one save slot.
+- **The founder**: see [FOUNDER.md](FOUNDER.md#not-verified-and-known-defects) (live Steam, real microphones and
+  two PCs are not verified; a small dent at one mouth corner).
+- Not built (paper only): stages 3-5, gamepad, Steam lobbies and invites, more than one save slot.
 
 ## Tooling notes updated in the parent folder
 
+2026-12-03 (the founder): `..\TOOL_GUIDE.md` gained the founder character forge, fitted hats, the `founder` test and
+voice chat, with this build's lessons (Unity's four bones a vertex, Workbench renders hide self-shadow folds,
+per-role save files, scripted bots, a test that survives a scene reload); `..\TOOL_CATALOG.md` gained four rows.
+`py -3.11 Tooling/update_inventory.py` was re-run. The donors (MokkiWeekend, Thalassophobia, MoneyBin) were read,
+never written.
+
+2026-12-02:
 `..\TOOL_GUIDE.md` and `..\TOOL_CATALOG.md` were corrected where this build found them out of date (Blender 5.1.2,
 hidden runs, the BeforeItComesBack and MokkiWeekend entries) and gained this project's tools: the co-op harness,
 the forged-props contract, the FFT ocean copy, A/B sheets, the bench, and a networking gotchas section.

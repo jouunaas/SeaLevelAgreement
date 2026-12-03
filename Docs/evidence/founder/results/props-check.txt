@@ -1,0 +1,212 @@
+PASS Bracket unit scale everywhere (root (1.00, 1.00, 1.00))
+PASS Bracket root rotation (0.00, 0.00, 0.00)
+PASS Bracket.Socket_Seat pos (0.000, -1.050, 0.250) (want (0.000, -1.050, 0.250), off 0.00 mm) fwd (0.000, 0.000, 1.000) (want (0.000, 0.000, 1.000), 0.00 deg) up (0.000, 1.000, 0.000) (want (0.000, 1.000, 0.000), 0.00 deg)
+PASS Bracket.Socket_Seat handedness 1.000 (no mirroring)
+PASS Bracket sockets checked: 1
+PASS Bracket materials SLA_Galv(SLA/Stylized), SLA_SteelDark(SLA/Stylized), SLA_Rubber(SLA/Stylized), SLA_Interact(SLA/Stylized)
+PASS Bracket vertex AO present on 1 meshes, 1224 tris
+PASS Bracket colliders COL_Box_Arm:BoxCollider
+INFO Bracket bounds size (0.524, 1.175, 0.813) centre (0.000, -0.528, 0.176)
+PASS CoolingTower unit scale everywhere (root (1.00, 1.00, 1.00))
+PASS CoolingTower root rotation (0.00, 0.00, 0.00)
+PASS CoolingTower.Socket_Fan pos (0.000, 2.040, 0.000) (want (0.000, 2.040, 0.000), off 0.00 mm) fwd (0.000, 1.000, 0.000) (want (0.000, 1.000, 0.000), 0.00 deg) up (0.000, 0.000, 1.000) (want (0.000, 0.000, 1.000), 0.00 deg)
+PASS CoolingTower.Socket_Fan handedness 1.000 (no mirroring)
+PASS CoolingTower.Socket_Steam pos (0.000, 2.150, 0.000) (want (0.000, 2.150, 0.000), off 0.00 mm) fwd (0.000, 1.000, 0.000) (want (0.000, 1.000, 0.000), 0.00 deg) up (0.000, 0.000, 1.000) (want (0.000, 0.000, 1.000), 0.00 deg)
+PASS CoolingTower.Socket_Steam handedness 1.000 (no mirroring)
+PASS CoolingTower sockets checked: 2
+PASS CoolingTower materials SLA_PaintTeal(SLA/Stylized), SLA_Galv(SLA/Stylized), SLA_SteelDark(SLA/Stylized), SLA_PaintCream(SLA/Stylized)
+PASS CoolingTower vertex AO present on 2 meshes, 5608 tris
+PASS CoolingTower colliders COL_Capsule_Tower:CapsuleCollider
+INFO CoolingTower bounds size (1.872, 2.150, 1.540) centre (-0.034, 1.075, 0.000)
+PASS Crane unit scale everywhere (root (1.00, 1.00, 1.00))
+PASS Crane root rotation (0.00, 0.00, 0.00)
+PASS Crane.Socket_JibTip pos (0.000, 3.000, 11.500) (want (0.000, 3.000, 11.500), off 0.00 mm) fwd (0.000, -1.000, 0.000) (want (0.000, -1.000, 0.000), 0.00 deg) up (0.000, 0.000, 1.000) (want (0.000, 0.000, 1.000), 0.00 deg)
+PASS Crane.Socket_JibTip handedness 1.000 (no mirroring)
+PASS Crane sockets checked: 1
+PASS Crane materials SLA_SteelDark(SLA/Stylized), SLA_Galv(SLA/Stylized), SLA_HazardYellow(SLA/Stylized), SLA_Interact(SLA/Stylized)
+PASS Crane vertex AO present on 3 meshes, 4724 tris
+PASS Crane colliders COL_Capsule_Post:CapsuleCollider
+INFO Crane bounds size (1.040, 3.345, 12.440) centre (-0.020, 1.672, 5.510)
+PASS CraneHook unit scale everywhere (root (1.00, 1.00, 1.00))
+PASS CraneHook root rotation (0.00, 0.00, 0.00)
+PASS CraneHook.Socket_Eye pos (0.000, -0.450, 0.000) (want (0.000, -0.450, 0.000), off 0.00 mm) fwd (0.000, -1.000, 0.000) (want (0.000, -1.000, 0.000), 0.00 deg) up (0.000, 0.000, 1.000) (want (0.000, 0.000, 1.000), 0.00 deg)
+PASS CraneHook.Socket_Eye handedness 1.000 (no mirroring)
+PASS CraneHook sockets checked: 1
+PASS CraneHook materials SLA_SteelDark(SLA/Stylized), SLA_HazardYellow(SLA/Stylized), SLA_Interact(SLA/Stylized)
+PASS CraneHook vertex AO present on 1 meshes, 716 tris
+PASS CraneHook colliders COL_Box_Hook:BoxCollider
+INFO CraneHook bounds size (0.220, 0.476, 0.250) centre (0.000, -0.239, 0.000)
+PASS Crate unit scale everywhere (root (1.00, 1.00, 1.00))
+PASS Crate root rotation (0.00, 0.00, 0.00)
+PASS Crate.Socket_Grip pos (0.000, 0.600, 0.450) (want (0.000, 0.600, 0.450), off 0.00 mm) fwd (0.000, 0.000, -1.000) (want (0.000, 0.000, -1.000), 0.00 deg) up (0.000, 1.000, 0.000) (want (0.000, 1.000, 0.000), 0.00 deg)
+PASS Crate.Socket_Grip handedness 1.000 (no mirroring)
+PASS Crate sockets checked: 1
+PASS Crate materials SLA_TimberDark(SLA/Stylized), SLA_Timber(SLA/Stylized), SLA_Interact(SLA/Stylized), SLA_SteelDark(SLA/Stylized)
+PASS Crate vertex AO present on 1 meshes, 1784 tris
+PASS Crate colliders COL_Box_Crate:BoxCollider
+INFO Crate bounds size (0.920, 0.710, 1.087) centre (0.000, 0.350, 0.000)
+PASS Crew unit scale everywhere (root (1.00, 1.00, 1.00))
+PASS Crew root rotation (0.00, 0.00, 0.00)
+PASS Crew.Socket_HandL pos (-0.270, 0.840, 0.010) (want (-0.270, 0.840, 0.010), off 0.00 mm) fwd (0.000, 0.000, 1.000) (want (0.000, 0.000, 1.000), 0.00 deg) up (0.000, 1.000, 0.000) (want (0.000, 1.000, 0.000), 0.00 deg)
+PASS Crew.Socket_HandL handedness 1.000 (no mirroring)
+PASS Crew.Socket_HandR pos (0.270, 0.840, 0.010) (want (0.270, 0.840, 0.010), off 0.00 mm) fwd (0.000, 0.000, 1.000) (want (0.000, 0.000, 1.000), 0.00 deg) up (0.000, 1.000, 0.000) (want (0.000, 1.000, 0.000), 0.00 deg)
+PASS Crew.Socket_HandR handedness 1.000 (no mirroring)
+PASS Crew.Socket_Head pos (0.000, 1.750, 0.000) (want (0.000, 1.750, 0.000), off 0.00 mm) fwd (0.000, 0.000, 1.000) (want (0.000, 0.000, 1.000), 0.00 deg) up (0.000, 1.000, 0.000) (want (0.000, 1.000, 0.000), 0.00 deg)
+PASS Crew.Socket_Head handedness 1.000 (no mirroring)
+PASS Crew sockets checked: 3
+PASS Crew materials SLA_Cloth(SLA/Stylized), SLA_SteelDark(SLA/Stylized), SLA_CrewVest(SLA/Stylized), SLA_White(SLA/Stylized), SLA_Galv(SLA/Stylized), SLA_Skin(SLA/Stylized), SLA_CrewHat(SLA/Stylized)
+PASS Crew vertex AO present on 6 meshes, 3248 tris
+PASS Crew colliders (none by design) 
+INFO Crew bounds size (0.664, 1.750, 0.390) centre (0.000, 0.875, 0.015)
+PASS Dog unit scale everywhere (root (1.00, 1.00, 1.00))
+PASS Dog root rotation (0.00, 0.00, 0.00)
+PASS Dog.Socket_Paw pos (0.070, 0.055, 0.175) (want (0.070, 0.055, 0.175), off 0.00 mm) fwd (0.000, 0.000, 1.000) (want (0.000, 0.000, 1.000), 0.00 deg) up (0.000, 1.000, 0.000) (want (0.000, 1.000, 0.000), 0.00 deg)
+PASS Dog.Socket_Paw handedness 1.000 (no mirroring)
+PASS Dog.Socket_Face pos (0.000, 0.552, 0.207) (want (0.000, 0.552, 0.207), off 0.00 mm) fwd (0.000, 0.000, 1.000) (want (0.000, 0.000, 1.000), 0.00 deg) up (0.000, 1.000, 0.000) (want (0.000, 1.000, 0.000), 0.00 deg)
+PASS Dog.Socket_Face handedness 1.000 (no mirroring)
+PASS Dog.Socket_Head pos (0.000, 0.605, 0.110) (want (0.000, 0.605, 0.110), off 0.00 mm) fwd (0.000, 0.000, 1.000) (want (0.000, 0.000, 1.000), 0.00 deg) up (0.000, 1.000, 0.000) (want (0.000, 1.000, 0.000), 0.00 deg)
+PASS Dog.Socket_Head handedness 1.000 (no mirroring)
+PASS Dog sockets checked: 3
+PASS Dog materials SLA_Fur(SLA/Stylized), SLA_FurLight(SLA/Stylized), SLA_AccentA(SLA/Stylized), SLA_Nose(SLA/Stylized), SLA_SteelDark(SLA/Stylized), SLA_Lens(SLA/Stylized), SLA_Timber(SLA/Stylized), SLA_White(SLA/Stylized), SLA_AccentB(SLA/Stylized)
+PASS Dog vertex AO present on 9 meshes, 5248 tris
+PASS Dog colliders (none by design) 
+INFO Dog bounds size (0.690, 0.753, 0.700) centre (-0.070, 0.374, -0.025)
+PASS FloatIntake unit scale everywhere (root (1.00, 1.00, 1.00))
+PASS FloatIntake root rotation (0.00, 0.00, 0.00)
+PASS FloatIntake.Socket_Grip pos (-0.450, 0.330, 0.000) (want (-0.450, 0.330, 0.000), off 0.00 mm) fwd (0.000, 0.000, -1.000) (want (0.000, 0.000, -1.000), 0.00 deg) up (0.000, 1.000, 0.000) (want (0.000, 1.000, 0.000), 0.00 deg)
+PASS FloatIntake.Socket_Grip handedness 1.000 (no mirroring)
+PASS FloatIntake.Socket_HoseOut pos (0.000, 0.380, -0.100) (want (0.000, 0.380, -0.100), off 0.00 mm) fwd (0.000, 0.000, -1.000) (want (0.000, 0.000, -1.000), 0.00 deg) up (0.000, 1.000, 0.000) (want (0.000, 1.000, 0.000), 0.00 deg)
+PASS FloatIntake.Socket_HoseOut handedness 1.000 (no mirroring)
+PASS FloatIntake.Socket_WaterIn pos (0.000, -0.550, 0.000) (want (0.000, -0.550, 0.000), off 0.00 mm) fwd (0.000, -1.000, 0.000) (want (0.000, -1.000, 0.000), 0.00 deg) up (-1.000, 0.000, 0.000) (want (-1.000, 0.000, 0.000), 0.00 deg)
+PASS FloatIntake.Socket_WaterIn handedness 1.000 (no mirroring)
+PASS FloatIntake sockets checked: 3
+PASS FloatIntake materials SLA_HazardYellow(SLA/Stylized), SLA_Rubber(SLA/Stylized), SLA_Galv(SLA/Stylized), SLA_SteelDark(SLA/Stylized), SLA_PaintTeal(SLA/Stylized), SLA_HoseBlue(SLA/Stylized), SLA_Interact(SLA/Stylized)
+PASS FloatIntake vertex AO present on 1 meshes, 4404 tris
+PASS FloatIntake colliders COL_Box_Float:BoxCollider, COL_Capsule_Strainer:CapsuleCollider
+INFO FloatIntake bounds size (1.220, 1.002, 1.220) centre (0.000, -0.049, 0.000)
+PASS Hat_Beanie unit scale everywhere (root (1.00, 1.00, 1.00))
+PASS Hat_Beanie root rotation (0.00, 0.00, 0.00)
+PASS Hat_Beanie sockets checked: 0 (worn on the Hat joint: none by design)
+PASS Hat_Beanie materials SLA_Knit(SLA/Stylized), SLA_CapCream(SLA/Stylized)
+PASS Hat_Beanie vertex AO present on 2 meshes, 3596 tris
+PASS Hat_Beanie colliders (none by design) 
+INFO Hat_Beanie bounds size (0.515, 0.204, 0.565) centre (0.030, -0.066, -0.111)
+PASS Hat_Beanie sits on the Hat joint: centre (0.030, -0.066, -0.111), top 0.036, hem -0.168, width 0.515
+PASS Hat_Cap unit scale everywhere (root (1.00, 1.00, 1.00))
+PASS Hat_Cap root rotation (0.00, 0.00, 0.00)
+PASS Hat_Cap sockets checked: 0 (worn on the Hat joint: none by design)
+PASS Hat_Cap materials SLA_CapNavy(SLA/Stylized), SLA_Logo(SLA/Stylized), SLA_CapCream(SLA/Stylized)
+PASS Hat_Cap vertex AO present on 4 meshes, 3116 tris
+PASS Hat_Cap colliders (none by design) 
+INFO Hat_Cap bounds size (0.519, 0.196, 0.653) centre (0.014, -0.067, -0.052)
+PASS Hat_Cap sits on the Hat joint: centre (0.014, -0.067, -0.052), top 0.031, hem -0.165, width 0.519
+PASS HeavyPump unit scale everywhere (root (1.00, 1.00, 1.00))
+PASS HeavyPump root rotation (0.00, 0.00, 0.00)
+PASS HeavyPump.Socket_Couple pos (0.000, 0.000, 0.000) (want (0.000, 0.000, 0.000), off 0.00 mm) fwd (0.000, -1.000, 0.000) (want (0.000, -1.000, 0.000), 0.00 deg) up (0.000, 0.000, 1.000) (want (0.000, 0.000, 1.000), 0.00 deg)
+PASS HeavyPump.Socket_Couple handedness 1.000 (no mirroring)
+PASS HeavyPump.Socket_Gauge pos (0.470, 0.710, 0.209) (want (0.470, 0.710, 0.209), off 0.00 mm) fwd (0.000, 0.000, 1.000) (want (0.000, 0.000, 1.000), 0.00 deg) up (0.000, 1.000, 0.000) (want (0.000, 1.000, 0.000), 0.00 deg)
+PASS HeavyPump.Socket_Gauge handedness 1.000 (no mirroring)
+PASS HeavyPump.Socket_LiftEye pos (0.000, 1.320, 0.000) (want (0.000, 1.320, 0.000), off 0.00 mm) fwd (0.000, 1.000, 0.000) (want (0.000, 1.000, 0.000), 0.00 deg) up (0.000, 0.000, 1.000) (want (0.000, 0.000, 1.000), 0.00 deg)
+PASS HeavyPump.Socket_LiftEye handedness 1.000 (no mirroring)
+PASS HeavyPump sockets checked: 3
+PASS HeavyPump materials SLA_SteelDark(SLA/Stylized), SLA_PaintRed(SLA/Stylized), SLA_Galv(SLA/Stylized), SLA_HazardYellow(SLA/Stylized), SLA_PaintCream(SLA/Stylized), SLA_DialFace(SLA/Stylized), SLA_Rubber(SLA/Stylized), SLA_Emit(SLA/Stylized), SLA_Interact(SLA/Stylized), SLA_Fabric(SLA/Stylized)
+PASS HeavyPump vertex AO present on 1 meshes, 6400 tris
+PASS HeavyPump colliders COL_Box_Pump:BoxCollider
+INFO HeavyPump bounds size (1.420, 1.415, 1.020) centre (0.000, 0.707, 0.000)
+PASS HoseReel unit scale everywhere (root (1.00, 1.00, 1.00))
+PASS HoseReel root rotation (0.00, 0.00, 0.00)
+PASS HoseReel.Socket_Crank pos (-0.495, 0.320, 0.000) (want (-0.495, 0.320, 0.000), off 0.00 mm) fwd (0.000, 0.000, 1.000) (want (0.000, 0.000, 1.000), 0.00 deg) up (0.000, 1.000, 0.000) (want (0.000, 1.000, 0.000), 0.00 deg)
+PASS HoseReel.Socket_Crank handedness 1.000 (no mirroring)
+PASS HoseReel.Socket_HoseOut pos (0.000, 0.800, 0.340) (want (0.000, 0.800, 0.340), off 0.00 mm) fwd (0.000, 0.000, 1.000) (want (0.000, 0.000, 1.000), 0.00 deg) up (0.000, 1.000, 0.000) (want (0.000, 1.000, 0.000), 0.00 deg)
+PASS HoseReel.Socket_HoseOut handedness 1.000 (no mirroring)
+PASS HoseReel sockets checked: 2
+PASS HoseReel materials SLA_SteelDark(SLA/Stylized), SLA_Galv(SLA/Stylized), SLA_Hose(SLA/Stylized), SLA_Interact(SLA/Stylized), SLA_PaintTeal(SLA/Stylized)
+PASS HoseReel vertex AO present on 2 meshes, 4372 tris
+PASS HoseReel colliders COL_Box_Reel:BoxCollider
+INFO HoseReel bounds size (0.995, 0.916, 0.683) centre (-0.072, 0.458, 0.012)
+PASS IntakeHead unit scale everywhere (root (1.00, 1.00, 1.00))
+PASS IntakeHead root rotation (0.00, 0.00, 0.00)
+PASS IntakeHead.Socket_Grip pos (0.000, 0.690, 0.000) (want (0.000, 0.690, 0.000), off 0.00 mm) fwd (0.000, 0.000, -1.000) (want (0.000, 0.000, -1.000), 0.00 deg) up (0.000, 1.000, 0.000) (want (0.000, 1.000, 0.000), 0.00 deg)
+PASS IntakeHead.Socket_Grip handedness 1.000 (no mirroring)
+PASS IntakeHead.Socket_HoseOut pos (-0.275, 0.530, 0.000) (want (-0.275, 0.530, 0.000), off 0.00 mm) fwd (-1.000, 0.000, 0.000) (want (-1.000, 0.000, 0.000), 0.00 deg) up (0.000, 1.000, 0.000) (want (0.000, 1.000, 0.000), 0.00 deg)
+PASS IntakeHead.Socket_HoseOut handedness 1.000 (no mirroring)
+PASS IntakeHead.Socket_WaterIn pos (0.000, 0.000, 0.000) (want (0.000, 0.000, 0.000), off 0.00 mm) fwd (0.000, -1.000, 0.000) (want (0.000, -1.000, 0.000), 0.00 deg) up (-1.000, 0.000, 0.000) (want (-1.000, 0.000, 0.000), 0.00 deg)
+PASS IntakeHead.Socket_WaterIn handedness 1.000 (no mirroring)
+PASS IntakeHead sockets checked: 3
+PASS IntakeHead materials SLA_SteelDark(SLA/Stylized), SLA_Rubber(SLA/Stylized), SLA_Galv(SLA/Stylized), SLA_PaintTeal(SLA/Stylized), SLA_PaintCream(SLA/Stylized), SLA_Interact(SLA/Stylized), SLA_InteractDark(SLA/Stylized)
+PASS IntakeHead vertex AO present on 3 meshes, 5636 tris
+PASS IntakeHead colliders COL_Box_Bail:BoxCollider, COL_Box_Elbow:BoxCollider, COL_Capsule_Body:CapsuleCollider
+INFO IntakeHead bounds size (0.449, 0.714, 0.384) centre (-0.051, 0.357, 0.000)
+PASS Rack unit scale everywhere (root (1.00, 1.00, 1.00))
+PASS Rack root rotation (0.00, 0.00, 0.00)
+PASS Rack.Socket_Gauge pos (0.140, 1.070, 0.429) (want (0.140, 1.070, 0.429), off 0.00 mm) fwd (0.000, 0.000, 1.000) (want (0.000, 0.000, 1.000), 0.00 deg) up (0.000, 1.000, 0.000) (want (0.000, 1.000, 0.000), 0.00 deg)
+PASS Rack.Socket_Gauge handedness 1.000 (no mirroring)
+PASS Rack.Socket_Light pos (-0.150, 1.080, 0.450) (want (-0.150, 1.080, 0.450), off 0.00 mm) fwd (0.000, 0.000, 1.000) (want (0.000, 0.000, 1.000), 0.00 deg) up (0.000, 1.000, 0.000) (want (0.000, 1.000, 0.000), 0.00 deg)
+PASS Rack.Socket_Light handedness 1.000 (no mirroring)
+PASS Rack sockets checked: 2
+PASS Rack materials SLA_SteelDark(SLA/Stylized), SLA_PaintCream(SLA/Stylized), SLA_Galv(SLA/Stylized), SLA_DialFace(SLA/Stylized), SLA_PaintRed(SLA/Stylized), SLA_Emit(SLA/Stylized), SLA_Rubber(SLA/Stylized), SLA_PaintTeal(SLA/Stylized), SLA_Lamp(SLA/Stylized)
+PASS Rack vertex AO present on 4 meshes, 4004 tris
+PASS Rack colliders COL_Box_Rack:BoxCollider
+INFO Rack bounds size (0.640, 1.330, 0.870) centre (0.000, 0.665, 0.015)
+PASS StarterPump unit scale everywhere (root (1.00, 1.00, 1.00))
+PASS StarterPump root rotation (0.00, 0.00, 0.00)
+PASS StarterPump.Socket_Gauge pos (-0.040, 0.520, 0.244) (want (-0.040, 0.520, 0.244), off 0.00 mm) fwd (0.000, 0.000, 1.000) (want (0.000, 0.000, 1.000), 0.00 deg) up (0.000, 1.000, 0.000) (want (0.000, 1.000, 0.000), 0.00 deg)
+PASS StarterPump.Socket_Gauge handedness 1.000 (no mirroring)
+PASS StarterPump.Socket_HoseIn pos (-0.530, 0.270, -0.020) (want (-0.530, 0.270, -0.020), off 0.00 mm) fwd (-1.000, 0.000, 0.000) (want (-1.000, 0.000, 0.000), 0.00 deg) up (0.000, 1.000, 0.000) (want (0.000, 1.000, 0.000), 0.00 deg)
+PASS StarterPump.Socket_HoseIn handedness 1.000 (no mirroring)
+PASS StarterPump.Socket_Primer pos (-0.300, 0.745, 0.410) (want (-0.300, 0.745, 0.410), off 0.00 mm) fwd (0.000, 0.000, 1.000) (want (0.000, 0.000, 1.000), 0.00 deg) up (0.000, 1.000, 0.000) (want (0.000, 1.000, 0.000), 0.00 deg)
+PASS StarterPump.Socket_Primer handedness 1.000 (no mirroring)
+PASS StarterPump sockets checked: 3
+PASS StarterPump materials SLA_SteelDark(SLA/Stylized), SLA_PaintTeal(SLA/Stylized), SLA_PaintCream(SLA/Stylized), SLA_PaintRed(SLA/Stylized), SLA_Rust(SLA/Stylized), SLA_Galv(SLA/Stylized), SLA_DialFace(SLA/Stylized), SLA_Interact(SLA/Stylized)
+PASS StarterPump vertex AO present on 2 meshes, 4524 tris
+PASS StarterPump colliders COL_Box_Pump:BoxCollider
+INFO StarterPump bounds size (1.054, 0.790, 0.797) centre (-0.003, 0.395, 0.039)
+PASS Terminal unit scale everywhere (root (1.00, 1.00, 1.00))
+PASS Terminal root rotation (0.00, 0.00, 0.00)
+PASS Terminal.Socket_Screen pos (0.000, 1.350, 0.215) (want (0.000, 1.350, 0.215), off 0.00 mm) fwd (0.000, 0.000, 1.000) (want (0.000, 0.000, 1.000), 0.00 deg) up (0.000, 1.000, 0.000) (want (0.000, 1.000, 0.000), 0.00 deg)
+PASS Terminal.Socket_Screen handedness 1.000 (no mirroring)
+PASS Terminal sockets checked: 1
+PASS Terminal materials SLA_Rubber(SLA/Stylized), SLA_SteelDark(SLA/Stylized), SLA_PaintTeal(SLA/Stylized), SLA_PaintCream(SLA/Stylized), SLA_Emit(SLA/Stylized), SLA_Interact(SLA/Stylized), SLA_InteractDark(SLA/Stylized), SLA_ScreenDark(SLA/Stylized)
+PASS Terminal vertex AO present on 2 meshes, 2264 tris
+PASS Terminal colliders COL_Box_Terminal:BoxCollider
+INFO Terminal bounds size (0.680, 1.625, 0.979) centre (0.000, 0.813, -0.020)
+PASS Workboat unit scale everywhere (root (1.00, 1.00, 1.00))
+PASS Workboat root rotation (0.00, 0.00, 0.00)
+PASS Workboat.Socket_Board pos (0.000, 0.000, -5.500) (want (0.000, 0.000, -5.500), off 0.00 mm) fwd (0.000, 0.000, -1.000) (want (0.000, 0.000, -1.000), 0.00 deg) up (0.000, 1.000, 0.000) (want (0.000, 1.000, 0.000), 0.00 deg)
+PASS Workboat.Socket_Board handedness 1.000 (no mirroring)
+PASS Workboat.Socket_Cradle pos (0.000, 0.000, 0.600) (want (0.000, 0.000, 0.600), off 0.00 mm) fwd (0.000, 0.000, 1.000) (want (0.000, 0.000, 1.000), 0.00 deg) up (0.000, 1.000, 0.000) (want (0.000, 1.000, 0.000), 0.00 deg)
+PASS Workboat.Socket_Cradle handedness 1.000 (no mirroring)
+PASS Workboat.Socket_CraneBase pos (0.000, 0.000, -3.400) (want (0.000, 0.000, -3.400), off 0.00 mm) fwd (0.000, 0.000, 1.000) (want (0.000, 0.000, 1.000), 0.00 deg) up (0.000, 1.000, 0.000) (want (0.000, 1.000, 0.000), 0.00 deg)
+PASS Workboat.Socket_CraneBase handedness 1.000 (no mirroring)
+PASS Workboat.Socket_MastLight pos (0.000, 3.600, 3.000) (want (0.000, 3.600, 3.000), off 0.00 mm) fwd (0.000, 1.000, 0.000) (want (0.000, 1.000, 0.000), 0.00 deg) up (0.000, 0.000, 1.000) (want (0.000, 0.000, 1.000), 0.00 deg)
+PASS Workboat.Socket_MastLight handedness 1.000 (no mirroring)
+PASS Workboat sockets checked: 4
+PASS Workboat materials SLA_PaintRed(SLA/Stylized), SLA_HullBlue(SLA/Stylized), SLA_Timber(SLA/Stylized), SLA_PaintCream(SLA/Stylized), SLA_Rubber(SLA/Stylized), SLA_TimberDark(SLA/Stylized), SLA_Glass(SLA/Stylized), SLA_SteelDark(SLA/Stylized), SLA_White(SLA/Stylized), SLA_Galv(SLA/Stylized), SLA_HazardYellow(SLA/Stylized), SLA_Fabric(SLA/Stylized), SLA_Weed(SLA/Stylized), SLA_Lamp(SLA/Stylized)
+PASS Workboat vertex AO present on 2 meshes, 14458 tris
+PASS Workboat colliders COL_Box_BulwarkP:BoxCollider, COL_Box_BulwarkS:BoxCollider, COL_Box_Deck:BoxCollider, COL_Box_HullBow:BoxCollider, COL_Box_HullMid:BoxCollider, COL_Box_HullStem:BoxCollider, COL_Box_TransomP:BoxCollider, COL_Box_TransomS:BoxCollider, COL_Box_Wheelhouse:BoxCollider
+INFO Workboat bounds size (4.136, 4.935, 11.828) centre (0.000, 1.208, -0.216)
+PASS IntakeHead has the sockets the game uses (Grip, HoseOut, WaterIn)
+PASS FloatIntake has the sockets the game uses (Grip, HoseOut, WaterIn)
+PASS HoseReel has the sockets the game uses (Crank, HoseOut)
+PASS StarterPump has the sockets the game uses (Primer, HoseIn, Gauge)
+PASS HeavyPump has the sockets the game uses (LiftEye, Couple, Gauge)
+PASS Rack has the sockets the game uses (Gauge, Light)
+PASS CoolingTower has the sockets the game uses (Steam, Fan)
+PASS Terminal has the sockets the game uses (Screen)
+PASS Bracket has the sockets the game uses (Seat)
+PASS Crate has the sockets the game uses (Grip)
+PASS Workboat has the sockets the game uses (CraneBase, Cradle, Board, MastLight)
+PASS Crane has the sockets the game uses (JibTip)
+PASS CraneHook has the sockets the game uses (Eye)
+PASS Dog has the sockets the game uses (Head, Face, Paw)
+PASS Crew has the sockets the game uses (HandR, HandL, Head)
+PASS Founder unit scale everywhere ()
+PASS Founder has no Animator (the game poses it)
+PASS Founder 34 bones where the forge put them: worst 0.01 mm (Mouth at (-0.042, 1.467, 0.214) want (-0.042, 1.467, 0.214))
+PASS Founder faces +Z with its right hand on +X (eye.R z 0.172, hips z -0.023, hand.R x 0.708)
+PASS Founder one skinned body (1)
+PASS Founder blend shapes 11: mouthOpenModel, mouthSmileLeft, mouthFrownLeft, mouthStretchLeft, mouthSmileRight, mouthFrownRight, mouthStretchRight, mouthFunnel, mouthPress, mouthUpperUp, tongueOut
+PASS Founder triangles 29919 (forge 29919), vertices 19924 (forge 15396, split by normals/UVs)
+PASS Founder vertex AO present
+PASS Founder materials FND_Skin, FND_Mouth, FND_Clip, FND_Reel, FND_Headset, FND_HeadsetDark, FND_Clog, FND_CardFace, FND_Card, FND_Polo, FND_Tooth, FND_Shorts, FND_Tongue, FND_Button, FND_Pupil, FND_Iris, FND_EyeWhite
+PASS Founder skinned to 34 joints

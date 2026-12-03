@@ -1,0 +1,7 @@
+INFO test founder role rejoin speed 1 name Rejoin
+CHECK PASS rejoin_outfit_from_profile palette 3 body #99C7F2 polo #993326 hat beanie
+CHECK PASS joined status 
+CHECK PASS player_id player 1 (want 1)
+CHECK PASS rejoin_identity_validated Fixture
+CHECK PASS rejoin_sees_late_outfit palette 2 body #BDA8EB polo #CC8F1A hat fedora_xl shown none
+RESULT PASS

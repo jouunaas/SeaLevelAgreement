@@ -1,0 +1,25 @@
+INFO test founder role guest speed 1 name Guest
+INFO event Toast player 0 a 0 'HOST ACCEPTED SUNGLASSES DOG x200' at t 0.0
+CHECK PASS joined status 
+CHECK PASS player_id player 1 (want 1)
+CHECK PASS own_outfit_from_profile palette 1 body #FAB894 polo #0A6B73 hat cap
+INFO event Trip player -1 a 0 '' at t 9.8
+CHECK PASS guest_transmitted 75 frames sent while V was held
+CHECK PASS nothing_sent_without_ptt 0 frames after V was released
+CHECK PASS mic_off_sends_nothing 0 frames with the mic off and V held
+CHECK PASS open_mic_sends_on_voice 22 frames without V (mic level 0.12)
+INFO event Trip player -1 a 0 '' at t 21.6
+CHECK PASS preview_talks_with_own_voice preview mouth max 0.97, 62 frames sent, double 0, renders 149
+INFO frame founder_wardrobe_pause: t 27.4 sea 0.000 flt Gone float 0.45 money 50 primed False air 0 flow 0.00 cooling 0.00 heat 0.00 rack1 67.1C state 3 contract 0 work 7.1 head Resting/-1 payout 4.0 banner 'RACK TRIPPED: TOO HOT' | pump pitch 44.0 Hz, roughness 0.30, splutter 0.0 Hz, gain 0.22 | hose1 shudder 0 motion 0.0 cm/s
+CHECK PASS preview_quiet_in_silence mouth 0.000
+CHECK PASS others_keep_their_look the host's founder here: palette 0 body #94DBB8 polo #21305C hat none shown none
+CHECK PASS outfit_saved_to_profile C:/Users/Jonas/Desktop/1projektit/NewUnityPatch/SeaLevelAgreement/Captures/founder\guest-profile.json
+INFO event Trip player -1 a 0 '' at t 33.4
+INFO at the terminal: target Terminal#0 prompt 'TERMINAL: CONTRACTS, SHOP, SAMPLES   (HOLD B: SCAN YOUR BADGE)'
+INFO event ClockIn player 1 a 1 'MAXIMILIANA FEATHERSTONEHAUGH-ABERNATHY OF THE LOWER HARBOUR DRAINAGE BOARD' at t 35.7
+INFO scanning: prompt 'CLOCKED IN: YOU RUN THIS ORDER' operator 1 'MAXIMILIANA FEATHERSTONEHAUGH-ABERNATHY OF THE LOWER HARBOUR DRAINAGE BOARD'
+INFO event ClockIn player 1 a 0 'MAXIMILIANA FEATHERSTONEHAUGH-ABERNATHY OF THE LOWER HARBOUR DRAINAGE BOARD' at t 36.8
+INFO event ClockIn player 1 a 0 'MAXIMILIANA FEATHERSTONEHAUGH-ABERNATHY OF THE LOWER HARBOUR DRAINAGE BOARD' at t 37.8
+CHECK PASS i_am_operator operator 1 'MAXIMILIANA FEATHERSTONEHAUGH-ABERNATHY OF THE LOWER HARBOUR DRAINAGE BOARD'
+INFO event Trip player -1 a 0 '' at t 45.2
+RESULT PASS

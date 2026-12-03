@@ -18,6 +18,8 @@ namespace SLA.Game
             public Vector2 Move, Look;
             public bool Run, Jump, Use, UseDown, Alt, AltDown, Drop, Throw, Ping, Winch, Leave;
             public float Hoist;
+            public bool Badge;        // held: present the badge (B)
+            public int Emote;         // 1-4 pressed this frame (keys 1-4), 0 none
         }
 
         public const float Eye = 1.62f, Walk = 3.2f, RunSpeed = 5.4f, JumpSpeed = 4.2f, Gravity = 18f, Swim = 1.6f, Climb = 2.2f;
@@ -28,6 +30,12 @@ namespace SLA.Game
         public Camera Cam;
         public float Yaw, Pitch;
         public PFlags Flags;
+        /// <summary>The selected expression (SLA.Game.Expr), replicated in the wire; kept until changed.</summary>
+        public byte Emote;
+        /// <summary>Holding the badge out this frame (B held, hands free, on my feet). Carrying, swimming, climbing, the
+        /// crane or the winch interrupt it; so does opening a menu.</summary>
+        public bool Presenting;
+        double _nextScan; float _scanHeld;
         public Vector3 Velocity => _vel;
         public string Prompt, PromptKey, PromptKey2, Hint;
         public float PromptFill = -1;
@@ -85,7 +93,7 @@ namespace SLA.Game
             Yaw = yaw; Pitch = 8f; _vel = Vector3.zero; _onLadder = false; _winchT = -1;
         }
 
-        public PlayerWire Wire => new PlayerWire { Id = G ? G.Me : (sbyte)0, Pos = transform.position, Yaw = Yaw, Pitch = Pitch, Flags = Flags, Aim = AimPoint };
+        public PlayerWire Wire => new PlayerWire { Id = G ? G.Me : (sbyte)0, Pos = transform.position, Yaw = Yaw, Pitch = Pitch, Flags = Flags, Aim = AimPoint, Emote = Emote };
         public Vector3 EyePos => Cam.transform.position;
 
         void Update()
@@ -110,7 +118,11 @@ namespace SLA.Game
             if (!locked && !crane && !Winching) Interact();
             else { Target = null; Prompt = null; PromptFill = -1; Hint = crane ? "A/D SLEW   W/S BOOM   R/F HOOK   E HOOK ON/OFF   Q LEAVE" : null; }
 
-            if (Scripted) { In.UseDown = In.AltDown = In.Drop = In.Throw = In.Ping = In.Jump = In.Leave = false; }   // a bot's press fires once
+            if (In.Emote >= 1 && In.Emote <= 4) Emote = (byte)(In.Emote - 1);
+            Presenting = In.Badge && !locked && !crane && !Winching && G.HeldBy(G.Me) < 0 && (Flags & (PFlags.Swimming | PFlags.Climbing)) == 0;
+            if (!Presenting || Target == null || Target.Kind != Interactable.K.Terminal) _scanHeld = 0;
+            if (Presenting) Flags |= PFlags.Badge;
+            if (Scripted) { In.UseDown = In.AltDown = In.Drop = In.Throw = In.Ping = In.Jump = In.Leave = false; In.Emote = 0; }   // a bot's press fires once
             if (Time.unscaledTimeAsDouble < _pingUntil) Flags |= PFlags.Pointing;
             if (transform.position.y < -40f) Teleport(G.SpawnPoint(), 0);
             if (Time.unscaledTimeAsDouble >= _nextOwn) { _nextOwn = Time.unscaledTimeAsDouble + 1.0 / 30; Session.SendOwn(Wire); }
@@ -135,6 +147,8 @@ namespace SLA.Game
                 p.Winch = Input.GetKey(KeyCode.R);
                 p.Hoist = (Input.GetKey(KeyCode.R) ? 1 : 0) - (Input.GetKey(KeyCode.F) ? 1 : 0);
                 p.Leave = Input.GetKeyDown(KeyCode.Q) || Input.GetKeyDown(KeyCode.Escape);
+                p.Badge = Input.GetKey(KeyCode.B);
+                for (int k = 0; k < 4; k++) if (Input.GetKeyDown(KeyCode.Alpha1 + k)) p.Emote = k + 1;
             }
             In = p;
         }
@@ -378,7 +392,17 @@ namespace SLA.Game
                     break;
                 }
                 case Interactable.K.Terminal:
-                    PromptKey = "E"; Prompt = "TERMINAL: CONTRACTS, SHOP, SAMPLES";
+                    if (Presenting)
+                    {
+                        // the badge held up to the terminal's reader: a scan (the host checks it; repeats are harmless)
+                        bool mine = W.Operator == G.Me && W.Contract >= 0;
+                        PromptKey = "B"; Prompt = W.Contract < 0 ? "SCAN: NO ORDER TO CLOCK IN ON" : mine ? "CLOCKED IN: YOU RUN THIS ORDER" : "SCANNING BADGE: CLOCK IN AS OPERATOR";
+                        // held to the reader for a moment first: the host sees the badge out in my avatar before the scan
+                        _scanHeld += Time.deltaTime;
+                        if (_scanHeld > 0.35f && Time.unscaledTimeAsDouble >= _nextScan) { _nextScan = Time.unscaledTimeAsDouble + 1.0; G.Act(new MAct { Verb = Verb.Badge }); }
+                        break;
+                    }
+                    PromptKey = "E"; Prompt = "TERMINAL: CONTRACTS, SHOP, SAMPLES" + (W.Contract >= 0 && W.Operator < 0 ? "   (HOLD B: SCAN YOUR BADGE)" : "");
                     if (In.UseDown) G.OpenTerminal();
                     break;
                 case Interactable.K.BracketHigh:

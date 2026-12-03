@@ -63,7 +63,7 @@ namespace SLA.Sim
             _basin = new Basin(t.basin);
             W = new WorldWire
             {
-                Sea = t.startSeaLevel, Money = t.startMoney, FloatY = l.DeckStart, Contract = -1, LastDone = -1, Banner = "",
+                Sea = t.startSeaLevel, Money = t.startMoney, FloatY = l.DeckStart, Contract = -1, LastDone = -1, Banner = "", Operator = -1, OperatorName = "",
                 Racks = new[]
                 {
                     new RackWire { Installed = true, Temp = t.rackAmbientC, Load = 1 },
@@ -456,20 +456,20 @@ namespace SLA.Sim
                     W.Money += c.pay; W.Earned += c.pay; W.Dogs += c.dogs; W.Jobs++;
                     W.LastDone = W.Contract; W.SampleSeed = UnityEngine.Random.Range(1, int.MaxValue);
                     Set(HarbourFlags.EverPaid);
-                    Ev(EventKind.JobDone, -1, W.Contract, default, c.title);
+                    Ev(EventKind.JobDone, -1, W.Contract, default, c.title + (W.Operator >= 0 && !string.IsNullOrEmpty(W.OperatorName) ? ". OPERATOR: " + W.OperatorName : ""));
                     Ev(EventKind.Payout, -1, c.pay);
                     if (c.id == "final" && !Has(HarbourFlags.FinaleDone))
                     {
                         Set(HarbourFlags.FinaleDone); W.Phase = 1; W.PhaseT = 0; W.FinaleTime = (float)W.SimTime;
                         Ev(EventKind.Finale);
                     }
-                    W.Contract = -1; W.Work = 0; W.RushLeft = 0;
+                    W.Contract = -1; W.Work = 0; W.RushLeft = 0; ClearOperator();
                     RefreshBoard();
                 }
                 else if (c.rush > 0 && W.RushLeft <= 0)
                 {
                     Ev(EventKind.RushFailed, -1, W.Contract, default, "RUSH FAILED: NO PAY. THE OFFER IS STILL ON THE BOARD.");
-                    W.Contract = -1; W.Work = 0; W.RushLeft = 0;
+                    W.Contract = -1; W.Work = 0; W.RushLeft = 0; ClearOperator();
                     RefreshBoard();
                 }
             }
@@ -600,7 +600,7 @@ namespace SLA.Sim
                     int ci = a.A;
                     if (ci < 0 || ci >= T.contracts.Length || !Unlocked(ci)) break;
                     var c = T.contracts[ci];
-                    W.Contract = (short)ci; W.Work = 0; W.RushLeft = c.rush;
+                    W.Contract = (short)ci; W.Work = 0; W.RushLeft = c.rush; ClearOperator();
                     Set(HarbourFlags.EverAccepted);
                     Ev(EventKind.Toast, p, ci, default, NameOf(p) + " ACCEPTED " + c.title);
                     RefreshBoard();
@@ -682,6 +682,19 @@ namespace SLA.Sim
                 case Verb.Ping:
                     Ev(EventKind.Ping, p, 0, a.V);
                     break;
+                case Verb.Badge:
+                {
+                    // a badge scan at the contract terminal: the presenting player clocks in as the order's operator.
+                    // Checked here, not trusted from the client: their own avatar says they hold the badge out, they
+                    // stand at the terminal, and there is an order. A repeat is harmless (A = 0); the pay is unchanged.
+                    if (!Players.TryGetValue(p, out var pw) || (pw.Flags & PFlags.Badge) == 0) break;
+                    if (Vector3.Distance(Eye(p), L.OnFloat(L.Terminal, W.FloatY) + Vector3.up * 1.0f) > 3.0f) { RefuseOnce(p, "GET TO THE TERMINAL TO SCAN YOUR BADGE"); break; }
+                    if (W.Contract < 0) { RefuseOnce(p, "NO ORDER TO CLOCK IN ON: ACCEPT ONE AT THE TERMINAL"); break; }
+                    bool fresh = W.Operator != p;
+                    if (fresh) { W.Operator = p; W.OperatorName = NameOf(p); }
+                    Ev(EventKind.ClockIn, p, fresh ? 1 : 0, L.OnFloat(L.Terminal, W.FloatY), W.OperatorName);
+                    break;
+                }
                 case Verb.Dev:
                     Dev(p, a);
                     break;
@@ -724,9 +737,11 @@ namespace SLA.Sim
                 case 3: W.Primed = true; Set(HarbourFlags.EverPrimed); break;
                 case 4: { ref var h = ref W.Items[Slot.Heavy]; h.State = ItemState.Coupled; Set(HarbourFlags.HeavyCoupled); RefreshBoard(); break; }
                 case 5: { ref var it = ref W.Items[Slot.Head]; it.State = ItemState.Latched; it.Mount = (sbyte)a.B; it.Holder = -1; break; }
-                case 6: W.Contract = -1; W.Work = 0; break;
+                case 6: W.Contract = -1; W.Work = 0; ClearOperator(); break;
             }
         }
+
+        void ClearOperator() { W.Operator = -1; W.OperatorName = ""; }
 
         public double LitresForDrop(float drop)
         {
@@ -759,6 +774,7 @@ namespace SLA.Sim
             for (int i = 0; i < Slot.Count; i++) if (W.Items[i].State == ItemState.Held || W.Items[i].State == ItemState.Hooked) { W.Items[i].State = ItemState.Free; W.Items[i].Holder = -1; }
             W.CraneOperator = -1; W.CraneHooked = -1;
             W.Players = new PlayerWire[0];
+            if (string.IsNullOrEmpty(W.OperatorName) || W.Contract < 0) ClearOperator();   // saves from before the badge have none (0 would name player 0)
             RefreshBoard();
         }
     }

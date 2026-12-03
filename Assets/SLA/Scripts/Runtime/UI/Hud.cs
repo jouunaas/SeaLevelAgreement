@@ -46,6 +46,9 @@ namespace SLA.UI
 
         void Update()
         {
+            // eased here, not in OnGUI: batch captures replay the HUD once per shot, so a draw-time ease would never rise
+            var me = G != null ? G.Player : null;
+            _present = Mathf.MoveTowards(_present, me != null && me.Presenting ? 1 : 0, Time.unscaledDeltaTime * 5f);
             if (G == null || !G.Playing || G.W.Racks == null) return;
             int m = G.W.Money;
             if (_lastMoney == int.MinValue) { _lastMoney = m; _countFrom = _countTo = m; }
@@ -70,9 +73,28 @@ namespace SLA.UI
             if (Hidden) return;
             if (G.FinaleCamera) { Finale(); return; }
             if (G.TerminalOpen) { Terminal(); return; }
-            WorkOrder(); Balance(); Tip(); Prompt(); ToolPanel(); Crosshair(); Tags(); Toasts(); Crew();
+            WorkOrder(); Balance(); Tip(); Prompt(); ToolPanel(); Crosshair(); Tags(); Toasts(); Crew(); MyBadge();
             if (G.W.Phase == 2 && !_resultSeen) Result();
             if (G.Paused) Pause();
+        }
+
+        // ================================================================ your badge, held out (first person)
+        RenderTexture _myCard; string _myCardKey; float _present;
+        /// <summary>Holding B: your own printed card comes up into view, the way the crew sees it on your founder.</summary>
+        void MyBadge()
+        {
+            if (G.Player == null || _present <= 0.001f) return;
+            var o = Session.LocalLook;
+            var card = Identity.For(G.Me);
+            string key = card.Key + "|" + o;
+            if (key != _myCardKey || !_myCard) { _myCardKey = key; _myCard = BadgePrinter.Print(card, o.Body, o.Polo, G.Me, _myCard); }
+            float s = S, W = HudScreen.W, H = HudScreen.H;
+            float e = 1 - (1 - _present) * (1 - _present);
+            float cw = 200 * s, ch = cw * BadgePrinter.H / BadgePrinter.W;
+            var r = new Rect(W * .5f + 150 * s, H - ch * .92f * e - 10 * s + (1 - e) * 40 * s, cw, ch);
+            LabUi.Box(new Rect(r.x + 6 * s, r.y + 8 * s, r.width, r.height), new Color(0, 0, 0, .35f));
+            LabUi.Box(new Rect(r.x - 3 * s, r.y - 3 * s, r.width + 6 * s, r.height + 6 * s), new Color(.12f, .13f, .15f));
+            LabUi.Image(r, _myCard, Color.white);
         }
 
         // ================================================================ title
@@ -83,7 +105,9 @@ namespace SLA.UI
             LabUi.Box(new Rect(0, 0, W, H), new Color(0.01f, 0.05f, 0.06f, 0.55f));
             LabUi.Text(new Rect(0, H * .16f, W, 110 * s), "SEA LEVEL AGREEMENT", 92 * s, LabUi.White, TextAnchor.MiddleCenter, true, 4 * s);
             LabUi.Text(new Rect(0, H * .16f + 104 * s, W, 36 * s), "COOL THE DOG RACKS. DRAIN THE HARBOUR. NOBODY ASKED WHY.", 24 * s, LabUi.Gold, TextAnchor.MiddleCenter, false, 2 * s);
-            var p = new Rect(W * .5f - 260 * s, H * .42f, 520 * s, 380 * s);
+            bool wardrobe = FounderActor.Available;
+            var p = new Rect(wardrobe ? W * .5f - 540 * s : W * .5f - 260 * s, H * .37f, 520 * s, 380 * s);
+            if (wardrobe) WardrobePanel.Draw(new Rect(W * .5f + 20 * s, H * .37f, 520 * s, WardrobePanel.Height(false) * s), s, false);
             LabUi.Panel(p, s, true);
             float y = p.y + 22 * s;
             LabUi.Text(new Rect(p.x + 24 * s, y, 200 * s, 30 * s), "YOUR NAME", 18 * s, LabUi.Dim); y += 30 * s;
@@ -101,7 +125,7 @@ namespace SLA.UI
             LabUi.Text(new Rect(p.x, y, p.width, 24 * s), $"LAN OR DIRECT IP · TCP PORT {Session.I?.Port ?? Session.DefaultPort} · UP TO {Session.MaxPlayers} CREW", 15 * s, LabUi.Dim, TextAnchor.MiddleCenter);
             if (!string.IsNullOrEmpty(G.Status))
                 LabUi.Text(new Rect(0, p.yMax + 18 * s, W, 30 * s), G.Status, 20 * s, LabUi.Red, TextAnchor.MiddleCenter, true, 2 * s);
-            LabUi.Text(new Rect(0, H - 40 * s, W - 20 * s, 24 * s), "WASD MOVE · SHIFT RUN · SPACE JUMP · E USE · Q REEL IN · G DROP · RMB THROW · F PING · HOLD R WINCH · ESC MENU", 15 * s, LabUi.Dim, TextAnchor.MiddleCenter);
+            LabUi.Text(new Rect(0, H - 40 * s, W - 20 * s, 24 * s), "WASD MOVE · SHIFT RUN · SPACE JUMP · E USE · Q REEL IN · G DROP · RMB THROW · F PING · HOLD R WINCH · HOLD B BADGE · 1-4 FACE · V TALK · ESC MENU", 15 * s, LabUi.Dim, TextAnchor.MiddleCenter);
         }
 
         GUIStyle _field;
@@ -126,7 +150,7 @@ namespace SLA.UI
         void WorkOrder()
         {
             float s = S; var W = G.W;
-            var wo = new Rect(20 * s, 18 * s, 420 * s, 168 * s); LabUi.Panel(wo, s, true);
+            var wo = new Rect(20 * s, 18 * s, 420 * s, (W.Contract >= 0 ? 196 : 168) * s); LabUi.Panel(wo, s, true);
             LabUi.Text(new Rect(wo.x + 16 * s, wo.y + 8 * s, 300 * s, 34 * s), W.Contract >= 0 ? "WORK ORDER" : "NO JOB RUNNING", 27 * s, LabUi.White, TextAnchor.MiddleLeft, true);
             if (W.Contract >= 0)
             {
@@ -143,6 +167,10 @@ namespace SLA.UI
                     LabUi.Text(new Rect(wo.x + 284 * s, wo.y + 120 * s, 130 * s, 28 * s), $"{(int)left / 60}:{(int)left % 60:00} LEFT", 19 * s, left < 30 ? LabUi.Red : LabUi.Gold, TextAnchor.MiddleLeft, true);
                 }
                 else LabUi.Text(new Rect(wo.x + 284 * s, wo.y + 120 * s, 130 * s, 28 * s), $"{Mathf.FloorToInt(f * c.dogs):N0} / {c.dogs:N0}", 19 * s, LabUi.White);
+                // who clocked in on this order (a badge scanned at the terminal); the pay is the same either way
+                bool op = W.Operator >= 0 && !string.IsNullOrEmpty(W.OperatorName);
+                string who = op ? "OPERATOR: " + BadgePrinter.Fit(W.OperatorName, 34) : "OPERATOR: NOBODY · HOLD B AT THE TERMINAL";
+                LabUi.Text(new Rect(wo.x + 16 * s, wo.y + 156 * s, wo.width - 32 * s, 26 * s), who, 16 * s, op ? LabUi.Gold : LabUi.Dim, TextAnchor.MiddleLeft, op);
             }
             else
             {
@@ -406,6 +434,10 @@ namespace SLA.UI
                 var r = new Rect(body.x, y, body.width, 92 * s);
                 LabUi.Panel(r, s, false, LabUi.ScreenPanel, LabUi.Gold);
                 LabUi.Text(new Rect(r.x + 20 * s, r.y + 8 * s, r.width, 34 * s), "RUNNING: " + c.title, 24 * s, LabUi.Gold, TextAnchor.MiddleLeft, true);
+                // who clocked in on it (a badge scan at this terminal): the operator, or how to become one
+                LabUi.Text(new Rect(r.x + 20 * s, r.y + 8 * s, r.width - 40 * s, 34 * s),
+                           Wd.Operator >= 0 && !string.IsNullOrEmpty(Wd.OperatorName) ? "OPERATOR: " + BadgePrinter.Fit(Wd.OperatorName, 30) : "NO OPERATOR · HOLD B AT THE READER",
+                           20 * s, Wd.Operator >= 0 ? LabUi.Gold : LabUi.ScreenText, TextAnchor.MiddleRight, true);
                 LabUi.Segments(new Rect(r.x + 20 * s, r.y + 52 * s, 400 * s, 22 * s), 12, Wd.Work / c.work, LabUi.ScreenLine, s);
                 LabUi.Text(new Rect(r.x + 440 * s, r.y + 46 * s, 600 * s, 32 * s), c.rush > 0 ? $"{Mathf.Max(0, Wd.RushLeft):0} S LEFT ON THE RUSH" : "ONE JOB AT A TIME", 20 * s, LabUi.ScreenText);
                 y += 108 * s;
@@ -524,7 +556,9 @@ namespace SLA.UI
             float s = S, W = HudScreen.W, H = HudScreen.H;
             LabUi.Box(new Rect(0, 0, W, H), new Color(0, 0, 0, .5f));
             bool invite = Session.IsHost;
-            var p = new Rect(W * .5f - 220 * s, H * .5f - 170 * s, 440 * s, (invite ? 410 : 340) * s); LabUi.Panel(p, s, true);
+            bool wardrobe = FounderActor.Available;
+            var p = new Rect(wardrobe ? W * .5f - 470 * s : W * .5f - 220 * s, H * .5f - 170 * s, 440 * s, (invite ? 410 : 340) * s); LabUi.Panel(p, s, true);
+            if (wardrobe) WardrobePanel.Draw(new Rect(W * .5f + 10 * s, H * .5f - 320 * s, 520 * s, WardrobePanel.Height(true) * s), s, true);
             LabUi.Text(new Rect(p.x, p.y + 16 * s, p.width, 44 * s), "PAUSED", 34 * s, LabUi.White, TextAnchor.MiddleCenter, true);
             if (invite)
             {

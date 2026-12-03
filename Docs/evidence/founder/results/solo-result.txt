@@ -1,0 +1,30 @@
+INFO test founder role solo speed 1 name Solo
+CHECK PASS title_preview_live renders 4, founder seed 7 hat cap band hidden expr Deadpan mouth 0.00 jaw 0.0 blink 0.00 blinks 0 eyes 4.5/1.9 head 6.6/2.1 chest 1.3 att 'viewer' present 0.00 swing 4.1/15.2 double 0
+CHECK PASS title_outfit_default palette 3 body #99C7F2 polo #993326 hat cap
+INFO frame founder_wardrobe_title: title, outfit palette 3 body #99C7F2 polo #993326 hat cap
+CHECK PASS preview_swaps_in_place same True, palette 1 body #FAB894 polo #0A6B73 hat beanie shown beanie, blinks 0 -> 0
+INFO frame founder_wardrobe_title_beanie: title, outfit palette 1 body #FAB894 polo #0A6B73 hat beanie
+CHECK PASS solo_playing 
+CHECK PASS offline_card_session_name Session 'Solo' initials 'S' portrait none
+CHECK PASS scan_ignored_badge_not_out operator -1, events 0
+INFO event Refused player 0 a 0 'GET TO THE TERMINAL TO SCAN YOUR BADGE' at t 2.9
+CHECK PASS scan_refused_too_far 4.4 m from the reader, operator -1, 'GET TO THE TERMINAL TO SCAN YOUR BADGE'
+INFO event Refused player 0 a 0 'NO ORDER TO CLOCK IN ON: ACCEPT ONE AT THE TERMINAL' at t 5.1
+CHECK PASS scan_refused_no_order contract -1, operator -1, 'NO ORDER TO CLOCK IN ON: ACCEPT ONE AT THE TERMINAL', prompt 'SCAN: NO ORDER TO CLOCK IN ON'
+INFO event Toast player 0 a 0 'SOLO ACCEPTED SUNGLASSES DOG x200' at t 5.4
+INFO at the terminal: target Terminal#0 prompt 'TERMINAL: CONTRACTS, SHOP, SAMPLES   (HOLD B: SCAN YOUR BADGE)'
+INFO event ClockIn player 0 a 1 'SOLO' at t 6.1
+INFO scanning: prompt 'CLOCKED IN: YOU RUN THIS ORDER' operator 0 'SOLO'
+INFO event ClockIn player 0 a 0 'SOLO' at t 7.1
+INFO event ClockIn player 0 a 0 'SOLO' at t 8.1
+CHECK PASS i_am_operator operator 0 'SOLO'
+CHECK PASS solo_clock_in operator 0 'SOLO' (me 'SOLO'), money 50 -> 50
+INFO event ClockIn player 0 a 0 'SOLO' at t 9.1
+INFO frame founder_solo_first_person: t 9.3 sea 0.000 flt Gone float 0.45 money 50 primed False air 0 flow 0.00 cooling 0.00 heat 0.71 rack1 78.5C state 2 contract 0 work 3.7 head Resting/-1 payout 4.0 banner 'RACK THROTTLED: NOT ENOUGH COOLING' | pump pitch 44.0 Hz, roughness 0.30, splutter 0.0 Hz, gain 0.22 | hose1 shudder 0 motion 0.0 cm/s
+INFO frame founder_wardrobe_pause_solo: t 10.0 sea 0.000 flt Gone float 0.45 money 50 primed False air 0 flow 0.00 cooling 0.00 heat 0.49 rack1 84.9C state 2 contract 0 work 4.1 head Resting/-1 payout 4.0 banner 'RACK THROTTLED: NOT ENOUGH COOLING' | pump pitch 44.0 Hz, roughness 0.30, splutter 0.0 Hz, gain 0.22 | hose1 shudder 0 motion 0.0 cm/s
+INFO leaving to the title (the scene reloads) and coming back
+INFO test founder role solo speed 1 name Solo
+CHECK PASS outfit_survives_scene_change session palette 1 body #FAB894 polo #0A6B73 hat beanie, profile palette 1 body #FAB894 polo #0A6B73 hat beanie
+CHECK PASS preview_survives_scene_change founder seed 7 hat beanie band hidden expr Deadpan mouth 0.00 jaw 0.0 blink 0.00 blinks 1 eyes 1.1/2.6 head 11.8/4.6 chest 4.4 att 'viewer' present 0.00 swing 0.4/-3.9 double 0
+CHECK PASS solo_again_after_scene_change operator -1 (a fresh order has nobody clocked in)
+RESULT PASS

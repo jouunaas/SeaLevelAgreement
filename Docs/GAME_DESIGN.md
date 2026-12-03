@@ -182,11 +182,31 @@ reads *SEA LEVEL AGREEMENT: HARBOUR WORKS*.
 ### Slice boundaries
 
 In the slice: the harbour (stages 1-2), solo and 2-4 player LAN/IP co-op, late join, host save/continue, the six
-contracts and three upgrades above, the crane salvage and the finale.
+contracts and three upgrades above, the crane salvage and the finale. Since 2026-12-03 also the founder (below):
+every player's avatar, crew voice chat with voice-driven mouths, expressions, colours and hats, and the badge
+clock-in.
 
 Designed but not built (paper only): stages 3-5, the shelf pipeline and rail cart, deep-well pumps, vent heat, the shop
-vac ending, Steam lobbies and invites, voice chat and voice-driven mouths (MokkiWeekend's `DemoVoice` is the planned
-source), character customisation, more than one save slot, gamepad.
+vac ending, Steam lobbies and invites, more than one save slot, gamepad.
+
+## The founder (every player)
+
+Everyone plays the same founder: a mint bean in a headset, polo, shorts and clogs, with a company badge on a reel at
+the hip. What makes yours yours is the outfit and the face you pull.
+
+- **Talk**: hold V (push to talk; or open mic, or mic off, in the pause menu). Your founder's mouth moves with what
+  your crew actually hears; when you stop, it closes. Crewmates look at whoever is talking.
+- **Faces**: 1 deadpan, 2 pleased, 3 suspicious, 4 panic. You can talk while squinting or smiling.
+- **Outfit**: four palettes (mint/navy is the default), any body and polo swatch, and a hat: bare head, a knitted
+  beanie or the harbour company cap. Pick on the title screen or in the pause menu; the preview shows it at once and
+  your crew sees it change without a respawn. It is saved, and it comes back when you rejoin.
+- **Badge**: HOLD B to hold it out. Your crew sees the card face-out with your name and picture (your Steam name and
+  avatar when Steam is running, otherwise your session name and initials); a crewmate's eyes go to a badge held out
+  to them. You see your own card rise at the bottom of the screen.
+- **Clocking in**: hold the badge out at the contract terminal while an order runs. You become the order's
+  operator: the work order says OPERATOR: YOUR NAME for everyone, and the job's done line names you. It is a
+  flourish, not a payout: the pay is the same whoever clocks in, scanning again does nothing new, and solo works the
+  same way. Anything that takes your hands (carrying, climbing, swimming, the crane, the winch) lowers the badge.
 
 ## Failure and recovery
 
@@ -205,7 +225,7 @@ source), character customisation, more than one save slot, gamepad.
 
 ## Controls (keyboard and mouse)
 
-As built (2026-12-02; the HUD's bottom line repeats the essentials):
+As built (2026-12-03; the HUD's bottom line repeats the essentials):
 
 | Input | Action |
 |---|---|
@@ -218,7 +238,10 @@ As built (2026-12-02; the HUD's bottom line repeats the essentials):
 | RMB | throw what you hold (the float crate goes over the side this way) |
 | F or middle mouse | point: your avatar points, and a ping marker shows everyone the spot |
 | R (HOLD 3 s) | the recovery winch hauls you up onto the float from anywhere (water, mud, spit, boat) |
-| Esc | pause menu; closes the terminal |
+| B (HOLD) | hold your badge out; at the contract terminal, clock in as the order's operator |
+| 1 / 2 / 3 / 4 | expression: deadpan / pleased / suspicious / panic |
+| V (HOLD) | push to talk (open mic and mic off in the pause menu's VOICE) |
+| Esc | pause menu (wardrobe, voice); closes the terminal |
 | F1 | hide the HUD (screenshots) |
 | Crane | at the console beside the crane: E take the controls; A/D slew, W/S boom (W lowers the jib and reaches out, 3.9-11.3 m), R/F hook up/down, E hook on/off (over the yellow pad: couple), Q leave |
 
@@ -226,8 +249,9 @@ The crew list is always on screen (top right, player colours). Planned but not b
 
 ## Co-op interactions and crew size
 
-- **Presence**: third-person crew silhouettes with player-coloured hard hats and vests, name tags, head and arm pose
-  showing look direction and what they hold, pointing with a world ping.
+- **Presence**: every player is a founder, with their own colours and hat, a name tag, eyes and head that follow
+  who is talking and what they hold, a mouth that moves with their voice, a face they choose, a badge they can hold
+  out, and pointing with a world ping.
 - **Holding is shared state**: anything one player holds, the others see in their hands, on its hose.
 - **Fluid roles**: nothing is class-locked. The physical layout invites splits: reel, ladder, terminal, crane.
 - **1 player**: brackets, reel locks, the crane and the recovery winch make every chore soloable.

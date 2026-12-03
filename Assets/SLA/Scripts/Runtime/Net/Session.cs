@@ -16,7 +16,7 @@ namespace SLA.Net
     /// </summary>
     public sealed class Session : NetworkManager
     {
-        public const string Protocol = "sla-1";
+        public const string Protocol = "sla-2";   // sla-2 (2026-12-03): outfits, identity, voice, badge scans
         public const ushort DefaultPort = 7788;
         public const int MaxPlayers = 4;
 
@@ -33,6 +33,8 @@ namespace SLA.Net
         {
             public sbyte Id; public string Name; public string Pid; public byte Colour; public int ConnId = -1; public bool Here;
             public PlayerWire Latest; public bool HasState; public double LastOwn;
+            public Outfit Look; public IdKind Kind; public ulong SteamId;
+            public ulong Claim; public bool Validating;   // host: a Steam ticket being checked
         }
         /// <summary>Everyone known this session, by player id (host side: authoritative; guest side: from MRoster).</summary>
         public static readonly Dictionary<sbyte, Peer> Peers = new();
@@ -54,6 +56,22 @@ namespace SLA.Net
 
         public static string LastEndReason;
         bool _leaving;
+
+        // ---- the founder: outfit and identity (SLA.Game sets these hooks; Session stays game-agnostic)
+        /// <summary>My outfit (the profile's). Sent in the hello; changes go out with <see cref="SetLocalLook"/>.</summary>
+        public static Outfit LocalLook;
+        /// <summary>Host: what a client may claim (SLA.Game.Wardrobe.Sanitise).</summary>
+        public static Func<Outfit, Outfit> Sanitise = o => o;
+        /// <summary>Guest: a Steam auth ticket for the hello (empty without Steam) and the Steam id it is for.</summary>
+        public static Func<(ulong claim, byte[] ticket)> TicketForHello;
+        /// <summary>Host: check a guest's ticket; call <see cref="Validated"/> when the answer comes (it may take a while).</summary>
+        public static Action<Peer, ulong, byte[]> ValidateTicket;
+        /// <summary>Host: my own identity (Steam when the local Steam client is running, else the session's).</summary>
+        public static Func<(IdKind kind, ulong id)> HostIdentity;
+        /// <summary>Host: a guest disconnected (end its Steam auth session).</summary>
+        public static Action<Peer> EndTicket;
+        /// <summary>Every client: a voice frame arrived (the speaker is the host's stamp).</summary>
+        public static Action<MVoice> OnVoice;
 
         public static Session Ensure()
         {
@@ -95,7 +113,8 @@ namespace SLA.Net
             _leaving = false;
             StartHost();
             Self = 0;
-            Peers[0] = new Peer { Id = 0, Name = LocalName, Pid = LocalPid, Colour = 0, Here = true, ConnId = 0 };
+            Peers[0] = new Peer { Id = 0, Name = LocalName, Pid = LocalPid, Colour = 0, Here = true, ConnId = 0, Look = Sanitise(LocalLook) };
+            if (HostIdentity != null) { var (k, sid) = HostIdentity(); Peers[0].Kind = k; Peers[0].SteamId = sid; }
             Debug.Log($"[SLA] session: hosting on port {Port} as {LocalName}");
         }
 
@@ -129,6 +148,26 @@ namespace SLA.Net
                 m.P.Id = id; p.Latest = m.P; p.HasState = true; p.LastOwn = NetClock.Local;
             }, false);
             NetworkServer.RegisterHandler<MAct>((c, m) => { if (_byConn.TryGetValue(c.connectionId, out var id)) OnAct?.Invoke(id, m); }, false);
+            NetworkServer.RegisterHandler<MLook>((c, m) =>
+            {
+                if (!_byConn.TryGetValue(c.connectionId, out var id) || !Peers.TryGetValue(id, out var p)) return;
+                var look = Sanitise(m.Look);
+                if (p.Look.Same(look)) return;
+                p.Look = look;
+                SendRoster();
+            }, false);
+            // voice relay (Thalassophobia VoiceChat.RegisterServer): the speaker is whoever sent it, never what the packet says
+            NetworkServer.RegisterHandler<MVoice>((c, m) =>
+            {
+                sbyte from;
+                if (c.connectionId == NetworkConnection.LocalConnectionId) from = 0;
+                else if (!_byConn.TryGetValue(c.connectionId, out from)) return;
+                if (m.Data == null || m.Data.Length > 2048) return;
+                m.Speaker = from;
+                foreach (var conn in NetworkServer.connections.Values)
+                    if (conn != null && conn.connectionId != c.connectionId && (conn.connectionId == NetworkConnection.LocalConnectionId || _byConn.ContainsKey(conn.connectionId)))
+                        conn.Send(m, Channels.Unreliable);
+            }, false);
         }
 
         void OnHello(NetworkConnectionToClient c, MHello m)
@@ -157,6 +196,10 @@ namespace SLA.Net
             }
             if (!Peers.TryGetValue(id, out var peer)) Peers[id] = peer = new Peer { Id = id, Pid = m.Pid, Colour = (byte)(id % 4) };
             peer.Name = Clean(m.Name); peer.ConnId = c.connectionId; peer.Here = true; peer.HasState = false;
+            peer.Look = Sanitise(m.Look);
+            // identity: only what the host itself checked goes in the roster (a claim alone is never trusted)
+            peer.Kind = IdKind.Session; peer.SteamId = 0; peer.Claim = m.SteamClaim; peer.Validating = false;
+            if (m.Ticket != null && m.Ticket.Length > 0 && m.SteamClaim != 0 && ValidateTicket != null) { peer.Validating = true; ValidateTicket(peer, m.SteamClaim, m.Ticket); }
             _byConn[c.connectionId] = id;
             c.Send(new MWelcome { You = id, Time = NetClock.Local });
             if (SnapshotForJoin != null) c.Send(new MWorld { Time = NetClock.Local, W = SnapshotForJoin() });
@@ -177,6 +220,8 @@ namespace SLA.Net
             {
                 p.Here = false; p.ConnId = -1;
                 _byConn.Remove(c.connectionId);
+                if (p.Validating || p.Kind == IdKind.Steam) EndTicket?.Invoke(p);
+                p.Validating = false;
                 OnPeer?.Invoke(p, false);
                 SendRoster();
                 Debug.Log($"[SLA] session: {p.Name} left");
@@ -188,7 +233,7 @@ namespace SLA.Net
         {
             if (!NetworkServer.active) return;
             var list = new List<RosterEntry>();
-            foreach (var p in Peers.Values) list.Add(new RosterEntry { Id = p.Id, Name = p.Name, Colour = p.Colour, Here = p.Here });
+            foreach (var p in Peers.Values) list.Add(new RosterEntry { Id = p.Id, Name = p.Name, Colour = p.Colour, Here = p.Here, Look = p.Look, Kind = p.Kind, SteamId = p.SteamId });
             SendAdmitted(new MRoster { Crew = list.ToArray() });
         }
 
@@ -238,7 +283,7 @@ namespace SLA.Net
                     {
                         keep.Add(r.Id);
                         if (!Peers.TryGetValue(r.Id, out var p)) Peers[r.Id] = p = new Peer { Id = r.Id };
-                        p.Name = r.Name; p.Colour = r.Colour; p.Here = r.Here;
+                        p.Name = r.Name; p.Colour = r.Colour; p.Here = r.Here; p.Look = r.Look; p.Kind = r.Kind; p.SteamId = r.SteamId;
                     }
                     foreach (var k in new List<sbyte>(Peers.Keys)) if (!keep.Contains(k)) Peers.Remove(k);
                 }
@@ -251,13 +296,17 @@ namespace SLA.Net
                 OnWorld?.Invoke(m.Time, m.W);
             }, false);
             NetworkClient.RegisterHandler<MEvent>(m => OnEvent?.Invoke(m), false);
+            NetworkClient.RegisterHandler<MVoice>(m => OnVoice?.Invoke(m), false);
         }
 
         public override void OnClientConnect()
         {
             base.OnClientConnect();
             if (!NetworkServer.active)
-                NetworkClient.Send(new MHello { Protocol = Args.Get("-slaProtocol", Protocol), Name = LocalName, Pid = LocalPid });
+            {
+                var (claim, ticket) = TicketForHello != null ? TicketForHello() : (0UL, null);
+                NetworkClient.Send(new MHello { Protocol = Args.Get("-slaProtocol", Protocol), Name = LocalName, Pid = LocalPid, Look = LocalLook, SteamClaim = claim, Ticket = ticket ?? new byte[0] });
+            }
         }
 
         public override void OnClientDisconnect()
@@ -279,6 +328,36 @@ namespace SLA.Net
             p.Id = Self;
             if (NetworkServer.active) { if (Peers.TryGetValue(0, out var me)) { me.Latest = p; me.HasState = true; me.LastOwn = NetClock.Local; } return; }
             if (NetworkClient.isConnected && Self >= 0) NetworkClient.Send(new MOwn { P = p });
+        }
+
+        /// <summary>Host: the answer to <see cref="ValidateTicket"/>. ok: the ticket was this Steam account's (kind Steam or
+        /// Fixture); otherwise the player stays a session identity. The roster goes out again either way.</summary>
+        public static void Validated(Peer p, bool ok, IdKind kind, ulong steamId)
+        {
+            if (!NetworkServer.active || p == null) return;
+            p.Validating = false;
+            if (ok) { p.Kind = kind; p.SteamId = steamId; } else { p.Kind = IdKind.Session; p.SteamId = 0; }
+            Debug.Log($"[SLA] session: identity of player {p.Id}: {(ok ? kind + " verified" : "not verified, session name")}");
+            SendRoster();
+        }
+
+        /// <summary>My outfit changed (the customise panel): saved by the game, here sent to the host (or, as the host,
+        /// straight into the roster).</summary>
+        public static void SetLocalLook(Outfit o)
+        {
+            LocalLook = o;
+            if (NetworkServer.active)
+            {
+                if (Peers.TryGetValue(0, out var me)) { var s = Sanitise(o); if (!me.Look.Same(s)) { me.Look = s; SendRoster(); } }
+                return;
+            }
+            if (NetworkClient.isConnected && Self >= 0) NetworkClient.Send(new MLook { Look = o });
+        }
+
+        /// <summary>A voice frame to the host for relay (guests and the host alike).</summary>
+        public static void SendVoice(MVoice v)
+        {
+            if (NetworkClient.isConnected && Self >= 0) NetworkClient.Send(v, Channels.Unreliable);
         }
 
         /// <summary>An action: the host (or a solo game) runs it at once; a guest sends it.</summary>

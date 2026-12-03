@@ -1,0 +1,17 @@
+SUITE start 2026-12-03 13:44:27
+[SLA] build Succeeded: 112 MB, 0 errors, 12 warnings -> Build/SeaLevelAgreement/SeaLevelAgreement.exe
+SUITE build exit 0
+SUITE check-props exit 0 pass 195 fail 0
+SUITE founder exit 0 pass 70 fail 0 83 s
+SUITE probe-net exit 0 pass 8 fail 0 18 s
+SUITE first-solo exit 0 pass 18 fail 0 59 s
+SUITE first exit 0 pass 31 fail 0 69 s
+SUITE coop exit 0 pass 29 fail 0 41 s
+SUITE coopfour exit 0 pass 13 fail 0 23 s
+SUITE drop exit 0 pass 16 fail 0 20 s
+SUITE save exit 0 pass 6 fail 0 25 s
+SUITE slice exit 0 pass 41 fail 0 186 s
+SUITE test-sim-solo exit 0 RESULT PASS
+SUITE test-sim-duo exit 0 RESULT PASS
+SUITE capture exit 0 checks 41 fails 0 186 s
+SUITE end 2026-12-03 13:57:13

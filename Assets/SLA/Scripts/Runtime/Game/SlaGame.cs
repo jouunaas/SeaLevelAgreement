@@ -46,6 +46,11 @@ namespace SLA.Game
             I = this;
             L = Layout.I; T = Tuning.I;
             Session.Ensure();   // before the Hud: its Awake reads the saved name (the first title showed "Operator")
+            // the founder: my outfit from the profile, the host's rules for others', identity (Steam / session / fixture), voice
+            Session.LocalLook = Wardrobe.Load();
+            Session.Sanitise = Wardrobe.Sanitise;
+            Identity.Hook(this);
+            VoiceChat.Ensure();
             Look.Build(T.startSeaLevel);
             H = HarbourBuilder.Build(L);
             V = new GameObject("Views").AddComponent<Views>();
@@ -61,13 +66,19 @@ namespace SLA.Game
             Session.OnEvent = OnEvent;
             Session.OnEnded = reason => { Status = reason; if (Playing || _joining) BackToTitle(reason); };
             Session.SnapshotForJoin = () => Sim != null ? Sim.W : default;
+            VoiceChat.MouthOf = id => V ? V.MouthOf(id) : null;
             SLA.Water.Ocean.Clock = () => NetClock.HostNow;
             W = InitialView();
             TitleCamera();
 
             // command-line starts happen once per process: the title scene reloads when a session ends, and a guest whose
             // host had quit used to rejoin, fail, reload and rejoin until it held 4.7 GB (coop run 2026-12-02)
-            if (_autoStarted) return;
+            if (_autoStarted)
+            {
+                // a test that left to the title on purpose carries on in a new driver (its results are static)
+                if (Dev.TestDriver.Resumes) gameObject.AddComponent<Dev.TestDriver>();
+                return;
+            }
             _autoStarted = true;
             string join = Args.Get("-slaJoin");
             if (Args.Has("-slaHost")) StartHost(Args.Has("-slaContinue"));
@@ -314,6 +325,10 @@ namespace SLA.Game
                 case EventKind.Trip: Hud.Toast($"RACK {e.A + 1} TRIPPED: TOO HOT", LabUi.Red); Synth.Play("buzz", e.Pos, 1f); break;
                 case EventKind.Reveal: Hud.Toast(e.Text, LabUi.Gold); break;
                 case EventKind.Finale: StartFinale(); break;
+                case EventKind.ClockIn:
+                    if (e.A == 1) { Hud.Toast((mine ? "YOU ARE" : e.Text + " IS") + " THE OPERATOR ON THIS ORDER", LabUi.Green); Synth.Play("chime", e.Pos, 0.6f, 1.3f); }
+                    else if (mine) Hud.Toast("ALREADY CLOCKED IN ON THIS ORDER", LabUi.Gold);
+                    break;
             }
         }
 
@@ -338,9 +353,18 @@ namespace SLA.Game
             if (HeldBy(Me) >= 0) Act(new MAct { Verb = Verb.Drop, V = at, W = Vector3.zero });
         }
 
+        /// <summary>My outfit changed (the customise panel): into the profile, to the host, onto everyone's view of me.</summary>
+        public void SetOutfit(Outfit o)
+        {
+            o = Wardrobe.Sanitise(o);
+            Wardrobe.Save(o);
+            Session.SetLocalLook(o);
+        }
+
         public string NameOf(sbyte id)
         {
-            if (Session.Peers.TryGetValue(id, out var p)) return p.Name.ToUpperInvariant();
+            // the badge's name (a verified Steam persona once it has arrived), else the session name
+            if (Session.Peers.TryGetValue(id, out var p)) { var c = Identity.For(id); return (c.Kind != IdKind.Session ? c.Name : p.Name).ToUpperInvariant(); }
             return id == Me ? Session.LocalName.ToUpperInvariant() : "OPERATOR " + id;
         }
         public int ColourOf(sbyte id) => Session.Peers.TryGetValue(id, out var p) ? p.Colour : id;

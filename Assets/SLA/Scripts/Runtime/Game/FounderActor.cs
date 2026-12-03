@@ -1,0 +1,618 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+using SLA.Net;
+
+namespace SLA.Game
+{
+    /// <summary>The forge's manifest (Tools/CharacterForge/forge_founder.py -> Resources/SLA/Characters/Founder.rig.json),
+    /// in Unity's model space. The editor check compares the imported rig with it.</summary>
+    [Serializable]
+    public sealed class FounderRig
+    {
+        [Serializable] public sealed class Bone { public string name, parent; public bool deform; public float[] head, tail; public Vector3 Head => new(head[0], head[1], head[2]); }
+        [Serializable] public sealed class Eye { public float[] centre, forward; public float radius, upperEdge, lowerEdge; }
+        [Serializable] public sealed class Eyes { public Eye L, R; }
+        [Serializable] public sealed class Mouth { public float[] centre; public float width; }
+        public string name, source, blend;
+        public float scale, eyeHeight;
+        public int vertices, triangles;
+        public string[] materials, shapes;
+        public Bone[] bones;
+        public Eyes eyes;
+        public Mouth mouth;
+    }
+
+    /// <summary>The selectable expressions (keys 1-4 in play, the customise panel). Replicated in PlayerWire.Emote.</summary>
+    public enum Expr : byte { Deadpan = 0, Pleased = 1, Suspicious = 2, Panic = 3 }
+
+    /// <summary>
+    /// The founder, posed in code (no clips): one skinned body (Tools/CharacterForge/forge_founder.py) whose joints are
+    /// turned every frame by layers, each a rotation about the joint in the frame of the body part it belongs to
+    /// (arms: the chest, legs: the hips, face: the head), parents first:
+    ///   1 locomotion  walk/run cycle from the avatar's own motion, swim, climb, breathing
+    ///   2 hands       carrying, pointing along the aim, presenting the badge (holds and interruptions: <see cref="Presenting"/>)
+    ///   3 look        MokkiWeekend CastActor's look: the eyes lead (fast ease, saccades), the head follows (0.88 of
+    ///                 what is left after the chest, clamped +-58 deg yaw, -22..26 pitch), the chest a quarter (+-24);
+    ///                 an attention target (a speaker, a held tool, a presented badge) is held, clamped and released
+    ///   4 face        the selected expression (eased), speech from the voice level on top (jaw, funnel/stretch from
+    ///                 brightness, syllable flutter: CastActor numbers), blinks (seeded per player: staggered), lids
+    ///                 that follow the gaze
+    ///   5 badge       a damped pendulum from the reel at the hip (each observer simulates it from the avatar's motion);
+    ///                 presented face-out in the left hand with a drawn cord back to the reel
+    /// Colours are property blocks on the shared FND_Skin / FND_Polo materials (one renderer, per sub-mesh); hats are
+    /// forged props on the Hat socket, swapped in place (<see cref="SetOutfit"/>: no respawn, the face keeps its state).
+    /// The rotation numbers match Tools/CharacterForge/founder_review.py's (Blender) poses, converted to Unity axes:
+    /// Blender (axis a, deg) is Unity (M a, -deg) with M(x, y, z) = (-x, z, -y).
+    /// </summary>
+    public sealed class FounderActor : MonoBehaviour
+    {
+        public const string PrefabPath = "SLA/Characters/Founder";
+        static GameObject _prefab; static bool _looked;
+        static Material _cardMat;
+        public static bool Available { get { if (!_looked) { _prefab = Resources.Load<GameObject>(PrefabPath); _looked = true; } return _prefab; } }
+
+        /// <summary>A founder under <paramref name="parent"/> (null when the prefab is not built). seed: the player id, so
+        /// each player's blinks and idle run on their own clock.</summary>
+        public static FounderActor Spawn(Transform parent, int seed, string name = "Founder")
+        {
+            if (!Available) return null;
+            var go = Instantiate(_prefab, parent, false);
+            go.name = name;
+            var a = go.AddComponent<FounderActor>();
+            a.Init(seed);
+            return a;
+        }
+
+        // ================================================================ joints
+        enum J
+        {
+            Root, Hips, Spine, Chest, Neck, Head, EyeR, LidUpR, LidLoR, EyeL, LidUpL, LidLoL, Jaw, Tongue, Headband, Hat, Mouth, EyeLine,
+            UpperArmR, ForeArmR, HandR, GripR, UpperArmL, ForeArmL, HandL, GripL, ThighR, CalfR, FootR, ThighL, CalfL, FootL, BadgeReel, Badge, Count
+        }
+        static readonly string[] JName =
+        {
+            "Root", "Hips", "Spine", "Chest", "Neck", "Head", "Eye.R", "LidUp.R", "LidLo.R", "Eye.L", "LidUp.L", "LidLo.L", "Jaw", "Tongue", "Headband", "Hat", "Mouth", "EyeLine",
+            "UpperArm.R", "ForeArm.R", "Hand.R", "Grip.R", "UpperArm.L", "ForeArm.L", "Hand.L", "Grip.L", "Thigh.R", "Calf.R", "Foot.R", "Thigh.L", "Calf.L", "Foot.L", "BadgeReel", "Badge",
+        };
+        const int N = (int)J.Count;
+        readonly Transform[] _t = new Transform[N];
+        readonly Quaternion[] _rest = new Quaternion[N];     // model-space rotation at rest
+        readonly Vector3[] _restPos = new Vector3[N];         // model-space position at rest
+        Vector3 _badgeLocal;                                    // the card's clip in the reel's space (PlaceBadge moves it: Compose puts it back)
+        readonly int[] _parent = new int[N];
+        readonly int[] _frame = new int[N];                   // whose frame a joint's rotation is given in (-1: the model)
+        readonly Quaternion[] _q = new Quaternion[N];         // this frame's rotation per joint (in _frame's axes)
+        readonly Quaternion[] _d = new Quaternion[N];         // accumulated model-space delta
+        bool _ok;
+
+        static readonly Vector3 Rt = Vector3.right, Up = Vector3.up, Fw = Vector3.forward;
+        static Quaternion R(Vector3 axis, float deg) => Mathf.Abs(deg) < 1e-4f ? Quaternion.identity : Quaternion.AngleAxis(deg, axis);
+        void Pre(J j, Quaternion r) => _q[(int)j] = r * _q[(int)j];
+        static float Ease(float cur, float target, float rate, float dt) => Mathf.Lerp(cur, target, 1 - Mathf.Exp(-dt * rate));
+
+        SkinnedMeshRenderer _body;
+        readonly Dictionary<string, int> _shape = new();
+        readonly Dictionary<int, float> _shapeSet = new();
+        readonly Dictionary<string, float> _keys = new();
+        int _skinSlot = -1, _poloSlot = -1, _cardSlot = -1;
+        MaterialPropertyBlock _mpb;
+        System.Random _rng;
+        public int Seed { get; private set; }
+
+        void Init(int seed)
+        {
+            Seed = seed;
+            _rng = new System.Random(seed * 7919 + 17);
+            var all = GetComponentsInChildren<Transform>(true);
+            var byName = new Dictionary<string, Transform>();
+            foreach (var t in all) byName[t.name] = t;
+            _ok = true;
+            for (int i = 0; i < N; i++)
+            {
+                if (!byName.TryGetValue(JName[i], out _t[i])) { Debug.LogWarning("[SLA] founder: no joint " + JName[i]); _ok = false; }
+            }
+            if (!_ok) return;
+            var inv = Quaternion.Inverse(transform.rotation);
+            for (int i = 0; i < N; i++)
+            {
+                _rest[i] = inv * _t[i].rotation;
+                _restPos[i] = transform.InverseTransformPoint(_t[i].position);
+                if ((J)i == J.Badge) _badgeLocal = _t[i].localPosition;
+                _parent[i] = Array.IndexOf(_t, _t[i].parent);
+            }
+            for (int i = 0; i < N; i++)
+            {
+                var j = (J)i;
+                _frame[i] = j switch
+                {
+                    J.Root or J.Hips => -1,
+                    J.Spine or J.Chest or J.ThighR or J.ThighL or J.CalfR or J.CalfL or J.FootR or J.FootL or J.BadgeReel or J.Badge => (int)J.Hips,
+                    J.Neck or J.Head or J.UpperArmR or J.ForeArmR or J.HandR or J.GripR or J.UpperArmL or J.ForeArmL or J.HandL or J.GripL => (int)J.Chest,
+                    J.Tongue => (int)J.Jaw,
+                    _ => (int)J.Head,
+                };
+                if (j == J.Spine) _frame[i] = (int)J.Hips;
+                if (j == J.Chest) _frame[i] = (int)J.Spine;
+            }
+            _body = GetComponentInChildren<SkinnedMeshRenderer>();
+            if (_body && _body.sharedMesh)
+            {
+                var m = _body.sharedMesh;
+                for (int i = 0; i < m.blendShapeCount; i++) { _shape[m.GetBlendShapeName(i)] = i; _keys[m.GetBlendShapeName(i)] = 0; }
+                var mats = _body.sharedMaterials;
+                for (int i = 0; i < mats.Length; i++)
+                {
+                    if (!mats[i]) continue;
+                    if (mats[i].name.StartsWith("FND_Skin")) _skinSlot = i;
+                    else if (mats[i].name.StartsWith("FND_Polo")) _poloSlot = i;
+                    else if (mats[i].name.StartsWith("FND_CardFace")) _cardSlot = i;
+                }
+                if (_cardSlot >= 0)
+                {
+                    if (!_cardMat)
+                    {
+                        _cardMat = new Material(Shader.Find("Universal Render Pipeline/Lit")) { name = "FND_CardPrint" };
+                        _cardMat.SetFloat("_Smoothness", 0.45f);
+                        _cardMat.SetColor("_BaseColor", Color.white);
+                    }
+                    mats[_cardSlot] = _cardMat;
+                    _body.sharedMaterials = mats;
+                }
+            }
+            _mpb = new MaterialPropertyBlock();
+            _blinkAt = Time.time + (float)_rng.NextDouble() * 3.5f + 0.4f;
+            _phase = (float)_rng.NextDouble() * 10f;
+            _breath = (float)_rng.NextDouble() * 6f;
+            _dartNext = Time.time + (float)_rng.NextDouble();
+            _cord = new GameObject("Badge cord").AddComponent<LineRenderer>();
+            _cord.transform.SetParent(transform, false);
+            _cord.positionCount = 6; _cord.useWorldSpace = true; _cord.widthMultiplier = 0.004f; _cord.numCapVertices = 2;
+            _cord.sharedMaterial = World.Pal.Get(World.Pal.SteelDark);
+            _cord.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            _cord.enabled = false;
+            Tick(0.02f, true);
+        }
+
+        public bool Ok => _ok;
+        public Transform Joint(string name) { int i = Array.IndexOf(JName, name); return i >= 0 && _ok ? _t[i] : null; }
+        public Transform HatSocket => _ok ? _t[(int)J.Hat] : null;
+        public Vector3 EyePoint => _ok ? _t[(int)J.EyeLine].position : transform.position + Vector3.up * Player.Eye;
+        public Vector3 MouthPoint => _ok ? _t[(int)J.Mouth].position : transform.position + Vector3.up * 1.47f;
+        public Vector3 BadgePoint => _ok ? _t[(int)J.Badge].position + _t[(int)J.Badge].rotation * Vector3.zero : transform.position;
+        /// <summary>The card's printed face (centre) in the world: what a scanner reads and what others glance at.</summary>
+        public Vector3 CardPoint { get; private set; }
+        public Vector3 CardNormal { get; private set; }
+
+        // ================================================================ inputs (set before Tick)
+        /// <summary>World velocity of the avatar (m/s), from its smoothed position.</summary>
+        public Vector3 Velocity;
+        public bool Swim, Climb, Holding, Pointing;
+        /// <summary>The player's camera pitch (deg, + = down): where the head points when nothing else draws it.</summary>
+        public float AimPitch;
+        public Expr Expression = Expr.Deadpan;
+        /// <summary>Holding the badge out (replicated flag). Ignored while carrying, climbing or swimming: those interrupt it.</summary>
+        public bool Presenting;
+
+        float _voice, _voiceBright = .5f; int _voiceFrame = -10, _speakCalls, _speakFrame;
+        /// <summary>The speech driver: one call per frame from exactly one source (the voice heard from this player, or for
+        /// your own preview the voice you transmit). Stop calling and the mouth closes cleanly.</summary>
+        public void Speak(float level, float brightness)
+        {
+            if (_speakFrame != Time.frameCount) { _speakFrame = Time.frameCount; _speakCalls = 0; }
+            _speakCalls++;
+            if (_speakCalls > 1) DoubleDriven++;
+            _voice = Mathf.Max(0, level); _voiceBright = Mathf.Clamp01(brightness); _voiceFrame = Time.frameCount;
+        }
+        /// <summary>Frames in which the mouth got more than one speech source (a test asserts 0).</summary>
+        public int DoubleDriven { get; private set; }
+
+        // ---- attention: the view offers the best candidate each frame; the actor holds, clamps and releases
+        Vector3 _attPoint; string _att = "", _attOffered = ""; float _attSince, _attLast = -9, _attW;
+        int _attPri;
+        /// <summary>Offer something to look at this frame (priority: 3 a presented badge, 2 a speaker, 1 a held tool). A new
+        /// target replaces a held one only if it ranks higher or the old one has been held for its minimum (1 s).</summary>
+        public void Attend(Vector3 world, string label, int priority)
+        {
+            if (string.IsNullOrEmpty(label)) return;
+            var d = transform.InverseTransformDirection(world - EyePoint);
+            float yaw = Mathf.Atan2(d.x, d.z) * Mathf.Rad2Deg;
+            if (Mathf.Abs(yaw) > 115f) return;                                  // behind: out of reach of eyes + head + chest
+            bool same = label == _att;
+            bool canSwitch = _att == "" || same || priority > _attPri || Time.time - _attSince > 1.0f || Time.time - _attLast > 0.3f;
+            if (_attOffered == label || canSwitch)
+            {
+                if (!same && canSwitch) { _att = label; _attSince = Time.time; _attPri = priority; }
+                if (label == _att) { _attPoint = world; _attLast = Time.time; }
+            }
+            _attOffered = label;
+        }
+
+        // ================================================================ outputs (tests, the view)
+        public string Attention => _attW > 0.5f ? _att : "";
+        public float MouthOpen => _speech;
+        public float JawDeg { get; private set; }
+        public float Blink { get; private set; }
+        public float EyeYaw => _eyeYaw;
+        public float EyePitch => _eyePitch;
+        public float HeadYaw => _headYaw;
+        public float PresentAmount => _pres;
+        public Vector2 BadgeSwing => new(_swX, _swZ);
+        public string HatId { get; private set; } = "none";
+        public bool HeadbandHidden { get; private set; }
+        public int Blinks { get; private set; }
+        public float MoodWeight(Expr e) => _mood[(int)e];
+
+        // ================================================================ per frame
+        float _phase, _amp, _runW, _breath, _swimW, _climbW, _holdW, _pointW, _pres;
+        float _chestYaw, _headYaw, _headPitch, _eyeYaw, _eyePitch, _dartYaw, _dartPitch, _dartNext, _glanceUntil;
+        bool _dartFast;
+        readonly float[] _mood = { 1, 0, 0, 0 };
+        float _speech, _speechBright = .5f, _jaw, _blinkT = -1, _blinkAt, _lastBlink = -9;
+        Vector3 _lastPos; bool _hasLast;
+
+        /// <summary>Pose everything for this frame. snap: settle at once (a new avatar, a capture).</summary>
+        public void Tick(float dt, bool snap = false)
+        {
+            if (!_ok) return;
+            dt = Mathf.Clamp(dt, 0, 0.1f);
+            for (int i = 0; i < N; i++) _q[i] = Quaternion.identity;
+            float t = Time.time;
+            Vector3 hipOffset = Vector3.zero;
+
+            // ---- 1 locomotion
+            var vl = transform.InverseTransformDirection(Velocity);
+            float speed = new Vector2(vl.x, vl.z).magnitude;
+            bool climb = Climb, swim = Swim && !climb;
+            _swimW = snap ? (swim ? 1 : 0) : Ease(_swimW, swim ? 1 : 0, 5f, dt);
+            _climbW = snap ? (climb ? 1 : 0) : Ease(_climbW, climb ? 1 : 0, 6f, dt);
+            float ground = 1 - Mathf.Max(_swimW, _climbW);
+            _amp = Ease(_amp, Mathf.Clamp01(speed / 2.4f), 7f, snap ? 1 : dt);
+            _runW = Ease(_runW, Mathf.Clamp01((speed - 3.6f) / 1.2f), 5f, snap ? 1 : dt);
+            float stride = 1.25f + 0.16f * speed;
+            _phase += dt * (speed > 0.05f ? Mathf.PI * 2f * speed / stride : 0) + dt * (swim ? 3.2f : climb ? 4f : 0);
+            float s = Mathf.Sin(_phase), c = Mathf.Cos(_phase), a = _amp * ground;
+            float thighA = (26f + 10f * _runW) * a, knee = (38f + 32f * _runW) * a;
+            float tR = -thighA * s, tL = thighA * s;
+            float kR = knee * Mathf.Max(0, c) + 6f * a, kL = knee * Mathf.Max(0, -c) + 6f * a;
+            Pre(J.ThighR, R(Rt, tR)); Pre(J.CalfR, R(Rt, kR)); Pre(J.FootR, R(Rt, -(tR + kR) * 0.6f));
+            Pre(J.ThighL, R(Rt, tL)); Pre(J.CalfL, R(Rt, kL)); Pre(J.FootL, R(Rt, -(tL + kL) * 0.6f));
+            hipOffset.y += (-0.035f * Mathf.Abs(s) - 0.02f * _runW) * a;
+            Pre(J.Hips, R(Up, -7f * a * s));
+            Pre(J.Spine, R(Up, 5f * a * s) * R(Rt, (4f + 7f * _runW) * a));
+            Pre(J.Chest, R(Up, 7f * a * s));
+            // breathing and a slow weight shift when standing
+            _breath += dt;
+            float idle = 1 - a;
+            Pre(J.Chest, R(Rt, -1.4f * Mathf.Sin(_breath * 1.6f)));
+            Pre(J.Hips, R(Fw, 1.6f * idle * ground * Mathf.Sin(_breath * 0.45f + Seed)));
+            Pre(J.Spine, R(Fw, -1.2f * idle * ground * Mathf.Sin(_breath * 0.45f + Seed)));
+            // swim: horizontal-ish, a slow breaststroke and a kick; climb: hands over hands
+            if (_swimW > 0.01f)
+            {
+                Pre(J.Hips, R(Rt, 58f * _swimW));
+                hipOffset += new Vector3(0, 0.34f, 0) * _swimW;
+                float k = Mathf.Sin(_phase * 1.3f) * 22f * _swimW;
+                Pre(J.ThighR, R(Rt, k)); Pre(J.ThighL, R(Rt, -k));
+                Pre(J.Neck, R(Rt, -26f * _swimW)); Pre(J.Head, R(Rt, -22f * _swimW));   // the face up out of the water
+            }
+            if (_climbW > 0.01f)
+            {
+                float k = Mathf.Sin(_phase) * 24f * _climbW;
+                Pre(J.ThighR, R(Rt, -30f * _climbW + k)); Pre(J.ThighL, R(Rt, -30f * _climbW - k));
+                Pre(J.CalfR, R(Rt, 45f * _climbW)); Pre(J.CalfL, R(Rt, 45f * _climbW));
+            }
+
+            // ---- 2 hands
+            _holdW = snap ? (Holding ? 1 : 0) : Ease(_holdW, Holding ? 1 : 0, 9f, dt);
+            _pointW = snap ? (Pointing ? 1 : 0) : Ease(_pointW, Pointing && !Holding ? 1 : 0, 9f, dt);
+            bool present = Presenting && !Holding && !swim && !climb;
+            _pres = snap ? (present ? 1 : 0) : Ease(_pres, present ? 1 : 0, 8f, dt);
+            float swing = (30f + 18f * _runW) * a;
+            float elbow = 12f + (14f + 55f * _runW) * a;
+            // right arm: down (review "idle": -72 about forward), swung, or carrying (-62 forward), or pointing along the aim
+            {
+                var down = R(Fw, -72f);
+                var walk = R(Rt, swing * s) * down;
+                var carry = R(Rt, -62f) * down;
+                var point = R(Up, -6f) * R(Rt, -(84f - Mathf.Clamp(AimPitch, -60, 60) * 0.9f)) * R(Fw, -84f);
+                var swimA = R(Rt, -120f - 50f * Mathf.Sin(_phase)) * R(Fw, -60f);
+                var climbA = R(Rt, -150f - 20f * Mathf.Sin(_phase)) * R(Fw, -78f);
+                var q = Quaternion.Slerp(walk, carry, _holdW);
+                q = Quaternion.Slerp(q, point, _pointW);
+                q = Quaternion.Slerp(q, swimA, _swimW);
+                q = Quaternion.Slerp(q, climbA, _climbW);
+                Pre(J.UpperArmR, q);
+                float fe = Mathf.Lerp(Mathf.Lerp(Mathf.Lerp(elbow, 30f, _holdW), 4f, _pointW), 20f, Mathf.Max(_swimW, _climbW));
+                Pre(J.ForeArmR, R(Rt, -fe));
+            }
+            // left arm: the mirror, or presenting the badge (review "show_badge": -70 forward, the forearm -35, a little in)
+            {
+                var down = R(Fw, 72f);
+                var walk = R(Rt, -swing * s) * down;
+                var carry = R(Rt, -62f) * down;
+                var show = R(Up, 24f) * R(Rt, -58f) * R(Fw, 80f);
+                var swimA = R(Rt, -120f - 50f * Mathf.Sin(_phase)) * R(Fw, 60f);
+                var climbA = R(Rt, -150f + 20f * Mathf.Sin(_phase)) * R(Fw, 78f);
+                var q = Quaternion.Slerp(walk, carry, _holdW);
+                q = Quaternion.Slerp(q, show, _pres);
+                q = Quaternion.Slerp(q, swimA, _swimW);
+                q = Quaternion.Slerp(q, climbA, _climbW);
+                Pre(J.UpperArmL, q);
+                float fe = Mathf.Lerp(Mathf.Lerp(Mathf.Lerp(elbow, 30f, _holdW), 62f, _pres), 20f, Mathf.Max(_swimW, _climbW));
+                Pre(J.ForeArmL, R(Rt, -fe));
+                if (_pres > 0.01f) Pre(J.HandL, R(Up, 18f * _pres));
+            }
+
+            // ---- 3 look (MokkiWeekend CastActor numbers)
+            float lookYaw = 0, lookPitch = Mathf.Clamp(AimPitch, -60, 70);
+            bool attending = _att != "" && Time.time - _attLast < 0.6f;     // released 0.6 s after the target stops being offered
+            _attW = snap ? (attending ? 1 : 0) : Ease(_attW, attending ? 1 : 0, attending ? 5f : 2.5f, dt);
+            if (!attending && _attW < 0.02f) { _att = ""; _attPri = 0; }
+            if (_attW > 0.001f)
+            {
+                var d = transform.InverseTransformDirection(_attPoint - EyePoint);
+                float ay = Mathf.Atan2(d.x, d.z) * Mathf.Rad2Deg, ap = -Mathf.Atan2(d.y, new Vector2(d.x, d.z).magnitude) * Mathf.Rad2Deg;
+                lookYaw = Mathf.Lerp(lookYaw, ay, _attW);
+                lookPitch = Mathf.Lerp(lookPitch, ap, _attW);
+            }
+            if (_pres > 0.3f && _att == "") { lookPitch = Mathf.Lerp(lookPitch, 28f, 0.5f * _pres); lookYaw = Mathf.Lerp(lookYaw, -8f, _pres); }   // a glance at the own card
+            float wantChest = Mathf.Clamp(lookYaw * .25f, -24, 24);
+            _chestYaw = snap ? wantChest : Ease(_chestYaw, wantChest, 3.2f, dt);
+            float wantHead = Mathf.Clamp((lookYaw - _chestYaw) * .88f, -58, 58), wantPitch = Mathf.Clamp(lookPitch * .8f, -16, 18) * (1 - _swimW);   // Mokki -22..26: the bean has no neck, the collar would show
+            Darts(dt, snap, wantHead - _headYaw);
+            _headYaw = snap ? wantHead : Ease(_headYaw, wantHead, 6.5f, dt);
+            _headPitch = snap ? wantPitch : Ease(_headPitch, wantPitch, 6.5f, dt);
+            float eyeRate = _dartFast ? 60f : 26f;
+            float wantEyeYaw = Mathf.Clamp(lookYaw - _chestYaw - _headYaw + _dartYaw, -34, 34);
+            float wantEyePitch = Mathf.Clamp(lookPitch - _headPitch + _dartPitch, -20, 22);
+            _eyeYaw = snap ? wantEyeYaw : Ease(_eyeYaw, wantEyeYaw, eyeRate, dt);
+            _eyePitch = snap ? wantEyePitch : Ease(_eyePitch, wantEyePitch, eyeRate, dt);
+            Pre(J.Spine, R(Up, _chestYaw * .4f)); Pre(J.Chest, R(Up, _chestYaw * .6f));
+            // Mokki splits .36/.64 (a neck under a head). The bean's collar follows the Neck bone and its skin the Head: turning
+            // mostly from the neck keeps skin and collar together (a .64 head share pushed the skin out through the collar)
+            Pre(J.Neck, R(Up, _headYaw * .8f) * R(Rt, _headPitch * .8f));
+            Pre(J.Head, R(Up, _headYaw * .2f) * R(Rt, _headPitch * .2f));
+
+            // ---- 4 face
+            Face(dt, t, snap);
+
+            // ---- 5 badge
+            SwingBadge(dt, snap);
+
+            Compose(hipOffset);
+            ApplyShapes();
+            PlaceBadge();
+        }
+
+        void Darts(float dt, bool snap, float headToGo)
+        {
+            if (snap) { _dartYaw = _dartPitch = 0; _dartFast = false; return; }
+            float now = Time.time; _dartFast = true;
+            if (Mathf.Abs(headToGo) > 24f && _blinkT < 0 && now - _lastBlink > .7f) StartBlink();   // a big head turn begins with a blink
+            if (now < _dartNext) { _dartFast = false; return; }
+            if (now >= _glanceUntil && _rng.NextDouble() < .14 && _att == "")
+            {
+                _dartYaw = Rand(6f, 13f) * (_rng.NextDouble() < .5 ? -1 : 1); _dartPitch = Rand(2f, 9f);
+                _glanceUntil = now + Rand(3.5f, 8f); _dartNext = now + Rand(.28f, .6f); return;
+            }
+            _dartYaw = Rand(-3.4f, 3.4f); _dartPitch = Rand(-1.6f, 2.6f); _dartNext = now + Rand(.55f, 2.1f);
+        }
+        float Rand(float a, float b) => a + (float)_rng.NextDouble() * (b - a);
+        void StartBlink() { _blinkT = 0; _lastBlink = Time.time; Blinks++; }
+
+        // expression presets (founder_review.py FACE, in Unity degrees: + on an upper lid closes it, + on a lower lid opens it)
+        struct Preset { public float upR, upL, loR, loL, jaw, eyeYaw; public (string k, float w)[] keys; }
+        static readonly Preset[] Presets =
+        {
+            new() { upR = 8, upL = 8, loR = -3, loL = -3, keys = new[] { ("mouthPress", .15f) } },                                            // deadpan
+            new() { upR = 6, upL = 6, loR = -14, loL = -14, keys = new[] { ("mouthSmileLeft", .8f), ("mouthSmileRight", .8f) } },             // pleased
+            new() { upR = -4, upL = 16, loR = -4, loL = -14, eyeYaw = 14, keys = new[] { ("mouthPress", .6f), ("mouthFrownLeft", .4f) } },   // suspicious
+            new() { upR = -30, upL = -30, loR = 12, loL = 12, jaw = 11, keys = new[] { ("mouthOpenModel", .85f), ("mouthStretchLeft", .5f), ("mouthStretchRight", .5f) } }, // panic
+        };
+
+        void Face(float dt, float t, bool snap)
+        {
+            for (int i = 0; i < 4; i++) _mood[i] = snap ? ((int)Expression == i ? 1 : 0) : Ease(_mood[i], (int)Expression == i ? 1 : 0, 6.5f, dt);
+            var names = new List<string>(_keys.Keys); foreach (var n in names) _keys[n] = 0;
+            float upR = 0, upL = 0, loR = 0, loL = 0, faceJaw = 0, eyeOff = 0;
+            for (int i = 0; i < 4; i++)
+            {
+                float w = _mood[i]; if (w < 1e-4f) continue;
+                var p = Presets[i];
+                upR += p.upR * w; upL += p.upL * w; loR += p.loR * w; loL += p.loL * w; faceJaw += p.jaw * w; eyeOff += p.eyeYaw * w;
+                foreach (var (k, kw) in p.keys) Key(k, kw * w);
+            }
+            // speech (CastActor): gate .06, open = ((lvl - gate) / .69)^.7, eased 30 up / 12 down, a syllable flutter
+            float lvl = Time.frameCount - _voiceFrame > 2 ? 0 : Mathf.Clamp01(_voice);
+            if (Time.frameCount - _voiceFrame > 2) _voiceBright = .5f;
+            const float gate = .06f;
+            float open = lvl <= gate ? 0 : Mathf.Pow(Mathf.InverseLerp(gate, .75f, lvl), .7f);
+            _speech = snap ? open : Ease(_speech, open, open > _speech ? 30f : 12f, dt);
+            if (_speech < 0.004f && open == 0) _speech = 0;                    // clean silence: no residue
+            _speechBright = Ease(_speechBright, _voiceBright, 10f, dt);
+            float syll = .72f + .28f * Mathf.Sin(t * 17f + Mathf.Sin(t * 5.3f) * 2f);
+            float jaw01 = Mathf.Clamp01(faceJaw / 24f * (1 - _speech * .45f) + _speech * syll * .52f);
+            if (_speech > .02f)
+            {
+                float wide = Mathf.Clamp01((_speechBright - .5f) * 2), round = Mathf.Clamp01((.5f - _speechBright) * 2);
+                Key("mouthStretchLeft", _speech * wide * .5f); Key("mouthStretchRight", _speech * wide * .5f);
+                Key("mouthFunnel", _speech * round * .75f); Key("mouthUpperUp", _speech * .25f * syll);
+                Key("mouthOpenModel", _speech * .18f * syll);
+                _keys["mouthPress"] = _keys["mouthPress"] * (1 - _speech);   // a pressed mouth opens to talk
+            }
+            _jaw = snap ? jaw01 : Ease(_jaw, jaw01, jaw01 > _jaw ? 28f : 14f, dt);
+            JawDeg = 24f * _jaw;
+            Pre(J.Jaw, R(Rt, JawDeg));
+            // the eyes: the look plus the expression's side-eye; both meet a little at the attention distance
+            float conv = 0;
+            if (_attW > 0.05f) { float dist = Mathf.Clamp((_attPoint - EyePoint).magnitude, 0.4f, 20f); conv = Mathf.Atan2(0.09f, dist) * Mathf.Rad2Deg * _attW; }
+            float ey = _eyeYaw + eyeOff * (1 - _attW);
+            Pre(J.EyeR, R(Up, ey - conv) * R(Rt, _eyePitch));
+            Pre(J.EyeL, R(Up, ey + conv) * R(Rt, _eyePitch));
+            // blinks: CastActor's (2.2-5.5 s apart on each player's own seeded clock; 0.15 s down and up)
+            if (!snap && Time.time > _blinkAt) { StartBlink(); _blinkAt = Time.time + Rand(2.2f, 5.5f); }
+            float blink = 0; const float bh = .075f;
+            if (_blinkT >= 0) { _blinkT += dt; blink = Mathf.Clamp01(1 - Mathf.Abs(_blinkT - bh) / bh); if (_blinkT > 2f * bh) _blinkT = -1; }
+            Blink = blink;
+            // lids follow the gaze a little (looking down lowers the upper lid), then the blink closes them
+            float gUp = Mathf.Clamp(_eyePitch, -20, 22) * .5f, gLo = Mathf.Clamp(_eyePitch, -20, 22) * .3f;
+            Pre(J.LidUpR, R(Rt, Mathf.Lerp(upR + gUp, 48f, blink))); Pre(J.LidLoR, R(Rt, Mathf.Lerp(loR + gLo, -12f, blink)));
+            Pre(J.LidUpL, R(Rt, Mathf.Lerp(upL + gUp, 48f, blink))); Pre(J.LidLoL, R(Rt, Mathf.Lerp(loL + gLo, -12f, blink)));
+        }
+
+        void Key(string k, float w) { if (_keys.ContainsKey(k)) _keys[k] = Mathf.Clamp01(_keys[k] + w); }
+
+        void ApplyShapes()
+        {
+            if (!_body) return;
+            foreach (var kv in _keys)
+            {
+                if (!_shape.TryGetValue(kv.Key, out int i)) continue;
+                float w = kv.Value * 100f;
+                if (_shapeSet.TryGetValue(i, out float old) && Mathf.Abs(old - w) < 0.05f) continue;
+                _shapeSet[i] = w;
+                _body.SetBlendShapeWeight(i, w);
+            }
+        }
+
+        // ---- the badge: a damped pendulum about the clip (the Badge joint's head), in the model's upright frame
+        float _swX, _swZ, _vX, _vZ; Vector3 _pivPrev, _pivVel; bool _pivInit;
+        const float Len = 0.1f, Damp = 2.6f;
+
+        void SwingBadge(float dt, bool snap)
+        {
+            var piv = _t[(int)J.BadgeReel].TransformPoint(_badgeLocal);   // the clip on the reel, wherever the hand has the card
+            if (!_pivInit || snap || dt <= 0) { _pivPrev = piv; _pivVel = Vector3.zero; _pivInit = true; _swX = _swZ = _vX = _vZ = 0; return; }
+            var vel = (piv - _pivPrev) / dt; _pivPrev = piv;
+            if (vel.sqrMagnitude > 400) vel = _pivVel;                      // a teleport (respawn, a big correction)
+            var acc = (vel - _pivVel) / dt; _pivVel = Vector3.Lerp(_pivVel, vel, 0.6f);
+            acc = Vector3.ClampMagnitude(acc, 40f);
+            var al = transform.InverseTransformDirection(acc);
+            float g = 9.81f + al.y;
+            int steps = 4; float h = dt / steps;
+            for (int i = 0; i < steps; i++)
+            {
+                // + _swX: the card's bottom swings forward; + _swZ: to the character's right
+                float ax = -(g / Len) * Mathf.Sin(_swX * Mathf.Deg2Rad) - (al.z / Len) * Mathf.Cos(_swX * Mathf.Deg2Rad) - Damp * _vX * Mathf.Deg2Rad;
+                float az = -(g / Len) * Mathf.Sin(_swZ * Mathf.Deg2Rad) - (al.x / Len) * Mathf.Cos(_swZ * Mathf.Deg2Rad) - Damp * _vZ * Mathf.Deg2Rad;
+                _vX += ax * Mathf.Rad2Deg * h; _vZ += az * Mathf.Rad2Deg * h;
+                _swX += _vX * h; _swZ += _vZ * h;
+                if (_swX < -6f) { _swX = -6f; _vX = Mathf.Max(0, _vX) * 0.3f; }     // the belly is behind it
+                _swX = Mathf.Clamp(_swX, -6f, 70f); _swZ = Mathf.Clamp(_swZ, -60f, 60f);
+            }
+        }
+
+        void Compose(Vector3 hipOffset)
+        {
+            var root = transform.rotation;
+            for (int i = 0; i < N; i++)
+            {
+                int p = _parent[i], f = _frame[i];
+                var dp = p >= 0 ? _d[p] : Quaternion.identity;
+                var df = f >= 0 ? _d[f] : Quaternion.identity;
+                _d[i] = df * _q[i] * Quaternion.Inverse(df) * dp;
+                if ((J)i == J.Badge)
+                {
+                    // the card hangs from its clip in the model's upright frame (gravity), not the hips' (a lean)
+                    _d[i] = R(Rt, -_swX) * R(Fw, _swZ);
+                    _t[i].localPosition = _badgeLocal;
+                }
+                if ((J)i == J.Hips) _t[i].position = transform.TransformPoint(_restPos[i] + hipOffset);
+                _t[i].rotation = root * _d[i] * _rest[i];
+            }
+        }
+
+        // ---- presenting: the card in the left hand, face out, with a cord back to the reel
+        LineRenderer _cord;
+        void PlaceBadge()
+        {
+            var badge = _t[(int)J.Badge];
+            var reel = _t[(int)J.BadgeReel];
+            if (_pres > 0.001f)
+            {
+                var grip = _t[(int)J.GripL];
+                // held by its top edge between thumb and fingers: the clip sits at the grip, the card hangs a little below,
+                // its face turned to whoever stands in front (+Z of the model), tipped back a touch so it reads
+                var wantRot = transform.rotation * R(Rt, -12f) * _rest[(int)J.Badge];
+                var wantPos = grip.position + transform.rotation * new Vector3(0.02f, 0.03f, 0.04f);
+                badge.SetPositionAndRotation(Vector3.Lerp(badge.position, wantPos, _pres), Quaternion.Slerp(badge.rotation, wantRot, _pres));
+            }
+            // the card's centre and normal (its face is the model's +Z at rest, 6 cm below the clip)
+            CardNormal = badge.rotation * Quaternion.Inverse(_rest[(int)J.Badge]) * Vector3.forward;
+            CardPoint = badge.position + badge.rotation * Quaternion.Inverse(_rest[(int)J.Badge]) * new Vector3(0, -0.075f, 0.004f);
+            bool showCord = _pres > 0.05f;
+            if (_cord.enabled != showCord) _cord.enabled = showCord;
+            if (showCord)
+            {
+                Vector3 a = reel.position, b = badge.position;
+                float sag = 0.05f * (1 - _pres) + 0.02f;
+                for (int i = 0; i < 6; i++) { float u = i / 5f; _cord.SetPosition(i, Vector3.Lerp(a, b, u) + Vector3.down * sag * 4f * u * (1 - u)); }
+            }
+        }
+
+        // ================================================================ outfit
+        Outfit _outfit; bool _hasOutfit; GameObject _hatGo;
+
+        /// <summary>Colours (property blocks: the shared materials stay shared) and the hat, swapped in place.</summary>
+        public void SetOutfit(Outfit o)
+        {
+            if (!_ok) return;
+            if (_hasOutfit && _outfit.Same(o)) return;
+            bool hatChanged = !_hasOutfit || (_outfit.Hat ?? "") != (o.Hat ?? "");
+            _outfit = o; _hasOutfit = true;
+            if (_body)
+            {
+                if (_skinSlot >= 0) { _mpb.Clear(); _body.GetPropertyBlock(_mpb, _skinSlot); _mpb.SetColor("_BaseColor", o.Body); _body.SetPropertyBlock(_mpb, _skinSlot); }
+                if (_poloSlot >= 0) { _mpb.Clear(); _body.GetPropertyBlock(_mpb, _poloSlot); _mpb.SetColor("_BaseColor", o.Polo); _body.SetPropertyBlock(_mpb, _poloSlot); }
+            }
+            if (hatChanged) SetHat(o.Hat);
+        }
+        public Outfit Outfit => _outfit;
+
+        void SetHat(string id)
+        {
+            if (_hatGo) Destroy(_hatGo);
+            _hatGo = null;
+            var def = Wardrobe.Hat(id);                                         // unknown ids are the bare head
+            HatId = def.id;
+            var socket = _t[(int)J.Hat];
+            if (!string.IsNullOrEmpty(def.model) && PropLibrary.Has(def.model))
+            {
+                _hatGo = PropLibrary.Spawn(def.model, socket);
+                if (_hatGo)
+                {
+                    // the fit is authored in the model's upright frame relative to the socket (not the bone's own axes)
+                    var hr = _hatGo.transform;
+                    hr.localRotation = Quaternion.Inverse(_rest[(int)J.Hat]) * def.Rot;
+                    hr.localPosition = Quaternion.Inverse(_rest[(int)J.Hat]) * def.Pos;
+                    hr.localScale = Vector3.one * def.scale;
+                    foreach (var r in _hatGo.GetComponentsInChildren<Renderer>()) r.gameObject.layer = gameObject.layer;
+                }
+            }
+            else if (!string.IsNullOrEmpty(def.model)) HatId = "none";             // the catalog names a model this build lacks
+            bool hide = _hatGo && def.hideHeadband;
+            HeadbandHidden = hide;
+            _t[(int)J.Headband].localScale = hide ? Vector3.one * 0.001f : Vector3.one;
+        }
+
+        /// <summary>The printed card (BadgePrinter) on the card's face.</summary>
+        public void SetCard(Texture tex)
+        {
+            if (!_body || _cardSlot < 0) return;
+            _mpb.Clear(); _body.GetPropertyBlock(_mpb, _cardSlot);
+            if (tex) _mpb.SetTexture("_BaseMap", tex);
+            _body.SetPropertyBlock(_mpb, _cardSlot);
+        }
+
+        public void SetLayer(int layer)
+        {
+            foreach (var tr in GetComponentsInChildren<Transform>(true)) tr.gameObject.layer = layer;
+        }
+
+        /// <summary>A probe line for the logs: where the joints are and how the face is set.</summary>
+        public string Describe() =>
+            $"founder seed {Seed} hat {HatId} band {(HeadbandHidden ? "hidden" : "on")} expr {Expression} mouth {_speech:0.00} jaw {JawDeg:0.0} blink {Blink:0.00} blinks {Blinks} " +
+            $"eyes {_eyeYaw:0.0}/{_eyePitch:0.0} head {_headYaw:0.0}/{_headPitch:0.0} chest {_chestYaw:0.0} att '{Attention}' present {_pres:0.00} swing {_swX:0.0}/{_swZ:0.0} double {DoubleDriven}";
+    }
+}

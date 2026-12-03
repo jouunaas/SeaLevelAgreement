@@ -209,6 +209,44 @@ def save(exe, out, extra):
     return checks
 
 
+def founder(exe, out, extra):
+    # The founder over the network: host + guest + a late joiner with fixture identities (validated by the host after a
+    # delay), outfits from their own profile files, the voice path fed by a speech fixture (no microphone). Then the
+    # guest's process ends and the same participant joins again from its saved profile (reconnect). Last, a solo run:
+    # the title screen's wardrobe, clocking in alone, and leaving to the title and back (a scene reload).
+    # Every role saves its harbour into the capture folder (-slaSave): a test never touches the owner's save.
+    fx = ["-slaTest=founder"]
+    prof = lambda r: "-slaProfile=" + os.path.join(out, r + "-profile.json")
+    save = lambda r: "-slaSave=" + os.path.join(out, r + "-harbour.json")
+    for r in ("host", "guest", "late", "solo"):
+        for f in (r + "-profile.json", r + "-harbour.json"):
+            if os.path.exists(os.path.join(out, f)):
+                os.remove(os.path.join(out, f))
+    host = launch(exe, out, "host", fx + ["-slaHost", "-slaExpect=2", "-slaTimeout=360", "-slaFixtureId=0", "-slaOutfit=0,none", prof("host"), save("host")] + extra)
+    guest = launch(exe, out, "guest", fx + ["-slaJoin=127.0.0.1", "-slaTimeout=300", "-slaFixtureId=1", "-slaOutfit=1,cap", "-slaVoiceFeed=talk", prof("guest"), save("guest")] + extra, 4.0)
+    late = rejoin = None
+    if wait_file(os.path.join(out, "late.go"), 240, (host,)):
+        late = launch(exe, out, "late", fx + ["-slaJoin=127.0.0.1", "-slaTimeout=240", "-slaFixtureId=2", "-slaOutfit=2,fedora_xl", "-slaVoiceFeed=talk", prof("late"), save("late")] + extra)
+    try:
+        guest.wait(timeout=300)
+    except subprocess.TimeoutExpired:
+        pass
+    if os.path.exists(os.path.join(out, "rejoin.go")):
+        time.sleep(2.0)
+        # the guest's participant again: no -slaOutfit, so the outfit can only come from the profile the guest saved
+        rejoin = launch(exe, out, "rejoin", fx + ["-slaJoin=127.0.0.1", "-slaTimeout=150", "-slaFixtureId=1", prof("guest"), save("rejoin")] + extra, pid="pid-guest")
+    for p in (host, late, rejoin):
+        if p:
+            p.wait(timeout=400)
+    solo = launch(exe, out, "solo", fx + ["-slaTimeout=200", "-slaOutfit=3,cap", prof("solo"), save("solo")] + extra)
+    solo.wait(timeout=240)
+    checks = role_checks(out, "host") + role_checks(out, "guest")
+    checks += role_checks(out, "late") if late else [(False, "late: never launched (the host wrote no late.go)")]
+    checks += role_checks(out, "rejoin") if rejoin else [(False, "rejoin: never launched (the host wrote no rejoin.go)")]
+    checks += role_checks(out, "solo")
+    return checks
+
+
 def bench(exe, out, extra):
     """The busy-moment bench. Hidden + batchmode by default: those numbers are NOT acceptance (TOOL_GUIDE). With
     --visible it opens a real, muted 1920x1080 window: run that only with the owner's go-ahead, at their desk."""
@@ -238,7 +276,7 @@ def main():
     os.makedirs(out, exist_ok=True)
     t0 = time.time()
     checks = {"probe-net": probe_net, "first": first, "first-solo": first_solo, "slice": slice_solo,
-              "coop": coop, "drop": drop, "coopfour": coopfour, "save": save, "bench": bench}[scenario](exe, out, extra)
+              "coop": coop, "drop": drop, "coopfour": coopfour, "save": save, "bench": bench, "founder": founder}[scenario](exe, out, extra)
     lines = [("PASS " if ok else "FAIL ") + text for ok, text in checks]
     lines.append(f"INFO {scenario} took {time.time() - t0:.0f} s")
     open(os.path.join(out, "summary.txt"), "w", encoding="utf-8").write("\n".join(lines) + "\n")

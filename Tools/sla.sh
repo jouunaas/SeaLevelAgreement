@@ -15,6 +15,7 @@
 #   Tools/sla.sh first [dir]           hidden, muted: host bot + guest over Telepathy play to the first intake failure
 #   Tools/sla.sh first-solo [dir]      hidden, muted: the same, solo
 #   Tools/sla.sh save [dir]            hidden, muted: play, save, quit, continue: the harbour comes back identical
+#   Tools/sla.sh founder [dir]         hidden, muted: the founder over the network (host + guest + late joiner, fixture ids and voice)
 #   Tools/sla.sh slice [dir]           hidden, muted: a solo bot plays the whole slice to the result card (no dev verbs)
 #   Tools/sla.sh forge <script|all>    headless Blender: Tools/PropForge/forge_<script>.py (FBX + .blend + preview sheet)
 #   Tools/sla.sh roundtrip <Name>      reopen ArtSource/Blender/<Name>.blend, nudge, re-export (then check-props)
@@ -65,7 +66,7 @@ case "$cmd" in
     d="${1:-Captures/latest}"; shift || true; fresh "$d"
     $HID "$EXE" -batchmode -slaCapture="$(W "$ROOT/$d")" -slaTour -slaSolo -slaSpeed=8 -slaTimeout=900 -screen-width 1920 -screen-height 1080 -logFile "$(W "$ROOT/$d/player.log")" "$@"
     cat "$d/report.txt"; grep -a "Exception" "$d/player.log" | head -5 ;;
-  probe-net|coop|coopfour|drop|first|first-solo|slice|save)
+  probe-net|coop|coopfour|drop|first|first-solo|slice|save|founder)
     d="${1:-Captures/$cmd}"; fresh "$d"
     py -3.11 Tools/coop.py "$cmd" "$EXE" "$ROOT/$d" ;;
   bench)
@@ -86,5 +87,5 @@ case "$cmd" in
     for f in "$@"; do "$BLENDER" --factory-startup -b -P "Tools/PropForge/forge_$f.py" 2>&1 | grep -E "^==|^  |TOTAL|Error|Traceback|exported|sheet" ; done ;;
   roundtrip) "$BLENDER" --factory-startup -b -P Tools/PropForge/forge_roundtrip.py -- "$@" 2>&1 | grep -E "^==|^  |TOTAL|Error|Traceback|exported|ROUNDTRIP" ;;
   check-props) batch SLA.EditorTools.PropPipeline.Check props; cat Logs/props-check.txt ;;
-  *) sed -n '2,21p' "$0" ;;
+  *) sed -n '2,22p' "$0" ;;
 esac

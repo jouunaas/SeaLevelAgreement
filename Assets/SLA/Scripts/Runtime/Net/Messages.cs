@@ -8,25 +8,53 @@ namespace SLA.Net
     // joiner must see is in that snapshot. Players own their avatar (MOwn, 30 Hz). Everything else a guest wants is an
     // MAct the host validates. MEvent is cosmetic only (sounds, toasts, payouts): missing one never desyncs anything.
 
-    /// <summary>Guest -> host, first message. Pid is a stable participant id (rejoin keeps the same player slot).</summary>
-    public struct MHello : NetworkMessage { public string Protocol; public string Name; public string Pid; }
+    /// <summary>What a founder wears (SLA.Game.Wardrobe: palettes, hats, the profile). Colours are sRGB; the palette is a
+    /// label; an unknown hat id shows as a bare head on a client that does not have it.</summary>
+    [System.Serializable]
+    public struct Outfit
+    {
+        public byte Palette; public Color32 Body; public Color32 Polo; public string Hat;
+        public bool Same(Outfit o) => Palette == o.Palette && Body.Equals(o.Body) && Polo.Equals(o.Polo) && (Hat ?? "") == (o.Hat ?? "");
+        public override string ToString() => $"palette {Palette} body #{ColorUtility.ToHtmlStringRGB(Body)} polo #{ColorUtility.ToHtmlStringRGB(Polo)} hat {Hat}";
+    }
+
+    /// <summary>Who a roster name belongs to. Only the host writes it: Steam when the host validated the player's Steam
+    /// auth ticket (the SteamId is then the ticket's, never a claim), Session otherwise, Fixture in tests.</summary>
+    public enum IdKind : byte { Session = 0, Steam = 1, Fixture = 2 }
+
+    /// <summary>Guest -> host, first message. Pid is a stable participant id (rejoin keeps the same player slot).
+    /// Ticket: a Steam auth session ticket when the guest runs Steam (the host validates it), else empty.</summary>
+    public struct MHello : NetworkMessage { public string Protocol; public string Name; public string Pid; public Outfit Look; public ulong SteamClaim; public byte[] Ticket; }
+
+    /// <summary>Guest -> host: I changed my outfit (sanitised by the host, then in the roster for everyone).</summary>
+    public struct MLook : NetworkMessage { public Outfit Look; }
+
+    /// <summary>One voice frame: 16 kHz mono mu-law, 40 ms (Thalassophobia TVoice). The host relays it and stamps the
+    /// speaker from the connection it came on, never from the packet.</summary>
+    public struct MVoice : NetworkMessage { public sbyte Speaker; public ushort Seq; public byte[] Data; }
 
     /// <summary>Host -> guest. Refused: the reason is shown on the title screen and the host disconnects.</summary>
     public struct MWelcome : NetworkMessage { public sbyte You; public double Time; public bool Refused; public string Reason; }
 
     [System.Serializable]
-    public struct RosterEntry { public sbyte Id; public string Name; public byte Colour; public bool Here; }
+    public struct RosterEntry
+    {
+        public sbyte Id; public string Name; public byte Colour; public bool Here;
+        public Outfit Look;
+        public IdKind Kind; public ulong SteamId;   // host-written (see IdKind)
+    }
     /// <summary>Host -> all, on every join and leave.</summary>
     public struct MRoster : NetworkMessage { public RosterEntry[] Crew; }
 
     [System.Flags]
-    public enum PFlags : byte { None = 0, Swimming = 1, Climbing = 2, Pointing = 4, Winching = 8, Crane = 16, Grounded = 32, Running = 64 }
+    public enum PFlags : byte { None = 0, Swimming = 1, Climbing = 2, Pointing = 4, Winching = 8, Crane = 16, Grounded = 32, Running = 64, Badge = 128 }
 
     /// <summary>One avatar: feet position, look, what it is doing.</summary>
     [System.Serializable]
     public struct PlayerWire
     {
         public sbyte Id; public Vector3 Pos; public float Yaw; public float Pitch; public PFlags Flags; public Vector3 Aim;
+        public byte Emote;   // SLA.Game.Expr: the founder's selected expression
     }
 
     /// <summary>Guest -> host (30 Hz): my avatar. The host also uses it to place what I hold.</summary>
@@ -85,6 +113,8 @@ namespace SLA.Net
         public PlayerWire[] Players;
         public float FinaleTime;          // harbour clock when THE BIG ONE paid
         public string Banner;             // the terminal's alert line ("" none)
+        public sbyte Operator;            // the player clocked in on the active order by badge scan (-1 none)
+        public string OperatorName;       // their name as the host printed it ("" none; old saves have none)
     }
 
     /// <summary>Host -> all (15 Hz). Time = host clock (NetClock) for interpolation.</summary>
@@ -92,7 +122,8 @@ namespace SLA.Net
 
     public enum Verb : byte
     {
-        Grab, Drop, Throw, Latch, Hold, Accept, Buy, Overclock, CraneEnter, CraneInput, CraneLatch, CraneLeave, Ping, Winch, Dev
+        Grab, Drop, Throw, Latch, Hold, Accept, Buy, Overclock, CraneEnter, CraneInput, CraneLatch, CraneLeave, Ping, Winch, Dev,
+        Badge,   // a badge scan at the contract terminal (the host checks reach, the presenting flag, the order)
     }
 
     /// <summary>Guest (or host) -> host: something I did. Hold-type verbs repeat at 10 Hz while held.</summary>
@@ -100,7 +131,8 @@ namespace SLA.Net
 
     public enum EventKind : byte
     {
-        Toast, Payout, Purchase, Refused, PrimeCaught, PrimeLost, Splutter, Clank, Splash, Yank, Couple, JobDone, RushFailed, Ping, Trip, Reveal, Finale
+        Toast, Payout, Purchase, Refused, PrimeCaught, PrimeLost, Splutter, Clank, Splash, Yank, Couple, JobDone, RushFailed, Ping, Trip, Reveal, Finale,
+        ClockIn,   // a badge scan made someone the order's operator (A = 1 new, 0 already)
     }
 
     /// <summary>Host -> all (or one): cosmetic one-shots. Nothing persistent travels here.</summary>

@@ -1,0 +1,68 @@
+INFO test founder role host speed 1 name Host
+CHECK PASS playing 
+CHECK PASS prefab_in_build Resources/SLA/Characters/Founder
+CHECK PASS host_identity_fixture Fixture 76561190000000000
+CHECK PASS guest_here 2 here
+INFO event Toast player 0 a 0 'HOST ACCEPTED SUNGLASSES DOG x200' at t 3.9
+CHECK PASS guest_is_a_founder founder seed 1 hat cap band hidden expr Deadpan mouth 0.00 jaw 0.0 blink 0.00 blinks 0 eyes 0.0/1.9 head 0.0/0.5 chest 0.0 att '' present 0.00 swing 0.0/0.0 double 0
+CHECK PASS guest_identity_validated_by_host kind Fixture id 76561190000000001 (claim 76561190000000001)
+CHECK PASS guest_outfit_replicated palette 1 body #FAB894 polo #0A6B73 hat cap
+CHECK PASS guest_hat_on_founder hat cap (cap forged True) headband hidden
+INFO event Trip player -1 a 0 '' at t 9.9
+CHECK PASS guest_founder_blinks 2 blinks in 7.0 s
+INFO frame founder_talking_close: camera (-0.83, 2.13, -0.66) -> (-0.52, 1.99, 0.47)
+INFO voice: received 75 frames from the relay, metered 57600 samples on the audio thread
+CHECK PASS guest_mouth_follows_voice mouth max 0.81, jaw max 6.9 deg over 168 frames; 75 voice frames received
+CHECK PASS mouth_closes_in_silence 0.9 s after V released: mouth 0.000 jaw 0.01
+CHECK PASS no_double_driving 0 frames with two speech sources
+INFO founder seed 1 hat cap band hidden expr Deadpan mouth 0.00 jaw 0.0 blink 0.00 blinks 3 eyes 1.3/2.2 head 0.0/1.8 chest 0.0 att '' present 0.00 swing 0.0/0.0 double 0
+INFO frame founder_expr_deadpan: camera (-0.75, 2.13, -0.51) -> (-0.51, 1.99, 0.48)
+INFO founder seed 1 hat cap band hidden expr Deadpan mouth 0.00 jaw 0.0 blink 0.00 blinks 3 eyes 1.3/2.2 head 0.0/1.8 chest 0.0 att '' present 0.00 swing 0.0/0.0 double 0
+INFO frame founder_expr_pleased: camera (-0.76, 2.12, -0.53) -> (-0.52, 1.98, 0.46)
+INFO founder seed 1 hat cap band hidden expr Pleased mouth 0.60 jaw 5.2 blink 0.00 blinks 3 eyes 1.2/0.3 head 0.0/1.8 chest 0.0 att '' present 0.00 swing 0.0/0.0 double 0
+INFO frame founder_expr_suspicious: camera (-0.77, 2.13, -0.51) -> (-0.53, 1.99, 0.47)
+INFO founder seed 1 hat cap band hidden expr Suspicious mouth 0.00 jaw 0.0 blink 0.00 blinks 4 eyes 0.4/0.2 head 0.0/1.8 chest 0.0 att '' present 0.00 swing 0.0/0.0 double 0
+INFO event Trip player -1 a 0 '' at t 21.7
+INFO frame founder_expr_panic: camera (-0.77, 2.12, -0.53) -> (-0.53, 1.98, 0.46)
+INFO founder seed 1 hat cap band hidden expr Panic mouth 0.27 jaw 11.1 blink 0.00 blinks 4 eyes -1.6/-0.2 head 0.0/1.8 chest 0.0 att '' present 0.00 swing 0.0/0.0 double 0
+CHECK PASS expressions_replicated seen Deadpan, Pleased, Suspicious, Panic
+CHECK PASS talks_while_squinting mouth 0.60 while suspicious (the lids keep the squint)
+CHECK PASS talks_while_smiling mouth 0.80 while pleased
+CHECK PASS muted_crewmate_is_silent mouth max 0.000 while the guest talked muted; metered samples 38400
+CHECK PASS outfit_swapped_in_place same instance True, palette 3 body #99C7F2 polo #993326 hat beanie, hat shown beanie, blinks 6 -> 6
+INFO frame founder_new_outfit: camera (-1.57, 2.12, -2.08) -> (-0.52, 1.98, 0.46)
+CHECK PASS badge_presented founder seed 1 hat beanie band hidden expr Deadpan mouth 0.00 jaw 0.0 blink 0.00 blinks 7 eyes -2.0/4.5 head -4.8/9.7 chest -1.1 att '' present 0.95 swing 0.0/0.0 double 0
+CHECK PASS badge_card_name card 'Maximiliana Featherstonehaugh-Abernathy of the Lower Harbour Drainage Board' (Fixture, portrait yes), 4 printed
+INFO frame founder_badge_presented: camera (-0.94, 2.09, -1.07) -> (-0.50, 1.95, 0.40)
+INFO frame founder_badge_card_close: camera (-0.43, 1.86, -0.16) -> (-0.41, 1.78, 0.15)
+INFO event Trip player -1 a 0 '' at t 33.5
+INFO event ClockIn player 1 a 1 'MAXIMILIANA FEATHERSTONEHAUGH-ABERNATHY OF THE LOWER HARBOUR DRAINAGE BOARD' at t 35.8
+INFO event ClockIn player 1 a 0 'MAXIMILIANA FEATHERSTONEHAUGH-ABERNATHY OF THE LOWER HARBOUR DRAINAGE BOARD' at t 36.8
+INFO event ClockIn player 1 a 0 'MAXIMILIANA FEATHERSTONEHAUGH-ABERNATHY OF THE LOWER HARBOUR DRAINAGE BOARD' at t 37.8
+CHECK PASS guest_clocked_in operator 1 'MAXIMILIANA FEATHERSTONEHAUGH-ABERNATHY OF THE LOWER HARBOUR DRAINAGE BOARD' (want 'MAXIMILIANA FEATHERSTONEHAUGH-ABERNATHY OF THE LOWER HARBOUR DRAINAGE BOARD'), clock-ins 1, repeats 2
+CHECK PASS repeat_scans_harmless 2 repeat scans, still operator 1
+CHECK PASS scan_pays_nothing money 50 -> 50
+INFO frame terminal_operator: t 38.4 sea 0.000 flt Gone float 0.45 money 50 primed False air 0 flow 0.00 cooling 0.00 heat 0.00 rack1 70.3C state 3 contract 0 work 9.6 head Resting/-1 payout 4.0 banner 'RACK TRIPPED: TOO HOT' | pump pitch 44.0 Hz, roughness 0.30, splutter 0.0 Hz, gain 0.22 | hose1 shudder 0 motion 0.0 cm/s
+INFO frame terminal_screen_operator: t 38.9 sea 0.000 flt Gone float 0.45 money 50 primed False air 0 flow 0.00 cooling 0.00 heat 0.00 rack1 68.2C state 3 contract 0 work 9.6 head Resting/-1 payout 4.0 banner 'RACK TRIPPED: TOO HOT' | pump pitch 44.0 Hz, roughness 0.30, splutter 0.0 Hz, gain 0.22 | hose1 shudder 0 motion 0.1 cm/s
+CHECK PASS late_here 3 here
+CHECK PASS unknown_hat_is_bare_head late's hat id 'fedora_xl' shown as none
+INFO event Trip player -1 a 0 '' at t 45.3
+CHECK PASS blinks_staggered late 2 blinks, guest 3, simultaneous 0
+CHECK PASS two_badges_out guest 1.00, late 0.91 (seen on the host from the replicated flag)
+CHECK PASS eyes_go_to_a_presented_badge late attends 'badge:1' eyes -0.9, guest attends 'badge:2' eyes 2.3
+INFO frame two_founders_badges: camera (-1.67, 2.21, -1.01) -> (0.87, 1.61, -0.42)
+INFO guest founder seed 1 hat beanie band hidden expr Deadpan mouth 0.00 jaw 0.0 blink 0.00 blinks 12 eyes 2.3/7.1 head 1.7/14.8 chest -0.3 att 'badge:2' present 1.00 swing 0.5/-3.4 double 0
+INFO late founder seed 2 hat none band on expr Deadpan mouth 0.00 jaw 0.0 blink 0.00 blinks 3 eyes -0.9/3.5 head -3.8/14.4 chest -1.4 att 'badge:1' present 0.92 swing 0.0/0.0 double 0
+CHECK PASS talk_over_each_other guest mouth max 0.80, late 0.81, 52 frames both open, double driving 0/0
+CHECK PASS eyes_go_to_a_speaker late 'speaker:1', guest 'badge:2'
+CHECK PASS gaze_within_limits largest eye turn 3.0 deg (clamp 34)
+INFO lineup: 4 of 4 places clear and on the deck, facing 0 deg
+CHECK PASS lineup_hats none, beanie, cap, none
+INFO frame founder_wardrobe_lineup: camera (-0.60, 1.84, -0.80) -> (-0.60, 1.44, 2.00)
+INFO frame founder_harbour_light: camera (2.90, 2.69, -4.50) -> (-0.60, 1.39, 2.00)
+CHECK PASS guest_left here False, founder gone
+INFO event Trip player -1 a 0 '' at t 57.1
+CHECK PASS rejoin_restores_outfit palette 3 body #99C7F2 polo #993326 hat beanie shown beanie
+CHECK PASS rejoin_revalidated Fixture 76561190000000001
+INFO frame founder_rejoined_beanie: camera (0.68, 2.11, 0.50) -> (0.23, 1.97, -1.00)
+RESULT PASS

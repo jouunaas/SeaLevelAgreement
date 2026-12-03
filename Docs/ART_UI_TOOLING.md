@@ -111,7 +111,34 @@ out, so the library now relies on construction winding.
 | Workboat | 25k | CraneBase, Cradle, Board, MastLight | *Good Enough*: blue hull, red top, wheelhouse, bulwark gate at the stern, weed |
 | Crane, CraneHook | 8k + 1k | JibTip; Eye | knuckle-free luffing crane: `Slew` and `Jib` child pivots, yellow jib, hook block |
 | Dog | 6k | Head, Face, Paw | the sunglasses dog for the terminal samples: separable `Glasses`, `Hat_*`, `Prop_*` |
-| Crew | 4k | HandR, HandL, Head | remote player silhouette: `Torso`, `Head`, `ArmL/R`, `LegL/R` pivots; `HardHat` and `Vest` take the player colour |
+| Crew | 4k | HandR, HandL, Head | the fallback remote player (only if the founder prefab is missing): `Torso`, `Head`, `ArmL/R`, `LegL/R` pivots; `HardHat` and `Vest` take the player colour |
+| Hat_Beanie, Hat_Cap | 4k each | none (worn) | built in the founder's Hat-joint space (`hat_fit.py`), so `check-props` checks their fit instead of sockets; no colliders, no waterline marks |
+
+### The founder (every player's avatar, 2026-12-03)
+
+The owner's own Tripo export, `Founder_Character.fbx` (project root; input only, never written), is the one model in
+this project not built from code: a stated exception to the no-AI-models rule (see `AGENTS.md`). The concept image
+in the brief is direction only. Look: a mint bean with half-lidded eyes and one upper tooth, an orange headset with a
+mic, a navy polo, charcoal shorts, cream clogs, and an orange badge reel and card at the hip.
+
+- **Forge** (`Tools/CharacterForge/forge_founder.py` + `founder_lib.py`, headless Blender, adapted from MokkiWeekend
+  `CharacterWork/Creator/py`): splits the mesh into parts, builds eyeballs, lids, tooth, tongue and mouth cavity,
+  rigs 34 joints, skins per part (bone heat, nearest-joint fill, garments carrying the limb weights), limits every
+  vertex to four bones (Unity's Bone4 drops the rest), adds 11 mouth shapes, UVs and vertex AO, and writes
+  `Assets/SLA/Art/Characters/Founder.fbx` + `.rig.json` + `.materials.json` and `ArtSource/Blender/Founder.blend`.
+  Review sheets: `founder_review.py`, `founder_sheet.py` (jaw, lids, bends). Hand or agent edits: a copy of the
+  `.blend` through `export_founder.py` (see `Docs/FOUNDER.md`, "Editing the character").
+- **Import** (`Editor/CharacterImport.cs`, from MokkiWeekend `CastSetup.cs`): Generic, no Animator, `FND_*`
+  materials on `SLA/Stylized` (two-sided), the prefab `Resources/SLA/Characters/Founder.prefab`; `check-props`
+  compares the import with the manifest (bone positions, parents, shapes, triangles, AO, materials).
+- **Hats** (`Tools/PropForge/forge_hat_beanie.py`, `forge_hat_cap.py`, helper `hat_fit.py`): on the prop pipeline,
+  but the crown is fitted to the founder's real head (rays from inside the dome to the skin, smoothed, never inside
+  it) and built in the Hat joint's space, so the catalog fit is identity. Each forge also renders the wardrobe icon.
+  Palette entries `SLA_Knit`, `SLA_CapNavy`, `SLA_CapCream`, `SLA_Logo`.
+- **Catalog**: `Resources/SLA/Characters/wardrobe.json`: four palettes (mint/navy first), 8 body and 8 polo
+  swatches, hats with model, icon, pos/euler/scale and `hideHeadband`. How to add a hat or a palette: `Docs/FOUNDER.md`.
+
+### Generated in code
 
 The float, pilings, gangway, quay, hut canopy and terrain are generated in code (they are boxes and extrusions,
 sized from `layout.json`) on `SLA/Stylized`, so the layout can change without a forge round trip.
@@ -144,6 +171,16 @@ and technique, never logos, lettering or layouts. MoneyBin's own HUD frame
 - **Plant gauges are in the world** (dials, lamps, labels on the machines), not on the HUD. The HUD only says what
   you hold and what to do next.
 - **Result card**: a large tab panel with metres lowered, litres removed, dogs, money earned, time and crew names.
+- **Wardrobe** (`UI/WardrobePanel.cs`): beside the title panel and in the pause menu. A live preview of your own
+  founder (an offscreen stage on layer 30 rendered into a 440 × 600 texture, the MoneyBin `RenderOffscreen` /
+  `DogStudio` pattern; drag to turn, scroll to zoom), four expression buttons, the palettes as a 2 × 2 grid of colour
+  chips, BODY and POLO swatches, hat icon buttons. In the pause menu it adds VOICE: push to talk / open mic / mic off,
+  crew volume, mute per crewmate. Every change shows on the preview at once.
+- **The badge card** (`UI/BadgePrinter.cs`): a uGUI card rendered offscreen into a texture (MoneyBin `HudPreview`
+  pattern) in the Lab look: an orange company band (SEA LEVEL AGREEMENT / HARBOUR DRAINAGE / STAFF), the clip
+  slot, the portrait (Steam avatar, or initials on the wearer's body colour), the name (best fit 34 → 15 px, two
+  lines, then an ellipsis), a strip in the polo colour (FOUNDER / OPERATOR, and STEAM, SESSION or TEST ID), a
+  barcode and the player number. Your own card rises at the bottom right while you hold B. The work order adds `OPERATOR: NAME` in gold once someone has clocked in.
 
 ## Audio direction
 
@@ -159,4 +196,5 @@ asset licensing.
 |---|---|---|
 | arrival, first dry intake, float deploy, workboat exposed, crane lift, finale, result | `Tools/sla.sh capture` → `Captures/latest` | the beats in `GAME_DESIGN.md` |
 | HUD | every tour frame at 1920 × 1080 (as built there is no separate `hud_*.png` pass): `arrival.png`, `terminal_contracts.png`, `terminal_shop.png`, `result.png` | `NUP\MoneyBin\Captures\preview\preview_01_mine_hud.png` (by path, not copied) |
+| founder | `Tools/sla.sh founder` → `Captures/founder/<role>/` (talking close-up, expressions, badge presented, card, two founders with badges, the operator line, hats lineup, wardrobe title and pause, solo first person, the rejoined guest) | the brief's concept image (direction only); keepers in `Docs/evidence/founder/` |
 | water | `probe-ocean` frames, plus the same view at Thalassophobia's own sea settings (`-slaThalSea`) | Thalassophobia's settings. Its own captures (`Captures/Edits/cold_open_v2/sheet_v3.png`, `Captures/Survey/float_check.png`) are underwater and serve only as a shading reference; donor games are not launched |

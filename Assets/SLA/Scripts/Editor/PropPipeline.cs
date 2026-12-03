@@ -64,7 +64,7 @@ namespace SLA.EditorTools
 
     public static class PropPipeline
     {
-        [System.Serializable] class MatDef { public float[] color; public float metallic; public float smoothness; public float grime; public float[] emission; }
+        [System.Serializable] internal sealed class MatDef { public float[] color; public float metallic; public float smoothness; public float grime; public float[] emission; }
 
         /// <summary>Materials from every *.materials.json, remaps onto every model, the runtime library. Called by ProjectSetup.Run.</summary>
         public static void Sync()
@@ -91,6 +91,7 @@ namespace SLA.EditorTools
                     m.SetFloat("_Metallic", d.metallic);
                     m.SetFloat("_Smoothness", d.smoothness);
                     m.SetFloat("_Grime", d.grime);
+                    if (System.IO.Path.GetFileName(fbx).StartsWith("Hat_")) m.SetFloat("_Marks", 0);   // worn by a founder: never marked by the start waterline
                     m.SetColor("_EmissionColor", d.emission != null ? new Color(d.emission[0], d.emission[1], d.emission[2]) * 2.5f : Color.black);
                     m.enableInstancing = true;
                     EditorUtility.SetDirty(m);
@@ -115,10 +116,11 @@ namespace SLA.EditorTools
             EditorUtility.SetDirty(lib);
             AssetDatabase.SaveAssets();
             Debug.Log($"[SLA] props: {slotsByModel.Count} models, {lib.Models.Length} in library");
+            CharacterImport.Sync();
         }
 
         // tiny parser for the forge's {"SLA_X": {"color": [..], "metallic": .., ...}, ...} (JsonUtility has no dictionaries)
-        static Dictionary<string, MatDef> ParseMaterials(string text)
+        internal static Dictionary<string, MatDef> ParseMaterials(string text)
         {
             var result = new Dictionary<string, MatDef>();
             int i = text.IndexOf('{') + 1;
@@ -188,7 +190,9 @@ namespace SLA.EditorTools
                     float det = Vector3.Dot(Vector3.Cross(t.right, t.up), t.forward);
                     Line(det > 0.999f, $"{name}.{sname} handedness {det:0.000} (no mirroring)");
                 }
-                Line(count > 0, $"{name} sockets checked: {count}");
+                // a worn hat (forge_hat_*.py) has no sockets: it is built in the founder's Hat-joint space instead
+                bool worn = name.StartsWith("Hat_");
+                Line(count > 0 || worn, $"{name} sockets checked: {count}{(worn ? " (worn on the Hat joint: none by design)" : "")}");
                 // materials: every renderer on palette materials with the SLA shader, vertex colours present
                 var rends = root.GetComponentsInChildren<MeshRenderer>(true);
                 var mats = rends.SelectMany(r => r.sharedMaterials).Distinct().ToArray();
@@ -199,11 +203,17 @@ namespace SLA.EditorTools
                 Line(meshes.All(m => m.HasVertexAttribute(UnityEngine.Rendering.VertexAttribute.Color)), $"{name} vertex AO present on {meshes.Length} meshes, {tris} tris");
                 var cols = root.GetComponentsInChildren<Collider>(true);
                 // the dog (portraits only) and the crew (remote avatars, no physics) are forged without colliders on purpose
-                bool noCols = name == "Dog" || name == "Crew";
+                bool noCols = name == "Dog" || name == "Crew" || worn;   // and a hat, worn by a founder
                 Line((noCols ? cols.Length == 0 : cols.Length > 0) && !root.GetComponentsInChildren<Transform>(true).Any(t => t.name.StartsWith("COL_") && t.GetComponent<Renderer>()),
                     $"{name} colliders {(noCols ? "(none by design) " : "")}{string.Join(", ", cols.Select(c => c.name + ":" + c.GetType().Name))}");
                 var bounds = rends.Select(r => r.bounds).Aggregate((a, b) => { a.Encapsulate(b); return a; });
                 sb.AppendLine($"INFO {name} bounds size {V(bounds.size)} centre {V(bounds.center)}");
+                if (worn)   // in hat space: centred on the joint, its crown just above it, its hem down the dome
+                {
+                    var lb = root.InverseTransformPoint(bounds.center); var lmin = root.InverseTransformPoint(bounds.min); var lmax = root.InverseTransformPoint(bounds.max);
+                    Line(Mathf.Abs(lb.x) < 0.03f && Mathf.Abs(lb.z) < 0.12f && lmax.y > 0f && lmax.y < 0.08f && lmin.y < -0.05f && bounds.size.x < 0.7f,
+                        $"{name} sits on the Hat joint: centre {V(lb)}, top {lmax.y:0.000}, hem {lmin.y:0.000}, width {bounds.size.x:0.000}");
+                }
                 Object.DestroyImmediate(go);
             }
             // the model contract: every socket the game looks up (layout.json "models") must exist on a forged model
@@ -225,6 +235,7 @@ namespace SLA.EditorTools
                     Line(missing.Length == 0, $"{model} has the sockets the game uses ({string.Join(", ", want)})" + (missing.Length > 0 ? " MISSING " + string.Join(", ", missing) : ""));
                 }
             }
+            CharacterImport.Check(sb, Line);
             Directory.CreateDirectory("Logs");
             File.WriteAllText("Logs/props-check.txt", sb.ToString());
             Debug.Log("[SLA] props check\n" + sb);

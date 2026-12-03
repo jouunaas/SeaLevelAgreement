@@ -1,0 +1,15 @@
+{
+  "palettes": [
+    { "id": "mint",  "name": "MINT / NAVY",     "body": [0.58, 0.86, 0.72], "polo": [0.13, 0.19, 0.36] },
+    { "id": "peach", "name": "PEACH / TEAL",    "body": [0.98, 0.72, 0.58], "polo": [0.04, 0.42, 0.45] },
+    { "id": "lilac", "name": "LILAC / MUSTARD", "body": [0.74, 0.66, 0.92], "polo": [0.80, 0.56, 0.10] },
+    { "id": "sky",   "name": "SKY / BRICK",     "body": [0.60, 0.78, 0.95], "polo": [0.60, 0.20, 0.15] }
+  ],
+  "bodySwatches": [0.58, 0.86, 0.72,  0.98, 0.72, 0.58,  0.74, 0.66, 0.92,  0.60, 0.78, 0.95,  0.96, 0.86, 0.45,  0.88, 0.62, 0.70,  0.70, 0.74, 0.70,  0.45, 0.70, 0.52],
+  "poloSwatches": [0.13, 0.19, 0.36,  0.04, 0.42, 0.45,  0.80, 0.56, 0.10,  0.60, 0.20, 0.15,  0.22, 0.24, 0.26,  0.92, 0.91, 0.88,  0.30, 0.48, 0.22,  0.55, 0.20, 0.45],
+  "hats": [
+    { "id": "none",   "name": "BARE HEAD",   "model": "",           "icon": "SLA/Characters/Icons/none",     "pos": [0, 0, 0], "euler": [0, 0, 0], "scale": 1, "hideHeadband": false },
+    { "id": "beanie", "name": "BEANIE",      "model": "Hat_Beanie", "icon": "SLA/Characters/Icons/beanie",   "pos": [0, 0, 0], "euler": [0, 0, 0], "scale": 1, "hideHeadband": true },
+    { "id": "cap",    "name": "COMPANY CAP", "model": "Hat_Cap",    "icon": "SLA/Characters/Icons/cap",      "pos": [0, 0, 0], "euler": [0, 0, 0], "scale": 1, "hideHeadband": true }
+  ]
+}

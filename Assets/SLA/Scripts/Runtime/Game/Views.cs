@@ -46,6 +46,8 @@ namespace SLA.Game
         public sealed class Avatar
         {
             public Transform Root, Body, Head, ArmL, ArmR, LegL, LegR; public sbyte Id; public Vector3 Shown; public float ShownYaw; public PlayerWire Wire; public bool Seen;
+            // the founder (Tools/CharacterForge; FounderActor poses it); null on a build without the character
+            public FounderActor Actor; public Vector3 Vel; public RenderTexture Card; public string CardKey = ""; public int Held = -1; public float HeldSince = -9;
             // the pose each limb came in with: the forged Crew's nodes carry the FBX axis conversion (about X, so a swing
             // about the parent's X still reads as forward/back); the greybox's are identity
             public Quaternion HeadRest = Quaternion.identity, ArmLRest = Quaternion.identity, ArmRRest = Quaternion.identity,
@@ -428,6 +430,7 @@ namespace SLA.Game
                 a.ShownYaw = Mathf.LerpAngle(a.ShownYaw, a.Wire.Yaw, k);
                 float speed = dt > 0 ? new Vector2(a.Shown.x - prev.x, a.Shown.z - prev.z).magnitude / dt : 0;
                 var f = a.Wire.Flags;
+                if (a.Actor) { DriveFounder(a, W, prev, dt); continue; }
                 bool swim = (f & PFlags.Swimming) != 0, climb = (f & PFlags.Climbing) != 0;
                 a.Root.SetPositionAndRotation(a.Shown, Quaternion.Euler(0, a.ShownYaw, 0));
                 float ph = Time.time * (speed > 3.5f ? 11f : 7.5f);
@@ -446,7 +449,82 @@ namespace SLA.Game
                     a.LegL.localRotation = Quaternion.Euler(-leg, 0, 0) * a.LegLRest; a.LegR.localRotation = Quaternion.Euler(leg, 0, 0) * a.LegRRest;
                 }
             }
-            foreach (var id in gone) { Destroy(_avatars[id].Root.gameObject); _avatars.Remove(id); }
+            foreach (var id in gone) { if (_avatars[id].Card) _avatars[id].Card.Release(); Destroy(_avatars[id].Root.gameObject); _avatars.Remove(id); }
+        }
+
+        // ================================================================ founders
+
+        /// <summary>One remote founder for this frame: motion, hands, expression, outfit, voice, attention, the badge.</summary>
+        void DriveFounder(Avatar a, WorldWire W, Vector3 prev, float dt)
+        {
+            var actor = a.Actor; var f = a.Wire.Flags;
+            a.Root.SetPositionAndRotation(a.Shown, Quaternion.Euler(0, a.ShownYaw, 0));
+            var v = dt > 0 ? (a.Shown - prev) / dt : Vector3.zero;
+            if (v.sqrMagnitude > 400) v = Vector3.zero;                       // a snap (rejoin, a big correction)
+            a.Vel = Vector3.Lerp(a.Vel, v, 1 - Mathf.Exp(-dt * 10f));
+            actor.Velocity = a.Vel;
+            actor.Swim = (f & PFlags.Swimming) != 0; actor.Climb = (f & PFlags.Climbing) != 0;
+            int held = G.HeldBy(a.Id);
+            if (held != a.Held) { a.Held = held; a.HeldSince = held >= 0 ? Time.time : -9; }
+            actor.Holding = held >= 0;
+            actor.Pointing = (f & PFlags.Pointing) != 0;
+            actor.AimPitch = a.Wire.Pitch;
+            actor.Expression = (Expr)Mathf.Min(a.Wire.Emote, (byte)3);
+            actor.Presenting = (f & PFlags.Badge) != 0;
+            actor.SetOutfit(Session.Peers.TryGetValue(a.Id, out var peer) && peer.Look.Hat != null ? peer.Look : Wardrobe.DefaultOutfit);
+            if (VoiceChat.Speech(a.Id, out float lvl, out float bright)) actor.Speak(lvl, bright);
+            Attention(a);
+            Card(a.Actor, a.Id, ref a.Card, ref a.CardKey);
+            actor.Tick(dt);
+        }
+
+        /// <summary>What a founder looks at (offered each frame; the actor holds and releases): a badge held out to it, then
+        /// whoever is talking, then a tool it just picked up. Within reach of eyes and head only.</summary>
+        void Attention(Avatar a)
+        {
+            var me = a.Actor.EyePoint;
+            Vector3 best = default; string label = null; int pri = 0; float bd = 1e9f;
+            void Offer(Vector3 p, string l, int pr, float range)
+            {
+                float d = Vector3.Distance(me, p);
+                if (d > range || d < 0.2f) return;
+                if (pr > pri || (pr == pri && d < bd)) { best = p; label = l; pri = pr; bd = d; }
+            }
+            foreach (var o in _avatars.Values)
+            {
+                if (o == a || !o.Actor) continue;
+                if ((o.Wire.Flags & PFlags.Badge) != 0) Offer(o.Actor.CardPoint, "badge:" + o.Id, 3, 5f);
+                if (VoiceChat.IsTalking(o.Id)) Offer(o.Actor.MouthPoint, "speaker:" + o.Id, 2, 9f);
+            }
+            if (G.Player)
+            {
+                var cam = G.Player.Cam.transform;
+                if (G.Player.Presenting) Offer(cam.position + cam.forward * 0.42f - cam.up * 0.22f, "badge:" + G.Me, 3, 5f);
+                if (VoiceChat.IsTalking(G.Me)) Offer(cam.position - Vector3.up * 0.14f, "speaker:" + G.Me, 2, 9f);
+            }
+            if (a.Held >= 0 && Time.time - a.HeldSince < 1.8f && _item[a.Held]) Offer(_item[a.Held].position, "tool:" + a.Held, 1, 4f);
+            if (label != null) a.Actor.Attend(best, label, pri);
+        }
+
+        static int _printedFrame = -1;
+        /// <summary>The printed card: reprinted when the name, the portrait or the colours change (one print a frame).</summary>
+        public static void Card(FounderActor actor, sbyte id, ref RenderTexture rt, ref string key)
+        {
+            var card = Identity.For(id);
+            var o = actor.Outfit;
+            string k = card.Key + "|" + o;
+            if (k == key || _printedFrame == Time.frameCount) return;
+            _printedFrame = Time.frameCount;
+            rt = UI.BadgePrinter.Print(card, o.Body, o.Polo, id, rt);
+            key = k;
+            actor.SetCard(rt);
+        }
+
+        public FounderActor FounderOf(sbyte id) => _avatars.TryGetValue(id, out var a) ? a.Actor : null;
+        public Vector3? MouthOf(sbyte id)
+        {
+            if (_avatars.TryGetValue(id, out var a)) return a.Actor ? a.Actor.MouthPoint : a.Root.position + Vector3.up * 1.5f;
+            return null;
         }
 
         static bool HoldsSomething(WorldWire W, sbyte id)
@@ -462,6 +540,15 @@ namespace SLA.Game
             var root = new GameObject("Crew " + id).transform; root.SetParent(transform);
             var body = new GameObject("Body").transform; body.SetParent(root, false);
             var a = new Avatar { Root = root, Body = body, Id = id };
+            // the founder (Docs/FOUNDER.md), one instance for the avatar's whole life: outfit changes swap in place
+            var founder = FounderActor.Spawn(root, id, "Founder " + id);
+            if (founder && founder.Ok)
+            {
+                a.Actor = founder; a.Head = founder.Joint("Head");
+                founder.SetOutfit(Session.Peers.TryGetValue(id, out var peer) && peer.Look.Hat != null ? peer.Look : Wardrobe.DefaultOutfit);
+                return a;
+            }
+            if (founder) Destroy(founder.gameObject);
             // the forged Crew (Tools/PropForge/forge_crew.py: Torso > Head/ArmL/ArmR, LegL/LegR, vest and hat tinted per player)
             var crew = PropLibrary.Spawn("Crew", body);
             if (crew)

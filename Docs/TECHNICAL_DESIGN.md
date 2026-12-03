@@ -128,18 +128,22 @@ player only.
 ## Network
 
 Topology: one host (listen server), up to three guests, LAN or direct IP over **Telepathy (TCP 7788)**. No relay
-and no Steam in the slice (a paper design only, see `GAME_DESIGN.md` Slice boundaries). The host's pause menu shows
+and no Steam lobby (a paper design only, see `GAME_DESIGN.md` Slice boundaries). Steam is used only to say who a
+player is (auth ticket, persona name, avatar; see [The founder](#the-founder-avatar-voice-identity-badge)). Wire
+protocol `sla-2` since 2026-12-03 (outfits, identity, voice, badge scans); an `sla-1` build is refused. The host's pause menu shows
 what a friend types into JOIN (`Hud.LocalAddresses`): up to two IPv4 addresses of interfaces that are up, adapters
 with an IPv4 gateway first (Windows can list an unreachable Hyper-V "Default Switch" first), 169.254 skipped. Shown
 on screen only; never sent anywhere. The `coop` host checks it and saves `host_pause_invite.png`.
 
 | Message | Direction | Rate | Content |
 |---|---|---|---|
-| `MHello` | guest → host | once | protocol, name, stable participant id |
+| `MHello` | guest → host | once | protocol, name, stable participant id, outfit, Steam claim + auth ticket (empty without Steam) |
 | `MWelcome` | host → guest | once | player id or refusal + reason |
-| `MRoster` | host → admitted | on join/leave | ids, names, colours, present |
+| `MRoster` | host → admitted | on join/leave/outfit change | ids, names, colours, present, outfit (sanitised), who they are (`IdKind` + SteamId, host-written) |
+| `MLook` | guest → host | on change | my outfit (palette, body, polo, hat id) |
+| `MVoice` | both | 25 Hz while transmitting | 40 ms of 16 kHz mu-law; the host relays it, stamping the speaker from the connection |
 | `MWorld` | host → admitted | 15 Hz | host time + the whole `WorldWire` (≈1 KB) |
-| `MOwn` | guest → host | 30 Hz | own avatar: feet, yaw, pitch, flags, aim point |
+| `MOwn` | guest → host | 30 Hz | own avatar: feet, yaw, pitch, flags (incl. badge out), aim point, expression |
 | `MAct` | guest → host | on input; holds at 10 Hz | a verb with target and arguments |
 | `MEvent` | host → admitted or one | as needed | cosmetic one-shots (sound, toast, payout, ping) |
 
@@ -175,13 +179,41 @@ refused with "That harbour runs a different version (sla-0-old here, sla-1 there
   ladders still work. The camera never goes under water (`Look.UnderwaterTint` is a safety veil).
 - **Recovery winch**: HOLD R for 3 s from anywhere: a cable line from the float's winch post reels the player along a
   straight arc back onto the deck (2.5 s), with collisions off. Always available.
-- **Remote players**: third-person crew silhouettes (the forged `Crew` model since 2026-12-02: Torso > Head/ArmL/ArmR,
+- **Remote players**: the founder since 2026-12-03 (next section and `Docs/FOUNDER.md`). The fallback, used only
+  if the founder prefab is missing from the build, is the earlier crew silhouette (the forged `Crew` model since 2026-12-02: Torso > Head/ArmL/ArmR,
   LegL/LegR, posed as rest rotation × a swing about the parent's X; greybox boxes as the fallback) with a
   player-coloured hard hat and vest (`SLA_CrewVest`/`SLA_CrewHat` swapped per player), a name tag that always faces the camera, procedural walk/climb/swim poses, the
   head following look pitch, arms forward when holding, and the right arm pointing at the aim point while pointing.
 - **Pointing**: F or middle mouse sends `Ping`: a coloured marker at the aimed point for 4 s, seen by everyone.
 - **Interaction**: one ray from the eye (2.4 m). The nearest interactable under the crosshair shows a key-cap prompt
   (`E  LATCH ON BRACKET`). Hold actions show a fill ring.
+
+## The founder: avatar, voice, identity, badge
+
+Built 2026-12-03 from `Claude_Founder_Character.md`; the handoff with controls, paths, tests and the how-tos is
+`Docs/FOUNDER.md`. In short:
+
+- **Avatar**: `Resources/SLA/Characters/Founder.prefab` (one skinned mesh, 34 joints, 11 blend shapes, at most four
+  bones a vertex) posed every frame by `Game/FounderActor.cs`: locomotion from the replicated avatar state, look
+  (eyes lead, neck 0.8 / head 0.2 of the turn, chest a quarter), attention (badge 3 > speaker 2 > tool 1, held 1 s,
+  released 0.6 s after), blinks from a per-avatar seed, four expression presets, speech on top, the badge pendulum.
+  One instance for the avatar's life: outfit and hat changes swap in place.
+- **Voice** (`Net/VoiceChat.cs`, `VoiceMeter.cs`, from Thalassophobia): push to talk on V (or open mic / off);
+  guests send `MVoice` to the host, which relays it with the speaker stamped from the connection. Each listener's
+  jitter buffer feeds a meter that drives that speaker's mouth; the local preview founder is driven by the frames that
+  actually went out. `Views.DriveFounder` gives each founder exactly one speech source a frame (`DoubleDriven` counts
+  violations; tests assert 0).
+- **Outfit**: `Outfit` (palette label, body and polo sRGB, hat id) in the profile, the hello, `MLook` and the roster.
+  The host sanitises it (`Wardrobe.Sanitise`: unknown hat → bare head). Shared materials `FND_Skin` / `FND_Polo`
+  with a per-renderer property block.
+- **Identity** (`Game/Identity.cs`, `Net/SteamService.cs`): the host writes `IdKind` and SteamId into the roster: Steam
+  only after `BeginAuthSession` accepts the player's ticket, else the session name. Clients print the card locally
+  (`UI/BadgePrinter.cs`, portraits cached per SteamId). Steam app id 480 (Valve's test app) and never initialised
+  in an automated run; tests use fixture tickets (`-slaFixtureId`).
+- **Badge and clock-in**: HOLD B sets `PFlags.Badge` (blocked while carrying, swimming, climbing, on the crane or
+  winch); everyone simulates the card's swing locally. Held 0.35 s at the contract terminal, the client sends
+  `Verb.Badge`; the host checks that player's own replicated flag, 3 m from the terminal and a running order, then
+  writes `W.Operator` / `W.OperatorName`. A repeat is an event with A = 0; money is untouched.
 
 ## Items and hoses
 
@@ -288,11 +320,15 @@ restarts with `-slaContinue`, then compares.
 | `Tools/sla.sh first-solo` / `first` | solo / host + guest play to the first intake failure and fix it (solo: pay out, ladder, low bracket; crew: one holds the head under while the other pays out and primes) |
 | `Tools/sla.sh slice` | a solo bot (no dev verbs) plays the whole slice to the result card and keeps playing after it: float, second rack, spit walk, crane lift, rush, THE BIG ONE |
 | `Tools/sla.sh capture` | the same bot at 1920×1080 into `Captures/latest` (`-slaTour`): arrival, first dry intake, salvage payoff, finale, result, HUD and terminal frames |
+| `Tools/sla.sh founder` | host + guest + late joiner, then the guest rejoining from its profile, then a solo run through a scene reload: voice-driven mouth, no double driving, PTT, expressions, blinks, outfit/hat in place, unknown hat, identity, badge present, clock-in (host-validated, repeats, no pay change), wardrobe previews (see `Docs/FOUNDER.md`) |
 | `Tools/sla.sh bench [--visible]` | frame times of the busy moment (see Performance) |
 | `Tools/ab_sheet.py` | two capture folders side by side (the water A/B: `probe-ocean` vs the same probe with `-slaThalSea`) |
 
 The test driver (`Dev/TestDriver*.cs`) is one partial class per family: `TestDriver.cs` (first, slice), `.Net.cs`
-(coop, drop, coopfour, save), `.Bench.cs`. Every role writes `CHECK`/`RESULT` lines to `<role>-result.txt`;
+(coop, drop, coopfour, save), `.Bench.cs`, `.Founder.cs`. Its results are static, so a test that leaves to the title
+on purpose (a scene reload) carries on in a new driver (`TestDriver.Resumes`). Every role gets its own profile file
+(`-slaProfile`) and save file (`-slaSave`): without `-slaSave`, a test that leaves would write the owner's real
+save. Every role writes `CHECK`/`RESULT` lines to `<role>-result.txt`;
 `Tools/coop.py` launches the roles hidden and muted, pairs their `SYNC` lines by harbour time and prints the summary. A guest's discrete state (contract, flags, items, jobs) must equal the whole state of the host sample just before or just after its harbour time: a job paid between two host samples is not a desync (found 2026-12-02, when a payout at t 247.4 fell between host samples 247.2 and 248.0).
 Dev verbs appear only where a test is about the network, the save file or frame time, and are named in the log.
 

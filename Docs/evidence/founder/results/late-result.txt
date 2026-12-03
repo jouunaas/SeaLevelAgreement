@@ -1,0 +1,10 @@
+INFO test founder role late speed 1 name Late
+CHECK PASS joined status 
+CHECK PASS player_id player 2 (want 2)
+CHECK PASS late_sees_operator operator 1 'MAXIMILIANA FEATHERSTONEHAUGH-ABERNATHY OF THE LOWER HARBOUR DRAINAGE BOARD'
+CHECK PASS late_sees_guest_outfit palette 3 body #99C7F2 polo #993326 hat beanie shown beanie
+CHECK PASS late_sees_guest_identity Maximiliana Featherstonehaugh-Abernathy of the Lower Harbour Drainage Board
+INFO event Trip player -1 a 0 '' at t 45.2
+CHECK PASS late_presents_badge presenting True, flags Grounded, Badge
+INFO event Trip player -1 a 0 '' at t 57.0
+RESULT PASS
