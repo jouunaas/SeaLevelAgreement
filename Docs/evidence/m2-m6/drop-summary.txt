@@ -1,0 +1,17 @@
+PASS host: playing 
+PASS host: guest_here 
+PASS host: guest_holds_head head Held holder 1
+PASS host: guest_gone 
+PASS host: head_released head Free
+PASS host: head_landed_reachable head Resting at (1.09, 0.45, 1.73) (deck 0.45, sea 0.00)
+PASS host: rejoined_same_slot slot 1 pid pid-guest here True
+PASS host: no_new_slot 0,1
+PASS host: rejoiner_regrabbed head Held holder 1
+PASS guest: joined status 
+PASS guest: player_id player 1 (want 1)
+PASS guest: guest_grabbed 
+PASS rejoin: joined status 
+PASS rejoin: player_id player 1 (want 1)
+PASS rejoin: rejoin_same_id player 1
+PASS rejoin: rejoin_grabbed head Held at (1.57, 0.79, 1.09)
+INFO drop took 19 s

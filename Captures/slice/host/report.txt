@@ -1,0 +1,213 @@
+INFO run 2026-12-02 21:21:52 Sea Level Agreement 1.0 unity 6000.5.3f1 gpu NVIDIA GeForce GTX 1660 Direct3D11 cpu Intel(R) Core(TM) i7-9700K CPU @ 3.60GHz screen 1280x720 batch True
+INFO test slice role host speed 8 name Host
+CHECK PASS playing 
+INFO start t 50.1 sea 0.000 flt Gone float 0.45 money 50 primed False air 0 flow 0.00 cooling 0.00 heat 0.00 rack1 31.0C state 0 contract -1 work 0.0 head Resting/-1 payout 4.0 banner ''
+INFO frame arrival: t 50.1 sea 0.000 flt Gone float 0.45 money 50 primed False air 0 flow 0.00 cooling 0.00 heat 0.00 rack1 31.0C state 0 contract -1 work 0.0 head Resting/-1 payout 4.0 banner '' | pump pitch 44.0 Hz, roughness 0.30, splutter 0.0 Hz, gain 0.22 | hose1 shudder 0 motion 0.0 cm/s
+INFO offscreen frames carry post on, tonemapping Neutral
+shot arrival meanLum 0.578
+INFO aiming at Item#0 prompt 'PICK UP INTAKE HEAD'
+CHECK PASS grab_head head Held holder 0
+INFO aiming at BracketHigh#0 prompt 'LATCH THE INTAKE ON THE HIGH BRACKET'
+INFO event Clank player 0 a 1 '' at t 69.3
+CHECK PASS latch_high head Latched mount 0 inlet -0.60 (sea 0.00)
+INFO aiming at Primer#0 prompt 'PRIME THE PUMP'
+INFO event PrimeCaught player -1 a 0 '' at t 87.2
+CHECK PASS primed prime hold 0.00 flow 1.00
+INFO frame primed_pump: t 91.5 sea 0.000 flt Gone float 0.45 money 50 primed True air 0 flow 1.00 cooling 1.40 heat 0.00 rack1 31.0C state 0 contract -1 work 0.0 head Latched/0 payout 4.0 banner '' | pump pitch 82.0 Hz, roughness 0.12, splutter 0.0 Hz, gain 0.90 | hose1 shudder 0 motion 15.8 cm/s
+shot primed_pump meanLum 0.473
+INFO aiming at Terminal#0 prompt 'TERMINAL: CONTRACTS, SHOP, SAMPLES' from (-1.21, 0.49, -0.65), terminal (-2.45, 0.45, -0.60) fwd (1.00, 0.00, 0.00), aim point (-1.99, 1.88, -0.61)
+CHECK PASS terminal_open prompt was ''
+INFO frame terminal_contracts: t 97.9 sea 0.000 flt Gone float 0.45 money 50 primed True air 0 flow 1.00 cooling 1.40 heat 0.00 rack1 31.0C state 0 contract -1 work 0.0 head Latched/0 payout 4.0 banner '' | pump pitch 82.0 Hz, roughness 0.12, splutter 0.0 Hz, gain 0.90 | hose1 shudder 0 motion 11.4 cm/s
+shot terminal_contracts meanLum 0.184
+INFO event Toast player 0 a 0 'HOST ACCEPTED SUNGLASSES DOG x200' at t 97.9
+CHECK PASS accepted contract 0
+INFO event Clank player -1 a 0 'CLANK. THE FLOAT IS HANGING ON ITS PILING COLLARS.' at t 137.9
+INFO event JobDone player -1 a 0 'SUNGLASSES DOG x200' at t 172.8
+INFO event Payout player -1 a 120 '' at t 172.8
+INFO first payout t 174.4 sea -0.371 flt Gone float 0.25 money 170 primed True air 0 flow 0.98 cooling 1.37 heat 0.00 rack1 57.2C state 0 contract -1 work 0.0 head Latched/0 payout 4.0 banner ''
+INFO frame terminal_samples: t 177.6 sea -0.371 flt Gone float 0.25 money 170 primed True air 0 flow 0.98 cooling 1.37 heat 0.00 rack1 49.9C state 0 contract -1 work 0.0 head Latched/0 payout 4.0 banner '' | pump pitch 81.5 Hz, roughness 0.12, splutter 0.0 Hz, gain 0.89 | hose1 shudder 0 motion 16.8 cm/s
+shot terminal_samples meanLum 0.260
+INFO event Toast player 0 a 1 'HOST ACCEPTED SUNGLASSES DOG x300: BEACH' at t 177.6
+INFO event Splutter player -1 a 0 'THE INTAKE IS SUCKING AIR' at t 214.7
+CHECK PASS first_failure t 214.9 sea -0.552 flt Gone float 0.25 money 170 primed True air 1 flow 0.72 cooling 1.01 heat 1.00 rack1 60.7C state 1 contract 1 work 37.3 head Latched/0 payout 4.0 banner 'INTAKE SUCKING AIR: GET IT DEEPER'
+CHECK PASS first_payout_before_failure jobs 1 money 170
+CHECK PASS failure_drop drop at the failure 0.552 m (design 0.55)
+INFO frame first_dry_intake: t 230.1 sea -0.618 flt Gone float 0.25 money 170 primed True air 1 flow 0.56 cooling 0.78 heat 0.93 rack1 72.1C state 2 contract 1 work 52.4 head Latched/0 payout 4.0 banner 'INTAKE SUCKING AIR: GET IT DEEPER' | pump pitch 96.6 Hz, roughness 0.75, splutter 7.0 Hz, gain 0.75 | hose1 shudder 1 motion 77.9 cm/s
+shot first_dry_intake meanLum 0.433
+INFO the inlet sits 0.18 m under the surface (air below 0.25, prime lost below 0.12)
+INFO frame first_failure_intake: t 245.6 sea -0.665 flt Gone float 0.25 money 170 primed True air 1 flow 0.34 cooling 0.48 heat 0.67 rack1 79.6C state 2 contract 1 work 64.8 head Latched/0 payout 4.0 banner 'INTAKE SUCKING AIR: GET IT DEEPER' | pump pitch 90.8 Hz, roughness 0.75, splutter 7.0 Hz, gain 0.67 | hose1 shudder 1 motion 85.4 cm/s
+shot first_failure_intake meanLum 0.505
+INFO frame first_failure_pump: t 254.1 sea -0.679 flt Gone float 0.25 money 170 primed True air 1 flow 0.12 cooling 0.17 heat 0.38 rack1 88.3C state 2 contract 1 work 69.4 head Latched/0 payout 4.0 banner 'INTAKE SUCKING AIR: GET IT DEEPER' | pump pitch 85.1 Hz, roughness 0.75, splutter 7.0 Hz, gain 0.59 | hose1 shudder 1 motion 80.6 cm/s
+shot first_failure_pump meanLum 0.545
+INFO event Trip player -1 a 0 '' at t 255.7
+INFO event PrimeLost player -1 a 0 '' at t 256.0
+INFO frame first_failure_racks: t 257.1 sea -0.680 flt Gone float 0.25 money 170 primed False air 2 flow 0.00 cooling 0.00 heat 0.00 rack1 89.9C state 3 contract 1 work 69.9 head Latched/0 payout 4.0 banner 'PRIME LOST: SUBMERGE THE INTAKE, THEN HOLD THE PRIMER' | pump pitch 48.0 Hz, roughness 0.30, splutter 0.0 Hz, gain 0.22 | hose1 shudder 0 motion 54.4 cm/s
+shot first_failure_racks meanLum 0.532
+INFO after failure +0.0s real: pump pitch 48.0 Hz, roughness 0.30, splutter 0.0 Hz, gain 0.22 | hose1 shudder 0 motion 54.4 cm/s | air 2 flow 0.00 rack1 89.9C load 0.30 state 3
+INFO after failure +0.1s real: pump pitch 48.0 Hz, roughness 0.30, splutter 0.0 Hz, gain 0.22 | hose1 shudder 0 motion 47.7 cm/s | air 2 flow 0.00 rack1 81.1C load 0.61 state 3
+INFO after failure +0.2s real: pump pitch 48.0 Hz, roughness 0.30, splutter 0.0 Hz, gain 0.22 | hose1 shudder 0 motion 34.3 cm/s | air 2 flow 0.00 rack1 77.2C load 0.75 state 3
+INFO after failure +0.3s real: pump pitch 48.0 Hz, roughness 0.30, splutter 0.0 Hz, gain 0.22 | hose1 shudder 0 motion 41.5 cm/s | air 2 flow 0.00 rack1 73.6C load 0.88 state 3
+INFO after failure +0.4s real: pump pitch 48.0 Hz, roughness 0.30, splutter 0.0 Hz, gain 0.22 | hose1 shudder 0 motion 29.1 cm/s | air 2 flow 0.00 rack1 70.3C load 0.99 state 3
+INFO after failure +0.5s real: pump pitch 48.0 Hz, roughness 0.30, splutter 0.0 Hz, gain 0.22 | hose1 shudder 0 motion 21.5 cm/s | air 2 flow 0.00 rack1 67.2C load 1.00 state 3
+INFO after failure +0.6s real: pump pitch 48.0 Hz, roughness 0.30, splutter 0.0 Hz, gain 0.22 | hose1 shudder 0 motion 29.5 cm/s | air 2 flow 0.00 rack1 63.5C load 1.00 state 3
+INFO after failure +0.7s real: pump pitch 48.0 Hz, roughness 0.30, splutter 0.0 Hz, gain 0.22 | hose1 shudder 0 motion 21.6 cm/s | air 2 flow 0.00 rack1 61.0C load 1.00 state 3
+INFO after failure +0.8s real: pump pitch 48.0 Hz, roughness 0.30, splutter 0.0 Hz, gain 0.22 | hose1 shudder 0 motion 27.7 cm/s | air 2 flow 0.00 rack1 62.6C load 1.00 state 1
+INFO after failure +0.9s real: pump pitch 48.0 Hz, roughness 0.30, splutter 0.0 Hz, gain 0.22 | hose1 shudder 0 motion 25.3 cm/s | air 2 flow 0.00 rack1 71.8C load 0.94 state 2
+INFO after failure +1.0s real: pump pitch 48.0 Hz, roughness 0.30, splutter 0.0 Hz, gain 0.22 | hose1 shudder 0 motion 17.6 cm/s | air 2 flow 0.00 rack1 80.0C load 0.65 state 2
+INFO after failure +1.1s real: pump pitch 48.0 Hz, roughness 0.30, splutter 0.0 Hz, gain 0.22 | hose1 shudder 0 motion 27.7 cm/s | air 2 flow 0.00 rack1 88.9C load 0.34 state 2
+INFO after failure +1.2s real: pump pitch 48.0 Hz, roughness 0.30, splutter 0.0 Hz, gain 0.22 | hose1 shudder 0 motion 21.5 cm/s | air 2 flow 0.00 rack1 94.4C load 0.30 state 2
+INFO event Trip player -1 a 0 '' at t 268.0
+INFO after failure +1.3s real: pump pitch 48.0 Hz, roughness 0.30, splutter 0.0 Hz, gain 0.22 | hose1 shudder 0 motion 18.9 cm/s | air 2 flow 0.00 rack1 92.7C load 0.30 state 3
+INFO after failure +1.4s real: pump pitch 48.0 Hz, roughness 0.30, splutter 0.0 Hz, gain 0.22 | hose1 shudder 0 motion 17.2 cm/s | air 2 flow 0.00 rack1 86.4C load 0.43 state 3
+INFO after failure +1.5s real: pump pitch 48.0 Hz, roughness 0.30, splutter 0.0 Hz, gain 0.22 | hose1 shudder 0 motion 14.9 cm/s | air 2 flow 0.00 rack1 82.1C load 0.58 state 3
+INFO after failure +1.6s real: pump pitch 48.0 Hz, roughness 0.30, splutter 0.0 Hz, gain 0.22 | hose1 shudder 0 motion 28.8 cm/s | air 2 flow 0.00 rack1 78.1C load 0.72 state 3
+INFO after failure +1.7s real: pump pitch 48.0 Hz, roughness 0.30, splutter 0.0 Hz, gain 0.22 | hose1 shudder 0 motion 29.1 cm/s | air 2 flow 0.00 rack1 74.5C load 0.84 state 3
+INFO after failure +1.8s real: pump pitch 48.0 Hz, roughness 0.30, splutter 0.0 Hz, gain 0.22 | hose1 shudder 0 motion 24.0 cm/s | air 2 flow 0.00 rack1 71.1C load 0.96 state 3
+INFO after failure +1.9s real: pump pitch 48.0 Hz, roughness 0.30, splutter 0.0 Hz, gain 0.22 | hose1 shudder 0 motion 19.2 cm/s | air 2 flow 0.00 rack1 67.9C load 1.00 state 3
+INFO after failure +2.0s real: pump pitch 48.0 Hz, roughness 0.30, splutter 0.0 Hz, gain 0.22 | hose1 shudder 0 motion 29.2 cm/s | air 2 flow 0.00 rack1 65.1C load 1.00 state 3
+INFO after failure +2.1s real: pump pitch 48.0 Hz, roughness 0.30, splutter 0.0 Hz, gain 0.22 | hose1 shudder 0 motion 21.7 cm/s | air 2 flow 0.00 rack1 61.6C load 1.00 state 3
+INFO after failure +2.2s real: pump pitch 48.0 Hz, roughness 0.30, splutter 0.0 Hz, gain 0.22 | hose1 shudder 0 motion 17.0 cm/s | air 2 flow 0.00 rack1 63.2C load 1.00 state 1
+INFO after failure +2.3s real: pump pitch 48.0 Hz, roughness 0.30, splutter 0.0 Hz, gain 0.22 | hose1 shudder 0 motion 32.0 cm/s | air 2 flow 0.00 rack1 72.4C load 0.92 state 2
+INFO after failure +2.4s real: pump pitch 48.0 Hz, roughness 0.30, splutter 0.0 Hz, gain 0.22 | hose1 shudder 0 motion 21.6 cm/s | air 2 flow 0.00 rack1 80.4C load 0.64 state 2
+INFO after failure +2.5s real: pump pitch 48.0 Hz, roughness 0.30, splutter 0.0 Hz, gain 0.22 | hose1 shudder 0 motion 16.0 cm/s | air 2 flow 0.00 rack1 89.2C load 0.33 state 2
+INFO after failure +2.6s real: pump pitch 48.0 Hz, roughness 0.30, splutter 0.0 Hz, gain 0.22 | hose1 shudder 0 motion 18.2 cm/s | air 2 flow 0.00 rack1 94.7C load 0.30 state 2
+INFO event Trip player -1 a 0 '' at t 280.0
+INFO after failure +2.7s real: pump pitch 48.0 Hz, roughness 0.30, splutter 0.0 Hz, gain 0.22 | hose1 shudder 0 motion 24.7 cm/s | air 2 flow 0.00 rack1 93.0C load 0.30 state 3
+INFO after failure +2.8s real: pump pitch 48.0 Hz, roughness 0.30, splutter 0.0 Hz, gain 0.22 | hose1 shudder 0 motion 18.1 cm/s | air 2 flow 0.00 rack1 88.2C load 0.36 state 3
+INFO after failure +2.9s real: pump pitch 48.0 Hz, roughness 0.30, splutter 0.0 Hz, gain 0.22 | hose1 shudder 0 motion 16.1 cm/s | air 2 flow 0.00 rack1 83.8C load 0.52 state 3
+INFO later t 283.2 sea -0.680 flt Gone float 0.25 money 170 primed False air 2 flow 0.00 cooling 0.00 heat 0.00 rack1 79.6C state 3 contract 1 work 75.1 head Latched/0 payout 4.0 banner 'PRIME LOST: SUBMERGE THE INTAKE, THEN HOLD THE PRIMER'
+INFO later t 291.2 sea -0.680 flt Gone float 0.25 money 170 primed False air 2 flow 0.00 cooling 0.00 heat 0.49 rack1 86.8C state 2 contract 1 work 77.4 head Latched/0 payout 4.0 banner 'PRIME LOST: SUBMERGE THE INTAKE, THEN HOLD THE PRIMER'
+INFO event Trip player -1 a 0 '' at t 292.3
+INFO later t 299.2 sea -0.680 flt Gone float 0.25 money 170 primed False air 2 flow 0.00 cooling 0.00 heat 0.00 rack1 64.1C state 3 contract 1 work 77.7 head Latched/0 payout 4.0 banner 'PRIME LOST: SUBMERGE THE INTAKE, THEN HOLD THE PRIMER'
+INFO event Trip player -1 a 0 '' at t 304.3
+INFO later t 307.2 sea -0.680 flt Gone float 0.25 money 170 primed False air 2 flow 0.00 cooling 0.00 heat 0.00 rack1 81.0C state 3 contract 1 work 80.3 head Latched/0 payout 4.0 banner 'PRIME LOST: SUBMERGE THE INTAKE, THEN HOLD THE PRIMER'
+INFO later t 315.2 sea -0.680 flt Gone float 0.25 money 170 primed False air 2 flow 0.00 cooling 0.00 heat 0.57 rack1 84.6C state 2 contract 1 work 82.5 head Latched/0 payout 4.0 banner 'PRIME LOST: SUBMERGE THE INTAKE, THEN HOLD THE PRIMER'
+INFO event Trip player -1 a 0 '' at t 316.5
+INFO later t 323.5 sea -0.680 flt Gone float 0.25 money 170 primed False air 2 flow 0.00 cooling 0.00 heat 0.00 rack1 64.1C state 3 contract 1 work 82.9 head Latched/0 payout 4.0 banner 'PRIME LOST: SUBMERGE THE INTAKE, THEN HOLD THE PRIMER'
+INFO event Trip player -1 a 0 '' at t 328.5
+INFO later t 331.5 sea -0.680 flt Gone float 0.25 money 170 primed False air 2 flow 0.00 cooling 0.00 heat 0.00 rack1 81.0C state 3 contract 1 work 85.5 head Latched/0 payout 4.0 banner 'PRIME LOST: SUBMERGE THE INTAKE, THEN HOLD THE PRIMER'
+INFO later t 339.5 sea -0.680 flt Gone float 0.25 money 170 primed False air 2 flow 0.00 cooling 0.00 heat 0.57 rack1 84.6C state 2 contract 1 work 87.7 head Latched/0 payout 4.0 banner 'PRIME LOST: SUBMERGE THE INTAKE, THEN HOLD THE PRIMER'
+INFO event Trip player -1 a 0 '' at t 340.8
+INFO later t 347.5 sea -0.680 flt Gone float 0.25 money 170 primed False air 2 flow 0.00 cooling 0.00 heat 0.00 rack1 65.1C state 3 contract 1 work 88.2 head Latched/0 payout 4.0 banner 'PRIME LOST: SUBMERGE THE INTAKE, THEN HOLD THE PRIMER'
+INFO event Trip player -1 a 0 '' at t 352.8
+INFO later t 355.5 sea -0.680 flt Gone float 0.25 money 170 primed False air 2 flow 0.00 cooling 0.00 heat 0.00 rack1 82.3C state 3 contract 1 work 90.8 head Latched/0 payout 4.0 banner 'PRIME LOST: SUBMERGE THE INTAKE, THEN HOLD THE PRIMER'
+CHECK PASS pump_voice_splutters while sucking air air 1: pitch 96.6 Hz, roughness 0.75, splutter 7.0 Hz, gain 0.75 | after the prime went: pitch 48.0 Hz, roughness 0.30, splutter 0.0 Hz, gain 0.22
+INFO solo fix from t 363.5 sea -0.680 flt Gone float 0.25 money 170 primed False air 2 flow 0.00 cooling 0.00 heat 0.65 rack1 82.3C state 2 contract 1 work 92.8 head Latched/0 payout 4.0 banner 'PRIME LOST: SUBMERGE THE INTAKE, THEN HOLD THE PRIMER'
+INFO event Trip player -1 a 0 '' at t 365.1
+INFO aiming at Reel#0 prompt 'PAY OUT  /  REEL IN      HOSE 4.0 OF 14 M'
+CHECK PASS paid_out payout 7.4 m
+INFO event Trip player -1 a 0 '' at t 377.1
+INFO aiming at BracketHigh#0 prompt 'UNLATCH THE INTAKE HEAD'
+CHECK PASS unlatched head Held holder 0
+INFO event Trip player -1 a 0 '' at t 389.3
+INFO aiming at Ladder#0 prompt 'CLIMB DOWN THE LADDER'
+CHECK PASS on_ladder at (4.08, 0.05, 4.50) target nothing prompt ''
+INFO on the ladder at (4.08, -0.92, 4.50) flags Climbing, head Held at (3.53, -1.58, 4.50) sea -0.68 payout 10.0
+INFO aiming at BracketLow#1 prompt 'LATCH THE INTAKE ON THE LOW BRACKET' from (4.08, 0.70, 4.50)
+INFO event Clank player 0 a 1 '' at t 398.1
+CHECK PASS latch_low head Latched mount 1 inlet -1.75 sea -0.68
+INFO frame fix_low_bracket: t 398.4 sea -0.680 flt Gone float 0.25 money 170 primed False air 2 flow 0.00 cooling 0.00 heat 1.00 rack1 69.4C state 1 contract 1 work 99.7 head Latched/1 payout 10.0 banner 'PRIME LOST: SUBMERGE THE INTAKE, THEN HOLD THE PRIMER' | pump pitch 48.0 Hz, roughness 0.30, splutter 0.0 Hz, gain 0.22 | hose1 shudder 0 motion 284.3 cm/s
+shot fix_low_bracket meanLum 0.380
+INFO event Trip player -1 a 0 '' at t 401.3
+CHECK PASS back_on_deck (2.55, 0.29, 3.75)
+INFO event Trip player -1 a 0 '' at t 413.6
+INFO aiming at Primer#0 prompt 'PRIME THE PUMP'
+INFO event PrimeCaught player -1 a 0 '' at t 420.3
+CHECK PASS reprimed prime hold 0.00 air 0
+INFO event JobDone player -1 a 1 'SUNGLASSES DOG x300: BEACH' at t 427.5
+INFO event Payout player -1 a 175 '' at t 427.5
+CHECK PASS flow_restored air 0 flow 1.00 | pump pitch 82.0 Hz, roughness 0.12, splutter 0.0 Hz, gain 0.90 | hose1 shudder 0 motion 151.2 cm/s
+CHECK PASS draining_again sea -0.680 -> -0.708 in 24 harbour s; inlet -1.75, submersion 1.04 m
+INFO solo fix done t 444.5 sea -0.708 flt Gone float 0.25 money 345 primed True air 0 flow 1.00 cooling 1.40 heat 0.00 rack1 36.4C state 0 contract -1 work 0.0 head Latched/1 payout 10.0 banner ''
+INFO event Toast player 0 a 0 'HOST ACCEPTED SUNGLASSES DOG x200' at t 444.5
+INFO took dog200: t 444.8 sea -0.709 flt Gone float 0.25 money 345 primed True air 0 flow 1.00 cooling 1.40 heat 1.00 rack1 37.0C state 1 contract 0 work 0.3 head Latched/1 payout 10.0 banner ''
+INFO event JobDone player -1 a 0 'SUNGLASSES DOG x200' at t 519.5
+INFO event Payout player -1 a 120 '' at t 519.5
+CHECK PASS afford_float t 521.1 sea -1.063 flt Gone float 0.25 money 465 primed True air 0 flow 1.00 cooling 1.40 heat 0.00 rack1 57.2C state 0 contract -1 work 0.0 head Latched/1 payout 10.0 banner ''
+INFO frame terminal_shop: t 523.5 sea -1.063 flt Gone float 0.25 money 465 primed True air 0 flow 1.00 cooling 1.40 heat 0.00 rack1 51.5C state 0 contract -1 work 0.0 head Latched/1 payout 10.0 banner '' | pump pitch 82.0 Hz, roughness 0.12, splutter 0.0 Hz, gain 0.90 | hose1 shudder 0 motion 85.9 cm/s
+shot terminal_shop meanLum 0.181
+INFO event Purchase player 0 a -450 'HOST BOUGHT FLOATING INTAKE' at t 523.5
+CHECK PASS float_bought crate Resting at (-5.00, 2.00, -13.50) money 15
+INFO aiming at Item#2 prompt 'CARRY INTAKE CRATE'
+CHECK PASS crate_grabbed crate Held holder 0
+INFO event Splash player -1 a 1 '' at t 601.1
+INFO event Toast player -1 a 0 'FLOATING INTAKE DEPLOYED: IT RIDES THE SURFACE AND PRIMES ITSELF' at t 601.1
+CHECK PASS float_deployed crate Gone at (6.43, -1.38, 0.40), float Floating
+INFO frame float_deployed: t 615.7 sea -1.063 flt Floating float 0.25 money 15 primed True air 0 flow 1.00 cooling 1.40 heat 0.00 rack1 31.0C state 0 contract -1 work 0.0 head Latched/1 payout 10.0 banner '' | pump pitch 82.0 Hz, roughness 0.12, splutter 0.0 Hz, gain 0.90 | hose1 shudder 0 motion 48.8 cm/s
+shot float_deployed meanLum 0.504
+INFO event Toast player 0 a 0 'HOST ACCEPTED SUNGLASSES DOG x200' at t 615.7
+INFO took dog200: t 616.8 sea -1.068 flt Floating float 0.25 money 15 primed True air 0 flow 1.00 cooling 1.40 heat 1.00 rack1 34.1C state 1 contract 0 work 1.1 head Latched/1 payout 10.0 banner ''
+INFO event JobDone player -1 a 0 'SUNGLASSES DOG x200' at t 690.7
+INFO event Payout player -1 a 120 '' at t 690.7
+INFO event Toast player 0 a 0 'HOST ACCEPTED SUNGLASSES DOG x200' at t 691.7
+INFO took dog200: t 692.0 sea -1.410 flt Floating float 0.25 money 135 primed True air 0 flow 1.00 cooling 1.40 heat 1.00 rack1 58.7C state 1 contract 0 work 0.3 head Latched/1 payout 10.0 banner ''
+INFO event JobDone player -1 a 0 'SUNGLASSES DOG x200' at t 766.7
+INFO event Payout player -1 a 120 '' at t 766.7
+INFO event Toast player 0 a 0 'HOST ACCEPTED SUNGLASSES DOG x200' at t 768.5
+INFO took dog200: t 768.8 sea -1.746 flt Floating float 0.25 money 255 primed True air 0 flow 1.00 cooling 1.40 heat 1.00 rack1 56.6C state 1 contract 0 work 0.3 head Latched/1 payout 10.0 banner ''
+INFO event Reveal player -1 a 0 'THE SPIT IS DRY: YOU CAN WALK OUT TO THE WORKBOAT' at t 838.4
+INFO event JobDone player -1 a 0 'SUNGLASSES DOG x200' at t 843.5
+INFO event Payout player -1 a 120 '' at t 843.5
+CHECK PASS afford_rack2 t 843.7 sea -2.073 flt Floating float 0.25 money 375 primed True air 0 flow 1.00 cooling 1.40 heat 1.00 rack1 61.0C state 1 contract -1 work 0.0 head Latched/1 payout 10.0 banner ''
+INFO event Purchase player 0 a -350 'HOST BOUGHT SECOND DOG RACK' at t 843.7
+CHECK PASS rack2 t 844.0 sea -2.073 flt Floating float 0.25 money 25 primed True air 0 flow 1.00 cooling 1.40 heat 0.00 rack1 60.2C state 0 contract -1 work 0.0 head Latched/1 payout 10.0 banner ''
+INFO frame two_racks: t 852.0 sea -2.073 flt Floating float 0.25 money 25 primed True air 0 flow 1.00 cooling 1.40 heat 0.00 rack1 44.0C state 0 contract -1 work 0.0 head Latched/1 payout 10.0 banner '' | pump pitch 82.0 Hz, roughness 0.12, splutter 0.0 Hz, gain 0.90 | hose1 shudder 0 motion 45.9 cm/s
+shot two_racks meanLum 0.547
+CHECK PASS spit_walkable t 852.8 sea -2.073 flt Floating float 0.25 money 25 primed True air 0 flow 1.00 cooling 1.40 heat 0.00 rack1 43.0C state 0 contract -1 work 0.0 head Latched/1 payout 10.0 banner ''
+INFO the workboat's deck is +0.42 m against the sea
+INFO aiming at Ladder#0 prompt 'CLIMB DOWN THE LADDER'
+CHECK PASS on_ladder_to_spit at (4.08, 0.05, 4.50) prompt ''
+CHECK PASS on_the_spit at (4.08, -2.00, 4.50) flags Grounded sea -2.07
+INFO frame spit_walk: t 907.2 sea -2.073 flt Floating float 0.25 money 25 primed True air 0 flow 1.00 cooling 1.40 heat 0.00 rack1 31.0C state 0 contract -1 work 0.0 head Latched/1 payout 10.0 banner '' | pump pitch 82.0 Hz, roughness 0.12, splutter 0.0 Hz, gain 0.90 | hose1 shudder 0 motion 71.3 cm/s
+shot spit_walk meanLum 0.507
+CHECK PASS aboard at (10.16, -1.69, 13.28) boat local (1.18, -0.04, -1.78) standing on COL_Box_Deck at -1.73 sea -2.07
+INFO aiming at CraneControls#0 prompt 'OPERATE THE DECK CRANE'
+CHECK PASS crane_operator operator 0 prompt ''
+INFO hook eye (10.80, 0.18, 15.90) pump eye (10.80, -0.33, 15.90) slew 40.0 luff 69.4 hoist 11.49
+INFO event Clank player 0 a 2 '' at t 935.4
+CHECK PASS hooked hooked 3 heavy Hooked
+CHECK PASS crane_model_tip forged JibTip (10.80, 12.11, 15.90) vs layout (10.80, 12.11, 15.90)
+INFO frame crane_hooked: t 935.9 sea -2.073 flt Floating float 0.25 money 25 primed True air 0 flow 1.00 cooling 1.40 heat 0.00 rack1 31.0C state 0 contract -1 work 0.0 head Latched/1 payout 10.0 banner '' | pump pitch 82.0 Hz, roughness 0.12, splutter 0.0 Hz, gain 0.90 | hose1 shudder 0 motion 34.9 cm/s
+shot crane_hooked meanLum 0.488
+INFO frame crane_swing: t 960.1 sea -2.073 flt Floating float 0.25 money 25 primed True air 0 flow 1.00 cooling 1.40 heat 0.00 rack1 31.0C state 0 contract -1 work 0.0 head Latched/1 payout 10.0 banner '' | pump pitch 82.0 Hz, roughness 0.12, splutter 0.0 Hz, gain 0.90 | hose1 shudder 0 motion 71.8 cm/s
+shot crane_swing meanLum 0.501
+INFO load at (2.00, 0.46, 4.30) pad (2.00, 0.25, 4.30)
+INFO event Couple player 0 a 0 'HEAVY PUMP COUPLED: COOLING DOUBLED. THE BIG ONE IS ON THE BOARD.' at t 963.9
+CHECK PASS heavy_coupled heavy Coupled at (2.00, 0.25, 4.30) pad (2.00, 0.25, 4.30)
+CHECK PASS cooling_doubled cooling 2.80 (starter 1.4)
+INFO frame salvage_payoff: t 969.6 sea -2.073 flt Floating float 0.25 money 25 primed True air 0 flow 1.00 cooling 2.80 heat 0.00 rack1 31.0C state 0 contract -1 work 0.0 head Latched/1 payout 10.0 banner '' | pump pitch 82.0 Hz, roughness 0.12, splutter 0.0 Hz, gain 0.90 | hose1 shudder 0 motion 162.4 cm/s
+shot salvage_payoff meanLum 0.534
+CHECK PASS left_crane 
+CHECK PASS winched_home (-0.15, 0.29, -5.20)
+INFO frame salvage_coupled: t 1044.0 sea -2.073 flt Floating float 0.25 money 25 primed True air 0 flow 1.00 cooling 2.80 heat 0.00 rack1 31.0C state 0 contract -1 work 0.0 head Latched/1 payout 10.0 banner '' | pump pitch 82.0 Hz, roughness 0.12, splutter 0.0 Hz, gain 0.90 | hose1 shudder 0 motion 67.7 cm/s
+shot salvage_coupled meanLum 0.546
+INFO event Toast player 0 a 4 'HOST ACCEPTED RUSH: DOG x600 BY LUNCH' at t 1044.0
+INFO took rush600: t 1044.8 sea -2.082 flt Floating float 0.25 money 25 primed True air 0 flow 1.00 cooling 2.80 heat 2.80 rack1 34.3C state 1 contract 4 work 2.4 head Latched/1 payout 10.0 banner ''
+CHECK PASS rush_accepted t 1046.9 sea -2.108 flt Floating float 0.25 money 25 primed True air 0 flow 1.00 cooling 2.80 heat 2.80 rack1 41.8C state 1 contract 4 work 8.8 head Latched/1 payout 10.0 banner ''
+INFO frame rush_racks: t 1054.9 sea -2.203 flt Floating float 0.25 money 25 primed True air 0 flow 1.00 cooling 2.80 heat 2.80 rack1 59.1C state 1 contract 4 work 32.8 head Latched/1 payout 10.0 banner '' | pump pitch 82.0 Hz, roughness 0.12, splutter 0.0 Hz, gain 0.90 | hose1 shudder 0 motion 250.1 cm/s
+shot rush_racks meanLum 0.550
+INFO event JobDone player -1 a 4 'RUSH: DOG x600 BY LUNCH' at t 1105.3
+INFO event Payout player -1 a 520 '' at t 1105.3
+CHECK PASS rush_paid jobs 7 last 4 t 1105.6 sea -2.772 flt Floating float 0.25 money 545 primed True air 0 flow 1.00 cooling 2.80 heat 2.68 rack1 71.2C state 2 contract -1 work 0.0 head Latched/1 payout 10.0 banner 'RACK THROTTLED: NOT ENOUGH COOLING'
+INFO event Toast player 0 a 5 'HOST ACCEPTED THE BIG ONE: 1,000 DOGS BY SUNDOWN' at t 1105.6
+INFO took final: t 1105.6 sea -2.772 flt Floating float 0.25 money 545 primed True air 0 flow 1.00 cooling 2.80 heat 2.68 rack1 71.2C state 2 contract 5 work 0.0 head Latched/1 payout 10.0 banner 'RACK THROTTLED: NOT ENOUGH COOLING'
+CHECK PASS final_accepted t 1107.7 sea -2.794 flt Floating float 0.25 money 545 primed True air 0 flow 1.00 cooling 2.80 heat 2.68 rack1 71.2C state 2 contract 5 work 6.1 head Latched/1 payout 10.0 banner 'RACK THROTTLED: NOT ENOUGH COOLING'
+INFO event JobDone player -1 a 5 'THE BIG ONE: 1,000 DOGS BY SUNDOWN' at t 1199.5
+INFO event Payout player -1 a 1500 '' at t 1199.5
+INFO event Finale player -1 a 0 '' at t 1199.5
+CHECK PASS finale t 1199.7 sea -3.727 flt Floating float 0.25 money 2045 primed True air 0 flow 1.00 cooling 2.80 heat 2.68 rack1 71.2C state 2 contract -1 work 0.0 head Latched/1 payout 10.0 banner 'RACK THROTTLED: NOT ENOUGH COOLING'
+INFO finale t 1199.7 sea -3.727 flt Floating float 0.25 money 2045 primed True air 0 flow 1.00 cooling 2.80 heat 2.68 rack1 71.2C state 2 contract -1 work 0.0 head Latched/1 payout 10.0 banner 'RACK THROTTLED: NOT ENOUGH COOLING'
+INFO frame finale_rise: t 1223.7 sea -3.727 flt Floating float 0.25 money 2045 primed True air 0 flow 1.00 cooling 2.80 heat 0.00 rack1 34.5C state 0 contract -1 work 0.0 head Latched/1 payout 10.0 banner '' | pump pitch 82.0 Hz, roughness 0.12, splutter 0.0 Hz, gain 0.90 | hose1 shudder 0 motion 36.1 cm/s
+shot finale_rise meanLum 0.265
+INFO frame finale_mark: t 1252.3 sea -3.727 flt Floating float 0.25 money 2045 primed True air 0 flow 1.00 cooling 2.80 heat 0.00 rack1 31.2C state 0 contract -1 work 0.0 head Latched/1 payout 10.0 banner '' | pump pitch 82.0 Hz, roughness 0.12, splutter 0.0 Hz, gain 0.90 | hose1 shudder 0 motion 160.9 cm/s
+shot finale_mark meanLum 0.408
+CHECK PASS result_card phase 2
+INFO frame result: t 1317.9 sea -3.727 flt Floating float 0.25 money 2045 primed True air 0 flow 1.00 cooling 2.80 heat 0.00 rack1 31.0C state 0 contract -1 work 0.0 head Latched/1 payout 10.0 banner '' | pump pitch 82.0 Hz, roughness 0.12, splutter 0.0 Hz, gain 0.90 | hose1 shudder 0 motion 117.9 cm/s
+shot result meanLum 0.501
+INFO result: lowered 3.73 m, 39.0 million litres, 2900 dogs, $2795 earned, 8 jobs, harbour time 22:58
+INFO event Toast player 0 a 0 'HOST ACCEPTED SUNGLASSES DOG x200' at t 1325.9
+INFO took dog200: t 1325.9 sea -3.727 flt Floating float 0.25 money 2045 primed True air 0 flow 1.00 cooling 2.80 heat 0.00 rack1 31.0C state 0 contract 0 work 0.0 head Latched/1 payout 10.0 banner ''
+CHECK PASS playable_after moved True contract 0 ui False
+INFO frame after_finale: t 1328.0 sea -3.742 flt Floating float 0.25 money 2045 primed True air 0 flow 1.00 cooling 2.80 heat 2.00 rack1 36.8C state 1 contract 0 work 4.3 head Latched/1 payout 10.0 banner '' | pump pitch 82.0 Hz, roughness 0.12, splutter 0.0 Hz, gain 0.90 | hose1 shudder 0 motion 69.1 cm/s
+shot after_finale meanLum 0.517
+RESULT PASS

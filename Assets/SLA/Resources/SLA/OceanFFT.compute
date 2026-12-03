@@ -1,0 +1,209 @@
+// FFT ocean (Tessendorf 2001, JONSWAP spectrum with Hasselmann spreading, as in Atlas / Crest / gasgiant FFT-Ocean).
+// Per cascade (N x N, tile length L):
+//   InitSpectrum   h0(k) from the wind sea + swell spectra, once per parameter change
+//   PackConjugate  h0(k) and conj(h0(-k)) side by side
+//   TimeSpectrum   h(k,t) and the eight fields we need, packed as four complex pairs into two textures
+//   FFTRows/FFTCols  inverse FFT in groupshared memory, one thread per element (N = 256)
+//   Assemble       displacement (xyz) + persistent foam turbulence (w), derivatives, slope variance
+#pragma kernel InitSpectrum
+#pragma kernel PackConjugate
+#pragma kernel TimeSpectrum
+#pragma kernel FFTRows
+#pragma kernel FFTCols
+#pragma kernel Assemble
+
+#define N 256
+#define LOGN 8
+#define PI 3.14159265358979
+
+uint _Size;
+float _Length;          // tile size in metres
+float _KMin, _KMax;     // wavenumber band this cascade owns
+float _Gravity;
+float _Time, _DeltaTime;
+float _Lambda;          // choppiness
+float _FoamDecay, _FoamBias;
+uint _Seed;
+
+// Wind sea + swell (x = wind speed m/s, y = fetch m, z = direction rad, w = spread blend)
+float4 _Wind, _Swell;
+float _WindGamma, _SwellGamma, _ShortWaveFade, _SwellAmount;
+
+RWTexture2D<float4> _H0K;        // (h0.re, h0.im, -, -) then (h0, conj h0(-k))
+RWTexture2D<float4> _WaveData;   // (kx, kz, 1/|k|, omega)
+RWTexture2D<float4> _FieldsA;    // (Dx + i Dz, Dy + i Dxz)
+RWTexture2D<float4> _FieldsB;    // (Dyx + i Dyz, Dxx + i Dzz)
+RWTexture2D<float4> _Displacement;   // xyz displacement, w foam turbulence (persists)
+RWTexture2D<float4> _Derivatives;    // dDy/dx, dDy/dz, dDx/dx, dDz/dz (choppy-scaled)
+RWTexture2D<float2> _SlopeVariance;  // sx^2, sz^2 (mips give E[s^2] for LEAN roughness)
+
+// ---------------------------------------------------------------------------------------------------- spectrum
+uint WangHash(uint s) { s = (s ^ 61) ^ (s >> 16); s *= 9; s ^= s >> 4; s *= 0x27d4eb2d; s ^= s >> 15; return s; }
+float Rand(inout uint s) { s = WangHash(s); return (s & 0x00ffffff) / 16777216.0; }
+float2 Gaussian(inout uint s)
+{
+    float u1 = max(Rand(s), 1e-7), u2 = Rand(s);
+    float r = sqrt(-2 * log(u1));
+    return float2(r * cos(2 * PI * u2), r * sin(2 * PI * u2));
+}
+
+float PeakOmega(float U, float F) { return 22 * pow(_Gravity * _Gravity / (U * F), 1.0 / 3.0); }
+
+float JONSWAP(float omega, float U, float F, float gamma)
+{
+    float alpha = 0.076 * pow(U * U / (F * _Gravity), 0.22);
+    float wp = PeakOmega(U, F);
+    float sigma = omega <= wp ? 0.07 : 0.09;
+    float r = exp(-(omega - wp) * (omega - wp) / (2 * sigma * sigma * wp * wp));
+    return alpha * _Gravity * _Gravity / pow(omega, 5) * exp(-1.25 * pow(wp / omega, 4)) * pow(abs(gamma), r);
+}
+
+float NormalisationFactor(float s)
+{
+    float s2 = s * s, s3 = s2 * s, s4 = s3 * s;
+    if (s < 5) return -0.000564 * s4 + 0.00776 * s3 - 0.044 * s2 + 0.192 * s + 0.163;
+    return -4.80e-08 * s4 + 1.07e-05 * s3 - 9.53e-04 * s2 + 5.90e-02 * s + 3.93e-01;
+}
+
+// Hasselmann directional spreading, blended toward cos^2 by `spread` so short waves are not razor-aligned.
+float Direction(float theta, float omega, float wp, float spread, float swellNarrow)
+{
+    float s = omega > wp ? 9.77 * pow(abs(omega / wp), -2.5) : 6.97 * pow(abs(omega / wp), 5);
+    s += swellNarrow;
+    float hass = NormalisationFactor(s) * pow(abs(cos(0.5 * theta)), 2 * s);
+    float cos2 = 2 / PI * cos(theta) * cos(theta);
+    return lerp(hass, cos2 * step(abs(theta), PI * 0.5), spread);
+}
+
+[numthreads(8, 8, 1)]
+void InitSpectrum(uint3 id : SV_DispatchThreadID)
+{
+    float dk = 2 * PI / _Length;
+    int nx = (int)id.x - N / 2, nz = (int)id.y - N / 2;
+    float2 k = float2(nx, nz) * dk;
+    float kl = length(k);
+    uint seed = id.x + N * id.y + _Seed * 7919 + 1;
+    float2 g = Gaussian(seed);
+    if (kl < _KMin || kl > _KMax || kl < 1e-6)
+    {
+        _H0K[id.xy] = 0;
+        _WaveData[id.xy] = float4(k, 0, 0);
+        return;
+    }
+    float omega = sqrt(_Gravity * kl);
+    float dOmegadk = _Gravity / (2 * omega);
+    float theta = atan2(k.y, k.x);
+
+    float wpW = PeakOmega(_Wind.x, _Wind.y);
+    float sW = JONSWAP(omega, _Wind.x, _Wind.y, _WindGamma) * Direction(theta - _Wind.z, omega, wpW, _Wind.w, 0);
+    float wpS = PeakOmega(_Swell.x, _Swell.y);
+    float sS = JONSWAP(omega, _Swell.x, _Swell.y, _SwellGamma) * Direction(theta - _Swell.z, omega, wpS, _Swell.w, 16) * _SwellAmount;
+    float spectrum = (sW + sS) * exp(-kl * kl * _ShortWaveFade * _ShortWaveFade);
+
+    float amp = sqrt(2 * spectrum * abs(dOmegadk) / kl * dk * dk);
+    _H0K[id.xy] = float4(g * amp, 0, 0);
+    _WaveData[id.xy] = float4(k, 1 / kl, omega);
+}
+
+[numthreads(8, 8, 1)]
+void PackConjugate(uint3 id : SV_DispatchThreadID)
+{
+    float2 h0 = _H0K[id.xy].xy;
+    float2 h0m = _H0K[uint2((N - id.x) % N, (N - id.y) % N)].xy;
+    // Written to _FieldsA as scratch so we do not read and write _H0K in the same pass.
+    _FieldsA[id.xy] = float4(h0, h0m.x, -h0m.y);
+}
+
+float2 CMul(float2 a, float2 b) { return float2(a.x * b.x - a.y * b.y, a.x * b.y + a.y * b.x); }
+
+[numthreads(8, 8, 1)]
+void TimeSpectrum(uint3 id : SV_DispatchThreadID)
+{
+    float4 w = _WaveData[id.xy];
+    float4 h0 = _H0K[id.xy];
+    float phase = w.w * _Time;
+    float2 e = float2(cos(phase), sin(phase));
+    float2 h = CMul(h0.xy, e) + CMul(h0.zw, float2(e.x, -e.y));
+    float2 ih = float2(-h.y, h.x);
+    float2 k = w.xy; float invK = w.z;
+
+    float2 Dx = ih * k.x * invK, Dz = ih * k.y * invK;      // horizontal (choppy) displacement i k/|k| h
+    float2 Dy = h;
+    float2 Dyx = ih * k.x, Dyz = ih * k.y;
+    float2 Dxx = -h * k.x * k.x * invK, Dzz = -h * k.y * k.y * invK, Dxz = -h * k.x * k.y * invK;   // d/dx of (i k/k h) = -k^2/k h
+
+    // Pack two real fields per complex number: F = A + iB  ->  IFFT gives (A, B) in (re, im).
+    _FieldsA[id.xy] = float4(Dx.x - Dz.y, Dx.y + Dz.x, Dy.x - Dxz.y, Dy.y + Dxz.x);
+    _FieldsB[id.xy] = float4(Dyx.x - Dyz.y, Dyx.y + Dyz.x, Dxx.x - Dzz.y, Dxx.y + Dzz.x);
+}
+
+// ---------------------------------------------------------------------------------------------------- FFT
+groupshared float4 sA[2][N];
+groupshared float4 sB[2][N];
+
+uint BitReverse(uint v) { return reversebits(v) >> (32 - LOGN); }
+
+float4 Butterfly(float4 even, float4 odd, float2 tw, bool top)
+{
+    float2 o1 = CMul(odd.xy, tw), o2 = CMul(odd.zw, tw);
+    return top ? float4(even.xy + o1, even.zw + o2) : float4(even.xy - o1, even.zw - o2);
+}
+
+void FFT1D(uint i, inout float4 a, inout float4 b)
+{
+    uint src = 0;
+    sA[0][BitReverse(i)] = a; sB[0][BitReverse(i)] = b;
+    GroupMemoryBarrierWithGroupSync();
+    [unroll] for (uint s = 1; s <= LOGN; s++)
+    {
+        uint m = 1u << s, half = m >> 1;
+        uint kk = i & (m - 1), base = i - kk, j = kk & (half - 1);
+        float ang = 2 * PI * j / m;                // inverse transform: +i
+        float2 tw = float2(cos(ang), sin(ang));
+        bool top = kk < half;
+        sA[1 - src][i] = Butterfly(sA[src][base + j], sA[src][base + j + half], tw, top);
+        sB[1 - src][i] = Butterfly(sB[src][base + j], sB[src][base + j + half], tw, top);
+        GroupMemoryBarrierWithGroupSync();
+        src = 1 - src;
+    }
+    a = sA[src][i]; b = sB[src][i];
+}
+
+[numthreads(N, 1, 1)]
+void FFTRows(uint3 id : SV_DispatchThreadID)
+{
+    uint2 p = uint2(id.x, id.y);
+    float4 a = _FieldsA[p], b = _FieldsB[p];
+    FFT1D(id.x, a, b);
+    _FieldsA[p] = a; _FieldsB[p] = b;
+}
+
+[numthreads(N, 1, 1)]
+void FFTCols(uint3 id : SV_DispatchThreadID)
+{
+    uint2 p = uint2(id.y, id.x);
+    float4 a = _FieldsA[p], b = _FieldsB[p];
+    FFT1D(id.x, a, b);
+    _FieldsA[p] = a; _FieldsB[p] = b;
+}
+
+// ---------------------------------------------------------------------------------------------------- assemble
+[numthreads(8, 8, 1)]
+void Assemble(uint3 id : SV_DispatchThreadID)
+{
+    // Centred spectrum -> the spatial result carries (-1)^(x+z).
+    float sign = ((id.x + id.y) & 1) ? -1 : 1;
+    float4 a = _FieldsA[id.xy] * sign, b = _FieldsB[id.xy] * sign;
+    float Dx = a.x, Dz = a.y, Dy = a.z, Dxz = a.w;
+    float Dyx = b.x, Dyz = b.y, Dxx = b.z, Dzz = b.w;
+
+    float jacobian = (1 + _Lambda * Dxx) * (1 + _Lambda * Dzz) - _Lambda * _Lambda * Dxz * Dxz;
+    float turb = _Displacement[id.xy].w + _DeltaTime * _FoamDecay / max(jacobian, 0.5);
+    turb = min(jacobian, turb);
+
+    _Displacement[id.xy] = float4(_Lambda * Dx, Dy, _Lambda * Dz, turb);
+    // Slopes of the displaced surface: dh/dx_world = Dyx / (1 + lambda Dxx).
+    float sx = Dyx / max(1 + _Lambda * Dxx, 0.2), sz = Dyz / max(1 + _Lambda * Dzz, 0.2);
+    _Derivatives[id.xy] = float4(sx, sz, _Lambda * Dxx, _Lambda * Dzz);
+    _SlopeVariance[id.xy] = float2(sx * sx, sz * sz);
+}

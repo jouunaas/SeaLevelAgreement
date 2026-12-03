@@ -1,0 +1,15 @@
+INFO run 2026-12-02 21:28:11 Sea Level Agreement 1.0 unity 6000.5.3f1 gpu NVIDIA GeForce GTX 1660 Direct3D11 cpu Intel(R) Core(TM) i7-9700K CPU @ 3.60GHz screen 1280x720 batch True
+INFO test drop role host speed 2 name Host
+CHECK PASS playing 
+CHECK PASS guest_here 
+CHECK PASS guest_holds_head head Held holder 1
+CHECK PASS guest_gone 
+CHECK PASS head_released head Free
+CHECK PASS head_landed_reachable head Resting at (1.09, 0.45, 1.73) (deck 0.45, sea 0.00)
+INFO frame head_after_drop: t 17.6 sea 0.000 flt Gone float 0.45 money 50 primed False air 0 flow 0.00 cooling 0.00 heat 0.00 rack1 31.0C state 0 contract -1 work 0.0 head Resting/-1 payout 4.0 banner '' | pump pitch 44.0 Hz, roughness 0.30, splutter 0.0 Hz, gain 0.22 | hose1 shudder 0 motion 69.3 cm/s
+INFO offscreen frames carry post on, tonemapping Neutral
+shot head_after_drop meanLum 0.584
+CHECK PASS rejoined_same_slot slot 1 pid pid-guest here True
+CHECK PASS no_new_slot 0,1
+CHECK PASS rejoiner_regrabbed head Held holder 1
+RESULT PASS

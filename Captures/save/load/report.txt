@@ -1,0 +1,6 @@
+INFO run 2026-12-02 21:28:48 Sea Level Agreement 1.0 unity 6000.5.3f1 gpu NVIDIA GeForce GTX 1660 Direct3D11 cpu Intel(R) Core(TM) i7-9700K CPU @ 3.60GHz screen 1280x720 batch True
+INFO test save role load speed 1 name Load
+CHECK PASS continued 
+LOADED t 121.6 sea -0.410 litres 3.744 money 170 earned 120 dogs 200 jobs 1 flags 7184 contract 1 work 8 primed True payout 4.0/4.0 racks 10 items 2/0@0.0,-0.8,6.4 7/-1@0.0,0.0,0.0 7/-1@0.0,0.0,0.0 6/-1@10.8,-1.7,15.9
+CHECK PASS still_running t 124.6 sea -0.425 flt Gone float 0.25 money 170 primed True air 0 flow 0.91 cooling 1.28 heat 1.00 rack1 61.0C state 1 contract 1 work 11.0 head Latched/0 payout 4.0 banner ''
+RESULT PASS

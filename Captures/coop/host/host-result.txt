@@ -1,0 +1,118 @@
+INFO test coop role host speed 8 name Host
+CHECK PASS playing 
+CHECK PASS guest_here 2 here
+CHECK PASS guest_holds_head head Held holder 1
+INFO held sample 3: head view (-0.40, 0.79, 2.75) wire (-0.58, 0.79, 2.60), avatar 1 at (0.12, 0.49, 2.78) wire (0.01, 0.49, 2.71): 0.52 m
+INFO held sample 4: head view (-0.65, 0.79, 2.55) wire (-0.85, 0.79, 2.41), avatar 1 at (-0.14, 0.49, 2.60) wire (-0.25, 0.49, 2.53): 0.52 m
+INFO frame host_sees_guest_holding: t 61.9 sea 0.000 flt Gone float 0.45 money 50 primed False air 0 flow 0.00 cooling 0.00 heat 0.00 rack1 31.0C state 0 contract -1 work 0.0 head Held/-1 payout 4.0 banner '' | pump pitch 44.0 Hz, roughness 0.30, splutter 0.0 Hz, gain 0.22 | hose1 shudder 0 motion 251.8 cm/s
+INFO held sample 10: head view (0.54, 0.79, 4.04) wire (0.56, 0.79, 4.27), avatar 1 at (0.24, 0.49, 3.62) wire (0.25, 0.49, 3.75): 0.52 m
+INFO held sample 12: head view (0.61, 0.79, 4.65) wire (0.62, 0.79, 4.77), avatar 1 at (0.31, 0.49, 4.23) wire (0.32, 0.49, 4.35): 0.52 m
+CHECK PASS host_sees_head_in_guest_hands 16 samples while held, worst distance from the guest avatar's hip 0.52 m
+INFO event Clank player 1 a 1 '' at t 75.7
+CHECK PASS guest_latched head Latched/0
+INFO aiming at Primer#0 prompt 'PRIME THE PUMP'
+CHECK PASS primed 
+INFO dev: money set to 2000 for the upgrades
+INFO event PrimeCaught player -1 a 0 '' at t 81.3
+INFO event Toast player 0 a 0 'HOST ACCEPTED SUNGLASSES DOG x200' at t 81.3
+INFO event Purchase player 0 a -450 'HOST BOUGHT FLOATING INTAKE' at t 81.3
+INFO event Purchase player 0 a -350 'HOST BOUGHT SECOND DOG RACK' at t 81.6
+CHECK PASS upgrades_bought money 1200
+INFO event Clank player -1 a 0 'CLANK. THE FLOAT IS HANGING ON ITS PILING COLLARS.' at t 110.4
+INFO aiming at Item#2 prompt 'CARRY INTAKE CRATE'
+CHECK PASS crate_grabbed crate Held holder 0
+INFO event JobDone player -1 a 0 'SUNGLASSES DOG x200' at t 124.5
+INFO event Payout player -1 a 120 '' at t 124.5
+CHECK PASS float_deployed crate Gone
+INFO event Splash player -1 a 1 '' at t 158.1
+INFO event Toast player -1 a 0 'FLOATING INTAKE DEPLOYED: IT RIDES THE SURFACE AND PRIMES ITSELF' at t 158.1
+INFO event Toast player 0 a 0 'HOST ACCEPTED SUNGLASSES DOG x200' at t 158.1
+INFO took dog200: t 158.1 sea -0.299 flt Floating float 0.25 money 1320 primed True air 0 flow 1.00 cooling 1.40 heat 0.00 rack1 32.5C state 0 contract 0 work 0.0 head Latched/0 payout 4.0 banner ''
+INFO event JobDone player -1 a 0 'SUNGLASSES DOG x200' at t 201.3
+INFO event Payout player -1 a 120 '' at t 201.3
+INFO event Toast player 0 a 0 'HOST ACCEPTED SUNGLASSES DOG x200' at t 202.7
+INFO took dog200: t 202.9 sea -0.594 flt Floating float 0.25 money 1440 primed True air 0 flow 1.00 cooling 1.40 heat 2.00 rack1 70.0C state 2 contract 0 work 0.5 head Latched/0 payout 4.0 banner 'RACK THROTTLED: NOT ENOUGH COOLING'
+CHECK PASS water_dropped t 204.8 sea -0.607 flt Floating float 0.25 money 1440 primed True air 0 flow 1.00 cooling 1.40 heat 1.78 rack1 73.4C state 2 contract 0 work 4.0 head Latched/0 payout 4.0 banner 'RACK THROTTLED: NOT ENOUGH COOLING'
+CHECK PASS late_here 3 here
+SYNC t 231.47 sea -0.7853 float 0.250 money 1440 contract 0 flags 7703 head 2/0 flt 3 crate 7 racks 11 reels 11 jobs 2
+SYNC t 232.53 sea -0.7924 float 0.250 money 1440 contract 0 flags 7703 head 2/0 flt 3 crate 7 racks 11 reels 11 jobs 2
+SYNC t 233.33 sea -0.7977 float 0.250 money 1440 contract 0 flags 7703 head 2/0 flt 3 crate 7 racks 11 reels 11 jobs 2
+SYNC t 234.13 sea -0.8030 float 0.250 money 1440 contract 0 flags 7703 head 2/0 flt 3 crate 7 racks 11 reels 11 jobs 2
+SYNC t 234.93 sea -0.8084 float 0.250 money 1440 contract 0 flags 7703 head 2/0 flt 3 crate 7 racks 11 reels 11 jobs 2
+SYNC t 236.00 sea -0.8154 float 0.250 money 1440 contract 0 flags 7703 head 2/0 flt 3 crate 7 racks 11 reels 11 jobs 2
+SYNC t 236.80 sea -0.8207 float 0.250 money 1440 contract 0 flags 7703 head 2/0 flt 3 crate 7 racks 11 reels 11 jobs 2
+SYNC t 237.87 sea -0.8278 float 0.250 money 1440 contract 0 flags 7703 head 2/0 flt 3 crate 7 racks 11 reels 11 jobs 2
+SYNC t 238.67 sea -0.8331 float 0.250 money 1440 contract 0 flags 7703 head 2/0 flt 3 crate 7 racks 11 reels 11 jobs 2
+SYNC t 239.47 sea -0.8384 float 0.250 money 1440 contract 0 flags 7703 head 2/0 flt 3 crate 7 racks 11 reels 11 jobs 2
+SYNC t 240.27 sea -0.8437 float 0.250 money 1440 contract 0 flags 7703 head 2/0 flt 3 crate 7 racks 11 reels 11 jobs 2
+SYNC t 241.07 sea -0.8490 float 0.250 money 1440 contract 0 flags 7703 head 2/0 flt 3 crate 7 racks 11 reels 11 jobs 2
+SYNC t 241.87 sea -0.8543 float 0.250 money 1440 contract 0 flags 7703 head 2/0 flt 3 crate 7 racks 11 reels 11 jobs 2
+SYNC t 242.93 sea -0.8614 float 0.250 money 1440 contract 0 flags 7703 head 2/0 flt 3 crate 7 racks 11 reels 11 jobs 2
+SYNC t 243.73 sea -0.8667 float 0.250 money 1440 contract 0 flags 7703 head 2/0 flt 3 crate 7 racks 11 reels 11 jobs 2
+SYNC t 244.53 sea -0.8720 float 0.250 money 1440 contract 0 flags 7703 head 2/0 flt 3 crate 7 racks 11 reels 11 jobs 2
+SYNC t 245.60 sea -0.8790 float 0.250 money 1440 contract 0 flags 7703 head 2/0 flt 3 crate 7 racks 11 reels 11 jobs 2
+SYNC t 246.40 sea -0.8843 float 0.250 money 1440 contract 0 flags 7703 head 2/0 flt 3 crate 7 racks 11 reels 11 jobs 2
+SYNC t 247.20 sea -0.8896 float 0.250 money 1440 contract 0 flags 7703 head 2/0 flt 3 crate 7 racks 11 reels 11 jobs 2
+INFO event JobDone player -1 a 0 'SUNGLASSES DOG x200' at t 247.5
+INFO event Payout player -1 a 120 '' at t 247.5
+SYNC t 248.00 sea -0.8914 float 0.250 money 1560 contract -1 flags 7703 head 2/0 flt 3 crate 7 racks 11 reels 11 jobs 3
+SYNC t 248.80 sea -0.8914 float 0.250 money 1560 contract -1 flags 7703 head 2/0 flt 3 crate 7 racks 11 reels 11 jobs 3
+SYNC t 249.87 sea -0.8914 float 0.250 money 1560 contract -1 flags 7703 head 2/0 flt 3 crate 7 racks 11 reels 11 jobs 3
+SYNC t 250.67 sea -0.8914 float 0.250 money 1560 contract -1 flags 7703 head 2/0 flt 3 crate 7 racks 11 reels 11 jobs 3
+SYNC t 251.73 sea -0.8914 float 0.250 money 1560 contract -1 flags 7703 head 2/0 flt 3 crate 7 racks 11 reels 11 jobs 3
+SYNC t 252.53 sea -0.8914 float 0.250 money 1560 contract -1 flags 7703 head 2/0 flt 3 crate 7 racks 11 reels 11 jobs 3
+SYNC t 253.33 sea -0.8914 float 0.250 money 1560 contract -1 flags 7703 head 2/0 flt 3 crate 7 racks 11 reels 11 jobs 3
+SYNC t 254.40 sea -0.8914 float 0.250 money 1560 contract -1 flags 7703 head 2/0 flt 3 crate 7 racks 11 reels 11 jobs 3
+SYNC t 255.20 sea -0.8914 float 0.250 money 1560 contract -1 flags 7703 head 2/0 flt 3 crate 7 racks 11 reels 11 jobs 3
+SYNC t 256.27 sea -0.8914 float 0.250 money 1560 contract -1 flags 7703 head 2/0 flt 3 crate 7 racks 11 reels 11 jobs 3
+SYNC t 257.07 sea -0.8914 float 0.250 money 1560 contract -1 flags 7703 head 2/0 flt 3 crate 7 racks 11 reels 11 jobs 3
+SYNC t 258.13 sea -0.8914 float 0.250 money 1560 contract -1 flags 7703 head 2/0 flt 3 crate 7 racks 11 reels 11 jobs 3
+SYNC t 258.93 sea -0.8914 float 0.250 money 1560 contract -1 flags 7703 head 2/0 flt 3 crate 7 racks 11 reels 11 jobs 3
+SYNC t 259.73 sea -0.8914 float 0.250 money 1560 contract -1 flags 7703 head 2/0 flt 3 crate 7 racks 11 reels 11 jobs 3
+SYNC t 260.80 sea -0.8914 float 0.250 money 1560 contract -1 flags 7703 head 2/0 flt 3 crate 7 racks 11 reels 11 jobs 3
+SYNC t 261.60 sea -0.8914 float 0.250 money 1560 contract -1 flags 7703 head 2/0 flt 3 crate 7 racks 11 reels 11 jobs 3
+SYNC t 262.40 sea -0.8914 float 0.250 money 1560 contract -1 flags 7703 head 2/0 flt 3 crate 7 racks 11 reels 11 jobs 3
+SYNC t 263.20 sea -0.8914 float 0.250 money 1560 contract -1 flags 7703 head 2/0 flt 3 crate 7 racks 11 reels 11 jobs 3
+SYNC t 264.00 sea -0.8914 float 0.250 money 1560 contract -1 flags 7703 head 2/0 flt 3 crate 7 racks 11 reels 11 jobs 3
+SYNC t 265.07 sea -0.8914 float 0.250 money 1560 contract -1 flags 7703 head 2/0 flt 3 crate 7 racks 11 reels 11 jobs 3
+SYNC t 265.87 sea -0.8914 float 0.250 money 1560 contract -1 flags 7703 head 2/0 flt 3 crate 7 racks 11 reels 11 jobs 3
+SYNC t 266.67 sea -0.8914 float 0.250 money 1560 contract -1 flags 7703 head 2/0 flt 3 crate 7 racks 11 reels 11 jobs 3
+SYNC t 267.47 sea -0.8914 float 0.250 money 1560 contract -1 flags 7703 head 2/0 flt 3 crate 7 racks 11 reels 11 jobs 3
+SYNC t 268.27 sea -0.8914 float 0.250 money 1560 contract -1 flags 7703 head 2/0 flt 3 crate 7 racks 11 reels 11 jobs 3
+SYNC t 269.07 sea -0.8914 float 0.250 money 1560 contract -1 flags 7703 head 2/0 flt 3 crate 7 racks 11 reels 11 jobs 3
+SYNC t 269.87 sea -0.8914 float 0.250 money 1560 contract -1 flags 7703 head 2/0 flt 3 crate 7 racks 11 reels 11 jobs 3
+SYNC t 270.93 sea -0.8914 float 0.250 money 1560 contract -1 flags 7703 head 2/0 flt 3 crate 7 racks 11 reels 11 jobs 3
+SYNC t 271.73 sea -0.8914 float 0.250 money 1560 contract -1 flags 7703 head 2/0 flt 3 crate 7 racks 11 reels 11 jobs 3
+SYNC t 272.53 sea -0.8914 float 0.250 money 1560 contract -1 flags 7703 head 2/0 flt 3 crate 7 racks 11 reels 11 jobs 3
+SYNC t 273.33 sea -0.8914 float 0.250 money 1560 contract -1 flags 7703 head 2/0 flt 3 crate 7 racks 11 reels 11 jobs 3
+SYNC t 274.13 sea -0.8914 float 0.250 money 1560 contract -1 flags 7703 head 2/0 flt 3 crate 7 racks 11 reels 11 jobs 3
+SYNC t 274.93 sea -0.8914 float 0.250 money 1560 contract -1 flags 7703 head 2/0 flt 3 crate 7 racks 11 reels 11 jobs 3
+SYNC t 275.73 sea -0.8914 float 0.250 money 1560 contract -1 flags 7703 head 2/0 flt 3 crate 7 racks 11 reels 11 jobs 3
+SYNC t 276.53 sea -0.8914 float 0.250 money 1560 contract -1 flags 7703 head 2/0 flt 3 crate 7 racks 11 reels 11 jobs 3
+SYNC t 277.33 sea -0.8914 float 0.250 money 1560 contract -1 flags 7703 head 2/0 flt 3 crate 7 racks 11 reels 11 jobs 3
+SYNC t 278.13 sea -0.8914 float 0.250 money 1560 contract -1 flags 7703 head 2/0 flt 3 crate 7 racks 11 reels 11 jobs 3
+SYNC t 278.93 sea -0.8914 float 0.250 money 1560 contract -1 flags 7703 head 2/0 flt 3 crate 7 racks 11 reels 11 jobs 3
+SYNC t 280.00 sea -0.8914 float 0.250 money 1560 contract -1 flags 7703 head 2/0 flt 3 crate 7 racks 11 reels 11 jobs 3
+SYNC t 280.80 sea -0.8914 float 0.250 money 1560 contract -1 flags 7703 head 2/0 flt 3 crate 7 racks 11 reels 11 jobs 3
+SYNC t 281.60 sea -0.8914 float 0.250 money 1560 contract -1 flags 7703 head 2/0 flt 3 crate 7 racks 11 reels 11 jobs 3
+SYNC t 282.40 sea -0.8914 float 0.250 money 1560 contract -1 flags 7703 head 2/0 flt 3 crate 7 racks 11 reels 11 jobs 3
+SYNC t 283.20 sea -0.8914 float 0.250 money 1560 contract -1 flags 7703 head 2/0 flt 3 crate 7 racks 11 reels 11 jobs 3
+SYNC t 284.00 sea -0.8914 float 0.250 money 1560 contract -1 flags 7703 head 2/0 flt 3 crate 7 racks 11 reels 11 jobs 3
+SYNC t 284.80 sea -0.8914 float 0.250 money 1560 contract -1 flags 7703 head 2/0 flt 3 crate 7 racks 11 reels 11 jobs 3
+SYNC t 285.60 sea -0.8914 float 0.250 money 1560 contract -1 flags 7703 head 2/0 flt 3 crate 7 racks 11 reels 11 jobs 3
+SYNC t 286.40 sea -0.8914 float 0.250 money 1560 contract -1 flags 7703 head 2/0 flt 3 crate 7 racks 11 reels 11 jobs 3
+SYNC t 287.20 sea -0.8914 float 0.250 money 1560 contract -1 flags 7703 head 2/0 flt 3 crate 7 racks 11 reels 11 jobs 3
+SYNC t 288.27 sea -0.8914 float 0.250 money 1560 contract -1 flags 7703 head 2/0 flt 3 crate 7 racks 11 reels 11 jobs 3
+SYNC t 289.07 sea -0.8914 float 0.250 money 1560 contract -1 flags 7703 head 2/0 flt 3 crate 7 racks 11 reels 11 jobs 3
+SYNC t 289.87 sea -0.8914 float 0.250 money 1560 contract -1 flags 7703 head 2/0 flt 3 crate 7 racks 11 reels 11 jobs 3
+SYNC t 290.67 sea -0.8914 float 0.250 money 1560 contract -1 flags 7703 head 2/0 flt 3 crate 7 racks 11 reels 11 jobs 3
+SYNC t 291.47 sea -0.8914 float 0.250 money 1560 contract -1 flags 7703 head 2/0 flt 3 crate 7 racks 11 reels 11 jobs 3
+SYNC t 292.27 sea -0.8914 float 0.250 money 1560 contract -1 flags 7703 head 2/0 flt 3 crate 7 racks 11 reels 11 jobs 3
+SYNC t 293.07 sea -0.8914 float 0.250 money 1560 contract -1 flags 7703 head 2/0 flt 3 crate 7 racks 11 reels 11 jobs 3
+SYNC t 293.87 sea -0.8914 float 0.250 money 1560 contract -1 flags 7703 head 2/0 flt 3 crate 7 racks 11 reels 11 jobs 3
+SYNC t 294.93 sea -0.8914 float 0.250 money 1560 contract -1 flags 7703 head 2/0 flt 3 crate 7 racks 11 reels 11 jobs 3
+CHECK PASS host_sees_two_avatars 2 avatars
+INFO frame host_three_crew: t 295.7 sea -0.891 flt Floating float 0.25 money 1560 primed True air 0 flow 1.00 cooling 1.40 heat 0.00 rack1 31.3C state 0 contract -1 work 0.0 head Latched/0 payout 4.0 banner '' | pump pitch 82.0 Hz, roughness 0.12, splutter 0.0 Hz, gain 0.90 | hose1 shudder 0 motion 9.9 cm/s
+INFO frame host_pause_invite: t 300.0 sea -0.891 flt Floating float 0.25 money 1560 primed True air 0 flow 1.00 cooling 1.40 heat 0.00 rack1 31.2C state 0 contract -1 work 0.0 head Latched/0 payout 4.0 banner '' | pump pitch 82.0 Hz, roughness 0.12, splutter 0.0 Hz, gain 0.90 | hose1 shudder 0 motion 11.7 cm/s
+CHECK PASS invite_shows_address pause menu shows 10.142.x.x port 7788
+RESULT PASS

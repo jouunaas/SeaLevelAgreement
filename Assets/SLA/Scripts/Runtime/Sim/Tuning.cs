@@ -1,0 +1,105 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace SLA.Sim
+{
+    /// <summary>Resources/SLA/tuning.json, the numbers Tools/pacing.py also reads. Field names match the file.</summary>
+    public sealed class Tuning
+    {
+        public sealed class Contract { public string id, title, flavour; public int dogs, pay, tier; public float work, rush; public bool oc; }
+        public sealed class ShopItem { public string id, title, flavour; public int price; }
+
+        public int startMoney; public float startSeaLevel;
+        public float[][] basin;
+        public float litresPerCooling, pumpStarterRated, pumpHeavyRated, primeHoldSeconds, airLossSeconds, flowCurveExponent;
+        public float submersionFull, submersionAir, submersionLoss, pontoonFreeDrop, bracketInletDepth, lowBracketInletY, floatInletDepth;
+        public float hoseStartPayout, hoseMaxPayout, hosePayoutSpeed, hoseYankSlack;
+        public float rackCompute, rackHeat, rackOcCompute, rackOcHeat, rackAmbientC, rackLoadC, rackDeficitC, rackTauSeconds;
+        public float rackThrottleC, rackThrottleFloor, rackThrottleFullC, rackTripC, rackResumeC;
+        public float revealWalkDrop, boatDeckY;
+        public bool finalUnlockNeedsHeavyPump;
+        public Contract[] contracts;
+        public ShopItem[] shop;
+
+        static Tuning _i;
+        public static Tuning I => _i ??= Load(Resources.Load<TextAsset>("SLA/tuning").text);
+
+        public static Tuning Load(string text)
+        {
+            var j = Json.Parse(text);
+            var t = new Tuning
+            {
+                startMoney = j.I("startMoney"), startSeaLevel = j.F("startSeaLevel"),
+                litresPerCooling = j.F("litresPerCooling"), pumpStarterRated = j.F("pumpStarterRated"), pumpHeavyRated = j.F("pumpHeavyRated"),
+                primeHoldSeconds = j.F("primeHoldSeconds"), airLossSeconds = j.F("airLossSeconds"), flowCurveExponent = j.F("flowCurveExponent"),
+                submersionFull = j.F("submersionFull"), submersionAir = j.F("submersionAir"), submersionLoss = j.F("submersionLoss"),
+                pontoonFreeDrop = j.F("pontoonFreeDrop"), bracketInletDepth = j.F("bracketInletDepth"), lowBracketInletY = j.F("lowBracketInletY"),
+                floatInletDepth = j.F("floatInletDepth"), hoseStartPayout = j.F("hoseStartPayout"), hoseMaxPayout = j.F("hoseMaxPayout"),
+                hosePayoutSpeed = j.F("hosePayoutSpeed"), hoseYankSlack = j.F("hoseYankSlack"),
+                rackCompute = j.F("rackCompute"), rackHeat = j.F("rackHeat"), rackOcCompute = j.F("rackOcCompute"), rackOcHeat = j.F("rackOcHeat"),
+                rackAmbientC = j.F("rackAmbientC"), rackLoadC = j.F("rackLoadC"), rackDeficitC = j.F("rackDeficitC"), rackTauSeconds = j.F("rackTauSeconds"),
+                rackThrottleC = j.F("rackThrottleC"), rackThrottleFloor = j.F("rackThrottleFloor"), rackThrottleFullC = j.F("rackThrottleFullC"),
+                rackTripC = j.F("rackTripC"), rackResumeC = j.F("rackResumeC"),
+                revealWalkDrop = j.F("revealWalkDrop"), boatDeckY = j.F("boatDeckY"), finalUnlockNeedsHeavyPump = j.B("finalUnlockNeedsHeavyPump"),
+            };
+            var b = j.Arr("basin");
+            t.basin = new float[b.Count][];
+            for (int i = 0; i < b.Count; i++) t.basin[i] = b[i].Floats();
+            var cs = new List<Contract>();
+            foreach (var c in j.Arr("contracts"))
+                cs.Add(new Contract { id = c.S("id"), title = c.S("title"), flavour = c.S("flavour"), dogs = c.I("dogs"), pay = c.I("pay"), tier = c.I("tier"), work = c.F("work"), rush = c.F("rush"), oc = c.B("oc") });
+            t.contracts = cs.ToArray();
+            var ss = new List<ShopItem>();
+            foreach (var s in j.Arr("shop")) ss.Add(new ShopItem { id = s.S("id"), title = s.S("title"), flavour = s.S("flavour"), price = s.I("price") });
+            t.shop = ss.ToArray();
+            return t;
+        }
+
+        public int ContractIndex(string id) { for (int i = 0; i < contracts.Length; i++) if (contracts[i].id == id) return i; return -1; }
+        public int ShopIndex(string id) { for (int i = 0; i < shop.Length; i++) if (shop[i].id == id) return i; return -1; }
+    }
+
+    /// <summary>Litres removed ↔ metres dropped, from the per-metre area table (pacing.py Basin, integrated at 1 cm).</summary>
+    public sealed class Basin
+    {
+        readonly float[][] _table;
+        readonly List<double> _cum = new();   // litres to drop k cm
+        public Basin(float[][] table)
+        {
+            _table = table;
+            _cum.Add(0);
+        }
+
+        public double Area(double d)
+        {
+            var t = _table;
+            if (d <= t[0][0]) return t[0][1];
+            for (int i = 0; i < t.Length - 1; i++)
+                if (d <= t[i + 1][0])
+                {
+                    double k = (d - t[i][0]) / (t[i + 1][0] - t[i][0]);
+                    return t[i][1] + (t[i + 1][1] - t[i][1]) * k;
+                }
+            return t[t.Length - 1][1];
+        }
+
+        /// <summary>Metres dropped for the litres removed: whole centimetres by the table, then linear inside the next one.</summary>
+        public double LitresToDrop(double litres)
+        {
+            int k = 0;
+            while (true)
+            {
+                while (_cum.Count <= k + 1)
+                {
+                    int n = _cum.Count - 1;
+                    double mid = (n + 0.5) * 0.01;
+                    _cum.Add(_cum[n] + Area(mid) * 0.01 * 1000.0);
+                }
+                if (_cum[k + 1] > litres) break;
+                k++;
+            }
+            double span = _cum[k + 1] - _cum[k];
+            return k * 0.01 + 0.01 * (litres - _cum[k]) / span;
+        }
+    }
+}

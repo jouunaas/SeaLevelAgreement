@@ -1,0 +1,41 @@
+{
+  "name": "CoolingTower",
+  "tris": 5608,
+  "sockets": {
+    "Socket_Fan": {
+      "pos": [
+        -0.0,
+        2.04,
+        -0.0
+      ],
+      "fwd": [
+        0.0,
+        1.0,
+        -0.0
+      ],
+      "up": [
+        -0.0,
+        0.0,
+        1.0
+      ]
+    },
+    "Socket_Steam": {
+      "pos": [
+        -0.0,
+        2.15,
+        -0.0
+      ],
+      "fwd": [
+        0.0,
+        1.0,
+        -0.0
+      ],
+      "up": [
+        -0.0,
+        0.0,
+        1.0
+      ]
+    }
+  },
+  "source": "ArtSource/Blender/CoolingTower.blend"
+}

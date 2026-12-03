@@ -1,0 +1,42 @@
+PASS host: playing 
+PASS host: grab_head head Held holder 0
+PASS host: latch_high head Latched mount 0 inlet -0.60 (sea 0.00)
+PASS host: primed prime hold 0.00 flow 1.00
+PASS host: terminal_open prompt was ''
+PASS host: accepted contract 0
+PASS host: first_failure t 214.9 sea -0.552 flt Gone float 0.25 money 170 primed True air 1 flow 0.72 cooling 1.01 heat 1.00 rack1 60.7C state 1 contract 1 work 37.3 head Latched/0 payout 4.0 banner 'INTAKE SUCKING AIR: GET IT DEEPER'
+PASS host: first_payout_before_failure jobs 1 money 170
+PASS host: failure_drop drop at the failure 0.552 m (design 0.55)
+PASS host: pump_voice_splutters while sucking air air 1: pitch 96.6 Hz, roughness 0.75, splutter 7.0 Hz, gain 0.75 | after the prime went: pitch 48.0 Hz, roughness 0.30, splutter 0.0 Hz, gain 0.22
+PASS host: paid_out payout 7.4 m
+PASS host: unlatched head Held holder 0
+PASS host: on_ladder at (4.08, 0.05, 4.50) target nothing prompt ''
+PASS host: latch_low head Latched mount 1 inlet -1.75 sea -0.68
+PASS host: back_on_deck (2.55, 0.29, 3.75)
+PASS host: reprimed prime hold 0.00 air 0
+PASS host: flow_restored air 0 flow 1.00 | pump pitch 82.0 Hz, roughness 0.12, splutter 0.0 Hz, gain 0.90 | hose1 shudder 0 motion 151.2 cm/s
+PASS host: draining_again sea -0.680 -> -0.708 in 24 harbour s; inlet -1.75, submersion 1.04 m
+PASS host: afford_float t 521.1 sea -1.063 flt Gone float 0.25 money 465 primed True air 0 flow 1.00 cooling 1.40 heat 0.00 rack1 57.2C state 0 contract -1 work 0.0 head Latched/1 payout 10.0 banner ''
+PASS host: float_bought crate Resting at (-5.00, 2.00, -13.50) money 15
+PASS host: crate_grabbed crate Held holder 0
+PASS host: float_deployed crate Gone at (6.43, -1.38, 0.40), float Floating
+PASS host: afford_rack2 t 843.7 sea -2.073 flt Floating float 0.25 money 375 primed True air 0 flow 1.00 cooling 1.40 heat 1.00 rack1 61.0C state 1 contract -1 work 0.0 head Latched/1 payout 10.0 banner ''
+PASS host: rack2 t 844.0 sea -2.073 flt Floating float 0.25 money 25 primed True air 0 flow 1.00 cooling 1.40 heat 0.00 rack1 60.2C state 0 contract -1 work 0.0 head Latched/1 payout 10.0 banner ''
+PASS host: spit_walkable t 852.8 sea -2.073 flt Floating float 0.25 money 25 primed True air 0 flow 1.00 cooling 1.40 heat 0.00 rack1 43.0C state 0 contract -1 work 0.0 head Latched/1 payout 10.0 banner ''
+PASS host: on_ladder_to_spit at (4.08, 0.05, 4.50) prompt ''
+PASS host: on_the_spit at (4.08, -2.00, 4.50) flags Grounded sea -2.07
+PASS host: aboard at (10.16, -1.69, 13.28) boat local (1.18, -0.04, -1.78) standing on COL_Box_Deck at -1.73 sea -2.07
+PASS host: crane_operator operator 0 prompt ''
+PASS host: hooked hooked 3 heavy Hooked
+PASS host: crane_model_tip forged JibTip (10.80, 12.11, 15.90) vs layout (10.80, 12.11, 15.90)
+PASS host: heavy_coupled heavy Coupled at (2.00, 0.25, 4.30) pad (2.00, 0.25, 4.30)
+PASS host: cooling_doubled cooling 2.80 (starter 1.4)
+PASS host: left_crane 
+PASS host: winched_home (-0.15, 0.29, -5.20)
+PASS host: rush_accepted t 1046.9 sea -2.108 flt Floating float 0.25 money 25 primed True air 0 flow 1.00 cooling 2.80 heat 2.80 rack1 41.8C state 1 contract 4 work 8.8 head Latched/1 payout 10.0 banner ''
+PASS host: rush_paid jobs 7 last 4 t 1105.6 sea -2.772 flt Floating float 0.25 money 545 primed True air 0 flow 1.00 cooling 2.80 heat 2.68 rack1 71.2C state 2 contract -1 work 0.0 head Latched/1 payout 10.0 banner 'RACK THROTTLED: NOT ENOUGH COOLING'
+PASS host: final_accepted t 1107.7 sea -2.794 flt Floating float 0.25 money 545 primed True air 0 flow 1.00 cooling 2.80 heat 2.68 rack1 71.2C state 2 contract 5 work 6.1 head Latched/1 payout 10.0 banner 'RACK THROTTLED: NOT ENOUGH COOLING'
+PASS host: finale t 1199.7 sea -3.727 flt Floating float 0.25 money 2045 primed True air 0 flow 1.00 cooling 2.80 heat 2.68 rack1 71.2C state 2 contract -1 work 0.0 head Latched/1 payout 10.0 banner 'RACK THROTTLED: NOT ENOUGH COOLING'
+PASS host: result_card phase 2
+PASS host: playable_after moved True contract 0 ui False
+INFO slice took 185 s

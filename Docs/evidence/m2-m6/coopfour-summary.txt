@@ -1,0 +1,14 @@
+PASS host: playing 
+PASS host: four_here 4 here
+PASS host: host_sees_three 3 avatars
+PASS host: one_purchase rack2 True purchases 1 money 650 (want 650)
+PASS guest: joined status 
+PASS guest: sees_three_others 3 avatars
+PASS guest2: joined status 
+PASS guest2: sees_three_others 3 avatars
+PASS guest2: bought_xor_refused bought '' refused 'ALREADY ORDERED BY GUEST3'
+PASS guest3: joined status 
+PASS guest3: sees_three_others 3 avatars
+PASS guest3: bought_xor_refused bought 'GUEST3 BOUGHT SECOND DOG RACK' refused ''
+PASS exactly one of the two buyers bought, the other was told who had: ['BUY refused', 'BUY bought']
+INFO coopfour took 23 s

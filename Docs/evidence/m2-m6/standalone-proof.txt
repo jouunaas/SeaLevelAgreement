@@ -1,0 +1,29 @@
+== standalone 21:29:44
+== copy: 102M, 180 files
+== grep (case-insensitive, binary as text)
+NewUnityPatch in SeaLevelAgreement/SeaLevelAgreement_Data/app.info
+      > NewUnityPatch
+NewUnityPatch in SeaLevelAgreement/SeaLevelAgreement_Data/globalgamemanagers
+      > ...........f.T..wG........................<.......NewUnityPatch.......Sea Level Agreement........................
+NewUnityPatch in SeaLevelAgreement/SeaLevelAgreement_Data/Managed/Telepathy.dll
+      > .z.I..w[.6......C:\Users\Jonas\Desktop\1projektit\NewUnityPatch\SeaLevelAgreement\Library\Bee\artifacts\1900b0aP.
+1projektit in SeaLevelAgreement/SeaLevelAgreement_Data/Managed/Telepathy.dll
+      > ...RSDS.{...z.I..w[.6......C:\Users\Jonas\Desktop\1projektit\NewUnityPatch\SeaLevelAgreement\Library\Bee\artif
+Thalassophobia: none
+MoneyBin: none
+MokkiWeekend: none
+SaunaWeekend: none
+BeforeItComesBack: none
+== hidden tests from the copy
+save exit 0
+PASS host: playing 
+PASS host: earned t 113.6 sea -0.371 flt Gone float 0.25 money 170 primed True air 0 flow 0.98 cooling 1.37 heat 1.00 rack1 61.0C state 1 contract -1 work 0.0 head Latched/0 payout 4.0 banner ''
+PASS host: saved standalone/out-save\harbour.json
+PASS load: continued 
+PASS load: still_running t 124.6 sea -0.425 flt Gone float 0.25 money 170 primed True air 0 flow 0.91 cooling 1.28 heat 1.00 rack1 61.0C state 1 contract 1 work 11.0 head Latched/0 payout 4.0 banner '
+PASS continue matches the save: 13 fields and 4 items
+INFO save took 25 s
+first-solo exit 0
+INFO first-solo took 59 s
+PASS lines: 18
+== evidence 21:31:12

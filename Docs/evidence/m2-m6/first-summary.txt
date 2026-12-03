@@ -1,0 +1,32 @@
+PASS host: playing 
+PASS host: crew_joined 2 here (want 2), avatars in the sim 2
+PASS host: grab_head head Held holder 0
+PASS host: latch_high head Latched mount 0 inlet -0.60 (sea 0.00)
+PASS host: primed prime hold 0.00 flow 1.00
+PASS host: terminal_open prompt was ''
+PASS host: accepted contract 0
+PASS host: first_failure t 247.5 sea -0.552 flt Gone float 0.25 money 170 primed True air 1 flow 0.72 cooling 1.01 heat 1.00 rack1 60.7C state 1 contract 1 work 37.3 head Latched/0 payout 4.0 banner 'INTAKE SUCKING AIR: GET IT DEEPER'
+PASS host: first_payout_before_failure jobs 1 money 170
+PASS host: failure_drop drop at the failure 0.552 m (design 0.55)
+PASS host: pump_voice_splutters while sucking air air 1: pitch 96.6 Hz, roughness 0.75, splutter 7.0 Hz, gain 0.75 | after the prime went: pitch 48.0 Hz, roughness 0.30, splutter 0.0 Hz, gain 0.22
+PASS host: guest_paid_out payout 11.7 m (the host saw it through the sim)
+PASS host: unlatched head Held holder 0
+PASS host: on_ladder at (4.08, 0.05, 4.50) target nothing prompt ''
+PASS host: holding_under feet -0.93 sea -0.70 flags Climbing head at (3.53, -1.60, 4.50)
+PASS host: guest_reprimed prime hold 0.00 air 0
+PASS host: flow_while_held air 0 flow 1.00 inlet -1.65 sea -0.75
+PASS host: latch_low head Latched mount 1
+PASS host: back_on_deck (2.55, 0.29, 3.75)
+PASS host: flow_restored air 0 flow 1.00 | pump pitch 82.0 Hz, roughness 0.12, splutter 0.0 Hz, gain 0.90 | hose1 shudder 0 motion 98.2 cm/s
+PASS host: draining_again sea -0.747 -> -0.863 in 24 harbour s; inlet -1.75, submersion 0.89 m
+PASS guest: joined status 
+PASS guest: guest_id player 1
+PASS guest: sees_host_avatar 1 avatars
+PASS guest: guest_saw_latch head latched on the high bracket, through snapshots
+PASS guest: guest_saw_prime 
+PASS guest: guest_saw_payout jobs 1
+PASS guest: guest_saw_failure t 247.5 sea -0.550 flt Gone float 0.25 money 170 primed True air 1 flow 0.72 cooling 1.01 heat 1.00 rack1 60.7C state 1 contract 1 work 36.9 head Latched/0 payout 4.0 banner 'INTAKE SUCKING AIR: GET IT DEEPER'
+PASS guest: guest_paid_out payout 7.1 m
+PASS guest: guest_reprimed prime hold 0.72 air 0 head Held
+PASS guest: guest_saw_low_latch head Latched mount 1
+INFO first took 68 s

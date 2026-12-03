@@ -1,0 +1,162 @@
+INFO test bench role host speed 8 name Host
+CHECK PASS playing 
+INFO bench run: batchmode True, fps cap -1, vsync 0, 1920x1080, NVIDIA GeForce GTX 1660 (Direct3D11), Intel(R) Core(TM) i7-9700K CPU @ 3.60GHz
+INFO dev: money 5000, prime, head latched low, sea 1.5 m down, heavy pump coupled (staging only)
+INFO event Purchase player 0 a -450 'HOST BOUGHT FLOATING INTAKE' at t 2.1
+INFO event Purchase player 0 a -350 'HOST BOUGHT SECOND DOG RACK' at t 2.4
+INFO aiming at Item#2 prompt 'CARRY INTAKE CRATE'
+CHECK PASS crate_grabbed crate Held holder 0
+INFO event Splash player -1 a 1 '' at t 77.6
+INFO event Toast player -1 a 0 'FLOATING INTAKE DEPLOYED: IT RIDES THE SURFACE AND PRIMES ITSELF' at t 77.6
+INFO event Clank player -1 a 0 'CLANK. THE FLOAT IS HANGING ON ITS PILING COLLARS.' at t 77.9
+INFO event Toast player 0 a 4 'HOST ACCEPTED RUSH: DOG x600 BY LUNCH' at t 81.9
+CHECK PASS staged t 81.9 sea -1.500 flt Floating float 0.25 money 4200 primed True air 0 flow 1.00 cooling 2.80 heat 0.00 rack1 31.0C state 0 contract 4 work 0.0 head Latched/1 payout 4.0 banner ''
+INFO frame bench_deck: t 99.9 sea -1.725 flt Floating float 0.25 money 4200 primed True air 0 flow 1.00 cooling 2.80 heat 2.80 rack1 66.1C state 1 contract 4 work 54.1 head Latched/1 payout 4.0 banner '' | pump pitch 82.0 Hz, roughness 0.12, splutter 0.0 Hz, gain 0.90 | hose1 shudder 0 motion 0.0 cm/s
+INFO event Splutter player -1 a 0 'THE INTAKE IS SUCKING AIR' at t 112.5
+INFO event Splash player -1 a 0 '' at t 112.5
+INFO event Splash player -1 a 0 '' at t 112.6
+INFO event Splash player -1 a 0 '' at t 112.6
+INFO event Splash player -1 a 0 '' at t 112.7
+INFO event Splash player -1 a 0 '' at t 112.8
+INFO event Splash player -1 a 0 '' at t 112.8
+INFO event Splash player -1 a 0 '' at t 112.9
+INFO event Splash player -1 a 0 '' at t 113.0
+INFO event Splash player -1 a 0 '' at t 113.0
+INFO event Splash player -1 a 0 '' at t 113.1
+INFO event Splash player -1 a 0 '' at t 113.2
+INFO event Splash player -1 a 0 '' at t 113.2
+INFO event Splash player -1 a 0 '' at t 113.3
+INFO event Splash player -1 a 0 '' at t 113.4
+INFO event Splash player -1 a 0 '' at t 113.4
+INFO event Splash player -1 a 0 '' at t 113.5
+INFO event Splash player -1 a 0 '' at t 113.6
+INFO event Splash player -1 a 0 '' at t 113.6
+INFO event Splash player -1 a 0 '' at t 113.7
+INFO event Splash player -1 a 0 '' at t 113.8
+INFO event Splash player -1 a 0 '' at t 113.8
+INFO event Splash player -1 a 0 '' at t 113.9
+INFO event Splash player -1 a 0 '' at t 114.0
+INFO event Splash player -1 a 0 '' at t 114.0
+INFO event Splash player -1 a 0 '' at t 114.1
+INFO event Splash player -1 a 0 '' at t 114.2
+INFO event Splash player -1 a 0 '' at t 114.2
+INFO event Splash player -1 a 0 '' at t 114.3
+INFO event Splash player -1 a 0 '' at t 114.4
+INFO event PrimeLost player -1 a 0 '' at t 114.4
+INFO event Splash player -1 a 0 '' at t 114.4
+INFO event PrimeLost player -1 a 0 '' at t 114.5
+INFO event Splash player -1 a 0 '' at t 114.5
+INFO event PrimeLost player -1 a 0 '' at t 114.5
+INFO event Splash player -1 a 0 '' at t 114.6
+INFO event PrimeLost player -1 a 0 '' at t 114.6
+INFO event Splash player -1 a 0 '' at t 114.6
+INFO event PrimeLost player -1 a 0 '' at t 114.7
+INFO event Splash player -1 a 0 '' at t 114.7
+INFO event PrimeLost player -1 a 0 '' at t 114.7
+INFO event Splash player -1 a 0 '' at t 114.8
+INFO event PrimeLost player -1 a 0 '' at t 114.8
+INFO event Splash player -1 a 0 '' at t 114.8
+INFO event PrimeLost player -1 a 0 '' at t 114.9
+INFO event Splash player -1 a 0 '' at t 114.9
+INFO event PrimeLost player -1 a 0 '' at t 114.9
+INFO event Splash player -1 a 0 '' at t 115.0
+INFO event PrimeLost player -1 a 0 '' at t 115.0
+INFO event Splash player -1 a 0 '' at t 115.0
+INFO event PrimeLost player -1 a 0 '' at t 115.1
+INFO event Splash player -1 a 0 '' at t 115.1
+INFO event PrimeLost player -1 a 0 '' at t 115.1
+INFO event Splash player -1 a 0 '' at t 115.2
+INFO event PrimeLost player -1 a 0 '' at t 115.2
+INFO event Splash player -1 a 0 '' at t 115.2
+INFO event PrimeLost player -1 a 0 '' at t 115.3
+INFO event Splash player -1 a 0 '' at t 115.3
+INFO event PrimeLost player -1 a 0 '' at t 115.3
+INFO event Splash player -1 a 0 '' at t 115.4
+INFO event PrimeLost player -1 a 0 '' at t 115.4
+INFO event Splash player -1 a 0 '' at t 115.4
+INFO event PrimeLost player -1 a 0 '' at t 115.5
+INFO event Splash player -1 a 0 '' at t 115.5
+INFO event PrimeLost player -1 a 0 '' at t 115.5
+INFO event Splash player -1 a 0 '' at t 115.6
+INFO event PrimeLost player -1 a 0 '' at t 115.6
+INFO event Splash player -1 a 0 '' at t 115.6
+INFO event PrimeLost player -1 a 0 '' at t 115.7
+INFO event Splash player -1 a 0 '' at t 115.7
+INFO event PrimeLost player -1 a 0 '' at t 115.7
+INFO event Splash player -1 a 0 '' at t 115.8
+INFO event PrimeLost player -1 a 0 '' at t 115.8
+INFO event Splash player -1 a 0 '' at t 115.8
+INFO event PrimeLost player -1 a 0 '' at t 115.9
+INFO event Splash player -1 a 0 '' at t 115.9
+INFO event PrimeLost player -1 a 0 '' at t 115.9
+INFO event Splash player -1 a 0 '' at t 116.0
+INFO event PrimeLost player -1 a 0 '' at t 116.0
+INFO event Splash player -1 a 0 '' at t 116.0
+INFO event PrimeLost player -1 a 0 '' at t 116.1
+INFO event Splash player -1 a 0 '' at t 116.1
+INFO event PrimeLost player -1 a 0 '' at t 116.1
+INFO event Splash player -1 a 0 '' at t 116.2
+INFO event PrimeLost player -1 a 0 '' at t 116.2
+INFO event Splash player -1 a 0 '' at t 116.2
+INFO event PrimeLost player -1 a 0 '' at t 116.3
+INFO event Splash player -1 a 0 '' at t 116.3
+INFO event PrimeLost player -1 a 0 '' at t 116.3
+INFO event Splash player -1 a 0 '' at t 116.4
+INFO event PrimeLost player -1 a 0 '' at t 116.4
+INFO event Splash player -1 a 0 '' at t 116.4
+INFO event PrimeLost player -1 a 0 '' at t 116.5
+INFO event Splash player -1 a 0 '' at t 116.5
+INFO event PrimeLost player -1 a 0 '' at t 116.5
+INFO event Splash player -1 a 0 '' at t 116.6
+INFO event PrimeLost player -1 a 0 '' at t 116.6
+INFO event Splash player -1 a 0 '' at t 116.6
+INFO event PrimeLost player -1 a 0 '' at t 116.7
+INFO event Splash player -1 a 0 '' at t 116.7
+INFO event PrimeLost player -1 a 0 '' at t 116.7
+INFO event Splash player -1 a 0 '' at t 116.8
+INFO event PrimeLost player -1 a 0 '' at t 116.8
+INFO event Splash player -1 a 0 '' at t 116.8
+INFO event PrimeLost player -1 a 0 '' at t 116.9
+INFO event Splash player -1 a 0 '' at t 116.9
+INFO event PrimeLost player -1 a 0 '' at t 116.9
+INFO event Splash player -1 a 0 '' at t 117.0
+INFO event PrimeLost player -1 a 0 '' at t 117.0
+INFO event Splash player -1 a 0 '' at t 117.0
+INFO event PrimeLost player -1 a 0 '' at t 117.1
+INFO event Splash player -1 a 0 '' at t 117.1
+INFO event PrimeLost player -1 a 0 '' at t 117.1
+INFO event Splash player -1 a 0 '' at t 117.2
+INFO event PrimeLost player -1 a 0 '' at t 117.2
+INFO event Splash player -1 a 0 '' at t 117.2
+INFO event PrimeLost player -1 a 0 '' at t 117.3
+INFO event Splash player -1 a 0 '' at t 117.3
+INFO event PrimeLost player -1 a 0 '' at t 117.3
+INFO event Splash player -1 a 0 '' at t 117.4
+INFO event PrimeLost player -1 a 0 '' at t 117.4
+INFO event Splash player -1 a 0 '' at t 117.4
+INFO event PrimeLost player -1 a 0 '' at t 117.5
+INFO event Splash player -1 a 0 '' at t 117.5
+INFO event PrimeLost player -1 a 0 '' at t 117.5
+INFO event Splash player -1 a 0 '' at t 117.6
+INFO event PrimeLost player -1 a 0 '' at t 117.6
+INFO event Splash player -1 a 0 '' at t 117.6
+INFO event PrimeLost player -1 a 0 '' at t 117.7
+INFO event Splash player -1 a 0 '' at t 117.7
+INFO event PrimeLost player -1 a 0 '' at t 117.7
+INFO event Splash player -1 a 0 '' at t 117.8
+INFO event PrimeLost player -1 a 0 '' at t 117.8
+INFO event Splash player -1 a 0 '' at t 117.8
+INFO event PrimeLost player -1 a 0 '' at t 117.9
+INFO event Splash player -1 a 0 '' at t 117.9
+INFO event PrimeLost player -1 a 0 '' at t 117.9
+INFO event Splash player -1 a 0 '' at t 118.0
+INFO event PrimeLost player -1 a 0 '' at t 118.0
+INFO event Splash player -1 a 0 '' at t 118.0
+INFO event PrimeLost player -1 a 0 '' at t 118.1
+INFO event Splash player -1 a 0 '' at t 118.1
+INFO frame bench_quay: t 118.1 sea -1.899 flt Floating float 0.25 money 4200 primed True air 0 flow 1.00 cooling 2.80 heat 0.89 rack1 89.4C state 2 contract 4 work 101.2 head Latched/1 payout 4.0 banner 'RACK THROTTLED: NOT ENOUGH COOLING' | pump pitch 82.0 Hz, roughness 0.12, splutter 0.0 Hz, gain 0.90 | hose1 shudder 0 motion 0.0 cm/s
+BENCH deck frames 10756 in 15 s (717 fps) | frame ms p50 1.36 p95 1.70 p99 1.97 max 11.17 | cpu p50 1.36 p95 1.70 max 11.17 | gpu p50 n/a p95 n/a max n/a | GC alloc n/a, gen0 GCs 100, managed heap 3.3 -> 4.0 MB | over 33 ms: 0
+INFO deck worst frames: [11.2 ms at 2.31 s, cpu 1.5, gpu 0.0] [6.9 ms at 1.50 s, cpu 1.2, gpu 0.0] [4.3 ms at 1.52 s, cpu 1.4, gpu 0.0] [4.2 ms at 0.00 s, cpu 1.3, gpu 0.0] [3.6 ms at 13.49 s, cpu 2.3, gpu 0.0]
+BENCH quay frames 10694 in 15 s (713 fps) | frame ms p50 1.37 p95 1.72 p99 1.95 max 9.53 | cpu p50 1.37 p95 1.72 max 9.54 | gpu p50 n/a p95 n/a max n/a | GC alloc n/a, gen0 GCs 69, managed heap 12.5 -> 4.7 MB | over 33 ms: 0
+INFO quay worst frames: [9.5 ms at 11.29 s, cpu 1.3, gpu 0.0] [6.5 ms at 9.68 s, cpu 1.6, gpu 0.0] [5.0 ms at 9.37 s, cpu 1.3, gpu 0.0] [5.0 ms at 9.44 s, cpu 1.5, gpu 0.0] [4.5 ms at 8.96 s, cpu 1.1, gpu 0.0]
+RESULT PASS

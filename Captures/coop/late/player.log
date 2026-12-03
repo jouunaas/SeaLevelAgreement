@@ -1,0 +1,134 @@
+Mono path[0] = 'C:/Users/Jonas/Desktop/1projektit/NewUnityPatch/SeaLevelAgreement/Build/SeaLevelAgreement/SeaLevelAgreement_Data/Managed'
+Mono config path = 'C:/Users/Jonas/Desktop/1projektit/NewUnityPatch/SeaLevelAgreement/Build/SeaLevelAgreement/MonoBleedingEdge/etc'
+CodeReloadManager initialized
+Input System module state changed to: Initialized.
+[Physics::Module] Initialized fallback backend.
+[Physics::Module] Id: 0xdecafbad
+Initialize engine version: 6000.5.3f1 (c2eb47b3a2a9)
+[Subsystems] Discovering subsystems at path C:/Users/Jonas/Desktop/1projektit/NewUnityPatch/SeaLevelAgreement/Build/SeaLevelAgreement/SeaLevelAgreement_Data/UnitySubsystems
+GfxDevice: creating device client; kGfxThreadingModeNonThreaded
+Direct3D:
+    Version:  Direct3D 11.0 [level 11.1]
+    Renderer: NVIDIA GeForce GTX 1660 (ID=0x2184)
+    Vendor:   NVIDIA
+    VRAM:     5966 MB
+    Driver:   32.0.16.2114
+Begin MonoManager ReloadAssembly
+- Finished resetting the current domain, in  0.035 seconds
+[Physics::Module] Selected backend.
+[Physics::Module] Name: PhysX
+[Physics::Module] Id: 0xf2b8ea05
+[Physics::Module] SDK Version: 4.1.2
+[Physics::Module] Integration Version: 1.0.0
+[Physics::Module] Threading Mode: Multi-Threaded
+UnloadTime: 0.921700 ms
+ThreadLog initialized.
+TelepathyTransport initialized!
+[SLA] session: joining 127.0.0.1:7788 as Late
+[SLA] INFO run 2026-12-02 21:27:33 Sea Level Agreement 1.0 unity 6000.5.3f1 gpu NVIDIA GeForce GTX 1660 Direct3D11 cpu Intel(R) Core(TM) i7-9700K CPU @ 3.60GHz screen 1280x720 batch True
+[SLA] INFO test coop role late speed 1 name Late
+[SLA] session: welcomed as player 2
+[SLA] CHECK PASS joined status 
+[SLA] CHECK PASS player_id player 2 (want 2)
+[SLA] INFO late joiner's first view t 226.9 sea -0.755 flt Floating float 0.25 money 1440 primed True air 0 flow 1.00 cooling 1.40 heat 1.66 rack1 74.8C state 2 contract 0 work 40.8 head Latched/0 payout 4.0 banner 'RACK THROTTLED: NOT ENOUGH COOLING'
+[SLA] CHECK PASS late_sees_upgrades flags 7703
+[SLA] CHECK PASS late_sees_drop sea -0.755 ocean drawn at -0.754
+[SLA] CHECK PASS late_sees_floating_intake float Floating view (0.81, -0.75, 7.14) wire (0.77, -0.75, 7.14)
+[SLA] CHECK PASS late_sees_rack2_and_reel2 
+[SLA] CHECK PASS late_sees_head_latched head Latched/0
+[SLA] CHECK PASS late_sees_float_grounded float 0.250
+[SLA] CHECK PASS late_sees_crew 2 avatars
+[SLA] INFO frame late_arrival: t 229.6 sea -0.771 flt Floating float 0.25 money 1440 primed True air 0 flow 1.00 cooling 1.40 heat 1.66 rack1 74.8C state 2 contract 0 work 44.9 head Latched/0 payout 4.0 banner 'RACK THROTTLED: NOT ENOUGH COOLING' | pump pitch 82.0 Hz, roughness 0.12, splutter 0.0 Hz, gain 0.90 | hose1 shudder 0 motion 24.8 cm/s
+[SLA] INFO offscreen frames carry post on, tonemapping Neutral
+[SLA] shot late_arrival meanLum 0.555
+[SLA] SYNC t 229.60 sea -0.7713 float 0.250 money 1440 contract 0 flags 7703 head 2/0 flt 3 crate 7 racks 11 reels 11 jobs 2
+[SLA] SYNC t 233.87 sea -0.7999 float 0.250 money 1440 contract 0 flags 7703 head 2/0 flt 3 crate 7 racks 11 reels 11 jobs 2
+[SLA] SYNC t 234.93 sea -0.8061 float 0.250 money 1440 contract 0 flags 7703 head 2/0 flt 3 crate 7 racks 11 reels 11 jobs 2
+[SLA] SYNC t 236.00 sea -0.8123 float 0.250 money 1440 contract 0 flags 7703 head 2/0 flt 3 crate 7 racks 11 reels 11 jobs 2
+[SLA] SYNC t 236.53 sea -0.8185 float 0.250 money 1440 contract 0 flags 7703 head 2/0 flt 3 crate 7 racks 11 reels 11 jobs 2
+[SLA] SYNC t 237.60 sea -0.8238 float 0.250 money 1440 contract 0 flags 7703 head 2/0 flt 3 crate 7 racks 11 reels 11 jobs 2
+[SLA] SYNC t 238.67 sea -0.8300 float 0.250 money 1440 contract 0 flags 7703 head 2/0 flt 3 crate 7 racks 11 reels 11 jobs 2
+[SLA] SYNC t 239.20 sea -0.8361 float 0.250 money 1440 contract 0 flags 7703 head 2/0 flt 3 crate 7 racks 11 reels 11 jobs 2
+[SLA] SYNC t 240.27 sea -0.8415 float 0.250 money 1440 contract 0 flags 7703 head 2/0 flt 3 crate 7 racks 11 reels 11 jobs 2
+[SLA] SYNC t 240.80 sea -0.8468 float 0.250 money 1440 contract 0 flags 7703 head 2/0 flt 3 crate 7 racks 11 reels 11 jobs 2
+[SLA] SYNC t 241.87 sea -0.8521 float 0.250 money 1440 contract 0 flags 7703 head 2/0 flt 3 crate 7 racks 11 reels 11 jobs 2
+[SLA] SYNC t 242.40 sea -0.8574 float 0.250 money 1440 contract 0 flags 7703 head 2/0 flt 3 crate 7 racks 11 reels 11 jobs 2
+[SLA] SYNC t 243.47 sea -0.8627 float 0.250 money 1440 contract 0 flags 7703 head 2/0 flt 3 crate 7 racks 11 reels 11 jobs 2
+[SLA] SYNC t 244.53 sea -0.8688 float 0.250 money 1440 contract 0 flags 7703 head 2/0 flt 3 crate 7 racks 11 reels 11 jobs 2
+[SLA] SYNC t 245.07 sea -0.8750 float 0.250 money 1440 contract 0 flags 7703 head 2/0 flt 3 crate 7 racks 11 reels 11 jobs 2
+[SLA] SYNC t 246.13 sea -0.8812 float 0.250 money 1440 contract 0 flags 7703 head 2/0 flt 3 crate 7 racks 11 reels 11 jobs 2
+[SLA] INFO event JobDone player -1 a 0 'SUNGLASSES DOG x200' at t 246.7
+[SLA] INFO event Payout player -1 a 120 '' at t 246.7
+[SLA] SYNC t 247.20 sea -0.8865 float 0.250 money 1440 contract 0 flags 7703 head 2/0 flt 3 crate 7 racks 11 reels 11 jobs 2
+[SLA] SYNC t 247.73 sea -0.8907 float 0.250 money 1560 contract -1 flags 7703 head 2/0 flt 3 crate 7 racks 11 reels 11 jobs 3
+[SLA] SYNC t 248.80 sea -0.8914 float 0.250 money 1560 contract -1 flags 7703 head 2/0 flt 3 crate 7 racks 11 reels 11 jobs 3
+[SLA] SYNC t 249.33 sea -0.8914 float 0.250 money 1560 contract -1 flags 7703 head 2/0 flt 3 crate 7 racks 11 reels 11 jobs 3
+[SLA] SYNC t 250.40 sea -0.8914 float 0.250 money 1560 contract -1 flags 7703 head 2/0 flt 3 crate 7 racks 11 reels 11 jobs 3
+[SLA] SYNC t 250.93 sea -0.8914 float 0.250 money 1560 contract -1 flags 7703 head 2/0 flt 3 crate 7 racks 11 reels 11 jobs 3
+[SLA] SYNC t 252.00 sea -0.8914 float 0.250 money 1560 contract -1 flags 7703 head 2/0 flt 3 crate 7 racks 11 reels 11 jobs 3
+[SLA] SYNC t 253.07 sea -0.8914 float 0.250 money 1560 contract -1 flags 7703 head 2/0 flt 3 crate 7 racks 11 reels 11 jobs 3
+[SLA] SYNC t 253.87 sea -0.8914 float 0.250 money 1560 contract -1 flags 7703 head 2/0 flt 3 crate 7 racks 11 reels 11 jobs 3
+[SLA] SYNC t 254.93 sea -0.8914 float 0.250 money 1560 contract -1 flags 7703 head 2/0 flt 3 crate 7 racks 11 reels 11 jobs 3
+[SLA] SYNC t 256.00 sea -0.8914 float 0.250 money 1560 contract -1 flags 7703 head 2/0 flt 3 crate 7 racks 11 reels 11 jobs 3
+[SLA] SYNC t 256.53 sea -0.8914 float 0.250 money 1560 contract -1 flags 7703 head 2/0 flt 3 crate 7 racks 11 reels 11 jobs 3
+[SLA] SYNC t 257.60 sea -0.8914 float 0.250 money 1560 contract -1 flags 7703 head 2/0 flt 3 crate 7 racks 11 reels 11 jobs 3
+[SLA] SYNC t 258.13 sea -0.8914 float 0.250 money 1560 contract -1 flags 7703 head 2/0 flt 3 crate 7 racks 11 reels 11 jobs 3
+[SLA] SYNC t 259.20 sea -0.8914 float 0.250 money 1560 contract -1 flags 7703 head 2/0 flt 3 crate 7 racks 11 reels 11 jobs 3
+[SLA] SYNC t 260.27 sea -0.8914 float 0.250 money 1560 contract -1 flags 7703 head 2/0 flt 3 crate 7 racks 11 reels 11 jobs 3
+[SLA] SYNC t 260.80 sea -0.8914 float 0.250 money 1560 contract -1 flags 7703 head 2/0 flt 3 crate 7 racks 11 reels 11 jobs 3
+[SLA] SYNC t 261.87 sea -0.8914 float 0.250 money 1560 contract -1 flags 7703 head 2/0 flt 3 crate 7 racks 11 reels 11 jobs 3
+[SLA] SYNC t 262.40 sea -0.8914 float 0.250 money 1560 contract -1 flags 7703 head 2/0 flt 3 crate 7 racks 11 reels 11 jobs 3
+[SLA] SYNC t 263.47 sea -0.8914 float 0.250 money 1560 contract -1 flags 7703 head 2/0 flt 3 crate 7 racks 11 reels 11 jobs 3
+[SLA] SYNC t 264.53 sea -0.8914 float 0.250 money 1560 contract -1 flags 7703 head 2/0 flt 3 crate 7 racks 11 reels 11 jobs 3
+[SLA] SYNC t 265.07 sea -0.8914 float 0.250 money 1560 contract -1 flags 7703 head 2/0 flt 3 crate 7 racks 11 reels 11 jobs 3
+[SLA] SYNC t 266.13 sea -0.8914 float 0.250 money 1560 contract -1 flags 7703 head 2/0 flt 3 crate 7 racks 11 reels 11 jobs 3
+[SLA] SYNC t 266.67 sea -0.8914 float 0.250 money 1560 contract -1 flags 7703 head 2/0 flt 3 crate 7 racks 11 reels 11 jobs 3
+[SLA] SYNC t 267.73 sea -0.8914 float 0.250 money 1560 contract -1 flags 7703 head 2/0 flt 3 crate 7 racks 11 reels 11 jobs 3
+[SLA] SYNC t 268.27 sea -0.8914 float 0.250 money 1560 contract -1 flags 7703 head 2/0 flt 3 crate 7 racks 11 reels 11 jobs 3
+[SLA] SYNC t 269.33 sea -0.8914 float 0.250 money 1560 contract -1 flags 7703 head 2/0 flt 3 crate 7 racks 11 reels 11 jobs 3
+[SLA] SYNC t 269.87 sea -0.8914 float 0.250 money 1560 contract -1 flags 7703 head 2/0 flt 3 crate 7 racks 11 reels 11 jobs 3
+[SLA] SYNC t 270.93 sea -0.8914 float 0.250 money 1560 contract -1 flags 7703 head 2/0 flt 3 crate 7 racks 11 reels 11 jobs 3
+[SLA] SYNC t 271.47 sea -0.8914 float 0.250 money 1560 contract -1 flags 7703 head 2/0 flt 3 crate 7 racks 11 reels 11 jobs 3
+[SLA] SYNC t 272.53 sea -0.8914 float 0.250 money 1560 contract -1 flags 7703 head 2/0 flt 3 crate 7 racks 11 reels 11 jobs 3
+[SLA] SYNC t 273.07 sea -0.8914 float 0.250 money 1560 contract -1 flags 7703 head 2/0 flt 3 crate 7 racks 11 reels 11 jobs 3
+[SLA] SYNC t 274.13 sea -0.8914 float 0.250 money 1560 contract -1 flags 7703 head 2/0 flt 3 crate 7 racks 11 reels 11 jobs 3
+[SLA] SYNC t 275.20 sea -0.8914 float 0.250 money 1560 contract -1 flags 7703 head 2/0 flt 3 crate 7 racks 11 reels 11 jobs 3
+[SLA] SYNC t 275.73 sea -0.8914 float 0.250 money 1560 contract -1 flags 7703 head 2/0 flt 3 crate 7 racks 11 reels 11 jobs 3
+[SLA] SYNC t 276.80 sea -0.8914 float 0.250 money 1560 contract -1 flags 7703 head 2/0 flt 3 crate 7 racks 11 reels 11 jobs 3
+[SLA] SYNC t 277.33 sea -0.8914 float 0.250 money 1560 contract -1 flags 7703 head 2/0 flt 3 crate 7 racks 11 reels 11 jobs 3
+[SLA] SYNC t 278.40 sea -0.8914 float 0.250 money 1560 contract -1 flags 7703 head 2/0 flt 3 crate 7 racks 11 reels 11 jobs 3
+[SLA] SYNC t 278.93 sea -0.8914 float 0.250 money 1560 contract -1 flags 7703 head 2/0 flt 3 crate 7 racks 11 reels 11 jobs 3
+[SLA] SYNC t 280.00 sea -0.8914 float 0.250 money 1560 contract -1 flags 7703 head 2/0 flt 3 crate 7 racks 11 reels 11 jobs 3
+[SLA] SYNC t 280.53 sea -0.8914 float 0.250 money 1560 contract -1 flags 7703 head 2/0 flt 3 crate 7 racks 11 reels 11 jobs 3
+[SLA] SYNC t 281.60 sea -0.8914 float 0.250 money 1560 contract -1 flags 7703 head 2/0 flt 3 crate 7 racks 11 reels 11 jobs 3
+[SLA] SYNC t 282.67 sea -0.8914 float 0.250 money 1560 contract -1 flags 7703 head 2/0 flt 3 crate 7 racks 11 reels 11 jobs 3
+[SLA] SYNC t 283.20 sea -0.8914 float 0.250 money 1560 contract -1 flags 7703 head 2/0 flt 3 crate 7 racks 11 reels 11 jobs 3
+[SLA] SYNC t 284.27 sea -0.8914 float 0.250 money 1560 contract -1 flags 7703 head 2/0 flt 3 crate 7 racks 11 reels 11 jobs 3
+[SLA] SYNC t 284.80 sea -0.8914 float 0.250 money 1560 contract -1 flags 7703 head 2/0 flt 3 crate 7 racks 11 reels 11 jobs 3
+[SLA] SYNC t 285.87 sea -0.8914 float 0.250 money 1560 contract -1 flags 7703 head 2/0 flt 3 crate 7 racks 11 reels 11 jobs 3
+[SLA] SYNC t 286.93 sea -0.8914 float 0.250 money 1560 contract -1 flags 7703 head 2/0 flt 3 crate 7 racks 11 reels 11 jobs 3
+[SLA] SYNC t 287.47 sea -0.8914 float 0.250 money 1560 contract -1 flags 7703 head 2/0 flt 3 crate 7 racks 11 reels 11 jobs 3
+[SLA] SYNC t 288.53 sea -0.8914 float 0.250 money 1560 contract -1 flags 7703 head 2/0 flt 3 crate 7 racks 11 reels 11 jobs 3
+[SLA] SYNC t 289.07 sea -0.8914 float 0.250 money 1560 contract -1 flags 7703 head 2/0 flt 3 crate 7 racks 11 reels 11 jobs 3
+[SLA] SYNC t 290.13 sea -0.8914 float 0.250 money 1560 contract -1 flags 7703 head 2/0 flt 3 crate 7 racks 11 reels 11 jobs 3
+[SLA] SYNC t 290.67 sea -0.8914 float 0.250 money 1560 contract -1 flags 7703 head 2/0 flt 3 crate 7 racks 11 reels 11 jobs 3
+[SLA] SYNC t 291.73 sea -0.8914 float 0.250 money 1560 contract -1 flags 7703 head 2/0 flt 3 crate 7 racks 11 reels 11 jobs 3
+[SLA] SYNC t 292.27 sea -0.8914 float 0.250 money 1560 contract -1 flags 7703 head 2/0 flt 3 crate 7 racks 11 reels 11 jobs 3
+[SLA] SYNC t 293.33 sea -0.8914 float 0.250 money 1560 contract -1 flags 7703 head 2/0 flt 3 crate 7 racks 11 reels 11 jobs 3
+[SLA] SYNC t 293.87 sea -0.8914 float 0.250 money 1560 contract -1 flags 7703 head 2/0 flt 3 crate 7 racks 11 reels 11 jobs 3
+[SLA] SYNC t 294.93 sea -0.8914 float 0.250 money 1560 contract -1 flags 7703 head 2/0 flt 3 crate 7 racks 11 reels 11 jobs 3
+[SLA] SYNC t 295.47 sea -0.8914 float 0.250 money 1560 contract -1 flags 7703 head 2/0 flt 3 crate 7 racks 11 reels 11 jobs 3
+[SLA] SYNC t 296.80 sea -0.8914 float 0.250 money 1560 contract -1 flags 7703 head 2/0 flt 3 crate 7 racks 11 reels 11 jobs 3
+[SLA] RESULT PASS
+Unloading 5 Unused Serialized files (Serialized files now loaded: 0)
+TelepathyTransport Shutdown()
+UnloadTime: 5.005200 ms
+Unloading 26 unused Assets to reduce memory usage. Loaded Objects now: 1781.
+Total: 32.645100 ms (FindLiveObjects: 0.068800 ms CreateObjectMapping: 0.124400 ms MarkObjects: 1.788200 ms  DeleteObjects: 30.663200 ms)
+
+[Physics::Module] Cleanup current backend.
+[Physics::Module] Id: 0xf2b8ea05
+Input System module state changed to: ShutdownInProgress.
+Input Polling Thread exited.
+Input System module state changed to: Shutdown.
+CodeReloadManager destroyed

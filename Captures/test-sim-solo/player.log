@@ -1,0 +1,54 @@
+Mono path[0] = 'C:/Users/Jonas/Desktop/1projektit/NewUnityPatch/SeaLevelAgreement/Build/SeaLevelAgreement/SeaLevelAgreement_Data/Managed'
+Mono config path = 'C:/Users/Jonas/Desktop/1projektit/NewUnityPatch/SeaLevelAgreement/Build/SeaLevelAgreement/MonoBleedingEdge/etc'
+CodeReloadManager initialized
+Input System module state changed to: Initialized.
+[Physics::Module] Initialized fallback backend.
+[Physics::Module] Id: 0xdecafbad
+Initialize engine version: 6000.5.3f1 (c2eb47b3a2a9)
+[Subsystems] Discovering subsystems at path C:/Users/Jonas/Desktop/1projektit/NewUnityPatch/SeaLevelAgreement/Build/SeaLevelAgreement/SeaLevelAgreement_Data/UnitySubsystems
+Forcing GfxDevice: Null
+GfxDevice: creating device client; kGfxThreadingModeNonThreaded
+NullGfxDevice:
+    Version:  NULL 1.0 [1.0]
+    Renderer: Null Device
+    Vendor:   Unity Technologies
+Begin MonoManager ReloadAssembly
+- Finished resetting the current domain, in  0.082 seconds
+[Physics::Module] Selected backend.
+[Physics::Module] Name: PhysX
+[Physics::Module] Id: 0xf2b8ea05
+[Physics::Module] SDK Version: 4.1.2
+[Physics::Module] Integration Version: 1.0.0
+[Physics::Module] Threading Mode: Multi-Threaded
+Microsoft Media Foundation video decoding to texture disabled: graphics device is Null, only Direct3D 11 and Direct3D 12 (only on desktop) are supported for hardware-accelerated video decoding.
+UnloadTime: 0.860200 ms
+ThreadLog initialized.
+[SLA] INFO run 2026-12-02 18:37:14 Sea Level Agreement 1.0 unity 6000.5.3f1 gpu Null Device Null cpu Intel(R) Core(TM) i7-9700K CPU @ 3.60GHz screen 1424x720 batch True
+[SLA] INFO trace 16 acts, 887 states, dt 0.1
+[SLA] INFO first difference at t 130.0: pacing drop 0.370 money 170 primed True temp 61.0 | C# drop 0.370 money 50 primed True temp 61.0
+[SLA] INFO max |drop| 0.0013 m, max |temp| 1.18 C, max |cooling| 0.0146, money differs in 1/887 states, primed in 0/887
+[SLA] beat    38.0s primed                       C#    38.0s primed
+[SLA] beat   130.0s paid +120                    C#   131.0s paid +120
+[SLA] beat   189.0s first throttle               C#   189.0s first throttle
+[SLA] beat   218.0s prime lost                   C#   218.0s prime lost
+[SLA] beat   254.0s primed                       C#   254.0s primed
+[SLA] beat   293.0s paid +175                    C#   293.0s paid +175
+[SLA] beat   391.0s spent 310                    C#   391.0s spent 310
+[SLA] beat   474.0s paid +120                    C#   474.0s paid +120
+[SLA] beat   557.0s paid +120                    C#   557.0s paid +120
+[SLA] beat   594.0s spit walkable                C#   594.0s spit walkable
+[SLA] beat   675.0s spent 175                    C#   675.0s spent 175
+[SLA] beat   756.0s paid +520                    C#   756.0s paid +520
+[SLA] beat   857.0s paid +1500                   C#   857.0s paid +1500
+[SLA] INFO end t 886.0: pacing drop 3.933 money 2120 dogs 3050 | C# drop 3.934 money 2120 dogs 3050
+[SLA] CHECK PASS sim_states 887/887
+[SLA] CHECK PASS sim_drop max 0.0013 m (<= 0.02)
+[SLA] CHECK PASS sim_beats 13 beats, worst 1.0 s (<= 2)
+[SLA] CHECK PASS sim_end end drop, money and dogs
+[SLA] RESULT PASS
+[Physics::Module] Cleanup current backend.
+[Physics::Module] Id: 0xf2b8ea05
+Input System module state changed to: ShutdownInProgress.
+Input Polling Thread exited.
+Input System module state changed to: Shutdown.
+CodeReloadManager destroyed

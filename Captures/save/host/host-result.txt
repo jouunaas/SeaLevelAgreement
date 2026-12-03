@@ -1,0 +1,15 @@
+INFO test save role host speed 8 name Host
+CHECK PASS playing 
+INFO aiming at Item#0 prompt 'PICK UP INTAKE HEAD'
+INFO event Clank player 0 a 1 '' at t 20.5
+INFO aiming at Primer#0 prompt 'PRIME THE PUMP'
+INFO event PrimeCaught player -1 a 0 '' at t 38.1
+INFO event Toast player 0 a 0 'HOST ACCEPTED SUNGLASSES DOG x200' at t 38.4
+INFO event Clank player -1 a 0 'CLANK. THE FLOAT IS HANGING ON ITS PILING COLLARS.' at t 78.4
+INFO event JobDone player -1 a 0 'SUNGLASSES DOG x200' at t 113.3
+INFO event Payout player -1 a 120 '' at t 113.3
+CHECK PASS earned t 113.6 sea -0.371 flt Gone float 0.25 money 170 primed True air 0 flow 0.98 cooling 1.37 heat 1.00 rack1 61.0C state 1 contract -1 work 0.0 head Latched/0 payout 4.0 banner ''
+INFO event Toast player 0 a 1 'HOST ACCEPTED SUNGLASSES DOG x300: BEACH' at t 113.6
+SAVED t 121.6 sea -0.410 litres 3.744 money 170 earned 120 dogs 200 jobs 1 flags 7184 contract 1 work 8 primed True payout 4.0/4.0 racks 10 items 2/0@0.0,-0.8,6.4 7/-1@0.0,0.0,0.0 7/-1@0.0,0.0,0.0 6/-1@10.8,-1.7,15.9
+CHECK PASS saved C:/Users/Jonas/Desktop/1projektit/NewUnityPatch/SeaLevelAgreement/Captures/save\harbour.json
+RESULT PASS

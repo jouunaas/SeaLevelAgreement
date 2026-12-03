@@ -1,0 +1,13 @@
+PASS IntakeHead unit scale everywhere (root (1.00, 1.00, 1.00))
+PASS IntakeHead root rotation (0.00, 0.00, 0.00)
+PASS IntakeHead.Socket_Grip pos (0.000, 0.690, 0.000) (want (0.000, 0.690, 0.000), off 0.00 mm) fwd (0.000, 0.000, -1.000) (want (0.000, 0.000, -1.000), 0.00 deg) up (0.000, 1.000, 0.000) (want (0.000, 1.000, 0.000), 0.00 deg)
+PASS IntakeHead.Socket_Grip handedness 1.000 (no mirroring)
+PASS IntakeHead.Socket_HoseOut pos (-0.275, 0.530, 0.000) (want (-0.275, 0.530, 0.000), off 0.00 mm) fwd (-1.000, 0.000, 0.000) (want (-1.000, 0.000, 0.000), 0.00 deg) up (0.000, 1.000, 0.000) (want (0.000, 1.000, 0.000), 0.00 deg)
+PASS IntakeHead.Socket_HoseOut handedness 1.000 (no mirroring)
+PASS IntakeHead.Socket_WaterIn pos (0.000, 0.000, 0.000) (want (0.000, 0.000, 0.000), off 0.00 mm) fwd (0.000, -1.000, 0.000) (want (0.000, -1.000, 0.000), 0.00 deg) up (-1.000, 0.000, 0.000) (want (-1.000, 0.000, 0.000), 0.00 deg)
+PASS IntakeHead.Socket_WaterIn handedness 1.000 (no mirroring)
+PASS IntakeHead sockets checked: 3
+PASS IntakeHead materials SLA_SteelDark(SLA/Stylized), SLA_Rubber(SLA/Stylized), SLA_Galv(SLA/Stylized), SLA_PaintTeal(SLA/Stylized), SLA_PaintCream(SLA/Stylized), SLA_Interact(SLA/Stylized), SLA_InteractDark(SLA/Stylized)
+PASS IntakeHead vertex AO present on 3 meshes, 5636 tris
+PASS IntakeHead colliders COL_Box_Bail:BoxCollider, COL_Box_Elbow:BoxCollider, COL_Capsule_Body:CapsuleCollider
+INFO IntakeHead bounds size (0.449, 0.714, 0.384) centre (-0.051, 0.357, 0.000)

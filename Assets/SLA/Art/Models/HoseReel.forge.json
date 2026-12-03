@@ -1,0 +1,41 @@
+{
+  "name": "HoseReel",
+  "tris": 4372,
+  "sockets": {
+    "Socket_Crank": {
+      "pos": [
+        -0.495,
+        0.32,
+        -0.0
+      ],
+      "fwd": [
+        -0.0,
+        0.0,
+        1.0
+      ],
+      "up": [
+        -0.0,
+        1.0,
+        -0.0
+      ]
+    },
+    "Socket_HoseOut": {
+      "pos": [
+        -0.0,
+        0.8,
+        0.34
+      ],
+      "fwd": [
+        -0.0,
+        0.0,
+        1.0
+      ],
+      "up": [
+        -0.0,
+        1.0,
+        -0.0
+      ]
+    }
+  },
+  "source": "ArtSource/Blender/HoseReel.blend"
+}

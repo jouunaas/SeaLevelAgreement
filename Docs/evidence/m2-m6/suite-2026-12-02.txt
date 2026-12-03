@@ -1,0 +1,115 @@
+== check-props 21:17:43
+PASS CraneHook has the sockets the game uses (Eye)
+PASS Dog has the sockets the game uses (Head, Face, Paw)
+PASS Crew has the sockets the game uses (HandR, HandL, Head)
+== build 21:18:09
+built: 2026-12-02 21.18.43
+result: Succeeded
+size: 101 MB
+errors: 0
+warnings: 12
+== capture 21:18:44
+CHECK PASS pump_voice_splutters while sucking air air 1: pitch 96.6 Hz, roughness 0.75, splutter 7.0 Hz, gain 0.75 | after the prime went: pitch 48.0 Hz, roughness 0.30, splutter 0.0 Hz, gain 0.22
+RESULT PASS
+capture checks passed: 41
+== slice 21:21:51
+INFO slice took 185 s
+slice PASS lines: 41
+== first-solo 21:24:56
+INFO first-solo took 59 s
+first-solo PASS lines: 18
+== first 21:25:56
+PASS guest: joined status 
+PASS guest: guest_id player 1
+PASS guest: sees_host_avatar 1 avatars
+PASS guest: guest_saw_latch head latched on the high bracket, through snapshots
+PASS guest: guest_saw_prime 
+PASS guest: guest_saw_payout jobs 1
+PASS guest: guest_saw_failure t 247.5 sea -0.550 flt Gone float 0.25 money 170 primed True air 1 flow 0.72 cooling 1.01 heat 1.00 rack1 60.7C state 1 contract 1 work 36.9 head Latched/0 payout 4.0 banner 'INTAKE SUCKING AIR: GET IT DEEPER'
+PASS guest: guest_paid_out payout 7.1 m
+PASS guest: guest_reprimed prime hold 0.72 air 0 head Held
+PASS guest: guest_saw_low_latch head Latched mount 1
+INFO first took 68 s
+first PASS lines: 31
+== coop 21:27:04
+PASS host: invite_shows_address pause menu shows 10.142.x.x port 7788
+PASS guest: joined status 
+PASS guest: player_id player 1 (want 1)
+PASS guest: guest_grabbed head Held holder 1
+PASS guest: guest_latched head Latched
+PASS guest: guest_sees_late_joiner 
+PASS late: joined status 
+PASS late: player_id player 2 (want 2)
+PASS late: late_sees_upgrades flags 7703
+PASS late: late_sees_drop sea -0.755 ocean drawn at -0.754
+PASS late: late_sees_floating_intake float Floating view (0.81, -0.75, 7.14) wire (0.77, -0.75, 7.14)
+PASS late: late_sees_rack2_and_reel2 
+PASS late: late_sees_head_latched head Latched/0
+PASS late: late_sees_float_grounded float 0.250
+PASS late: late_sees_crew 2 avatars
+PASS guest agrees with host: 76 paired SYNC lines (harbour time within 0.6 s), 0 mismatches
+PASS late joiner agrees with host: 74 paired SYNC lines (harbour time within 0.6 s), 0 mismatches
+INFO coop took 41 s
+coop PASS lines: 29
+== coopfour 21:27:46
+PASS guest: joined status 
+PASS guest: sees_three_others 3 avatars
+PASS guest2: joined status 
+PASS guest2: sees_three_others 3 avatars
+PASS guest2: bought_xor_refused bought '' refused 'ALREADY ORDERED BY GUEST3'
+PASS guest3: joined status 
+PASS guest3: sees_three_others 3 avatars
+PASS guest3: bought_xor_refused bought 'GUEST3 BOUGHT SECOND DOG RACK' refused ''
+PASS exactly one of the two buyers bought, the other was told who had: ['BUY refused', 'BUY bought']
+INFO coopfour took 23 s
+coopfour PASS lines: 13
+== drop 21:28:09
+PASS guest: joined status 
+PASS guest: player_id player 1 (want 1)
+PASS guest: guest_grabbed 
+PASS rejoin: joined status 
+PASS rejoin: player_id player 1 (want 1)
+PASS rejoin: rejoin_same_id player 1
+PASS rejoin: rejoin_grabbed head Held at (1.57, 0.79, 1.09)
+INFO drop took 19 s
+drop PASS lines: 16
+== save 21:28:29
+PASS load: continued 
+PASS load: still_running t 124.6 sea -0.425 flt Gone float 0.25 money 170 primed True air 0 flow 0.91 cooling 1.28 heat 1.00 rack1 61.0C state 1 contract 1 work 11.0 head Latched/0 payout 4.0 banner ''
+PASS continue matches the save: 13 fields and 4 items
+INFO save took 25 s
+save PASS lines: 6
+== bench 21:28:54
+INFO bench run: batchmode True, fps cap -1, vsync 0, 1920x1080, NVIDIA GeForce GTX 1660 (Direct3D11), Intel(R) Core(TM) i7-9700K CPU @ 3.60GHz
+BENCH deck frames 10756 in 15 s (717 fps) | frame ms p50 1.36 p95 1.70 p99 1.97 max 11.17 | cpu p50 1.36 p95 1.70 max 11.17 | gpu p50 n/a p95 n/a max n/a | GC alloc n/a, gen0 GCs 100, managed heap 3.3 -> 4.0 MB | over 33 ms: 0
+BENCH quay frames 10694 in 15 s (713 fps) | frame ms p50 1.37 p95 1.72 p99 1.95 max 9.53 | cpu p50 1.37 p95 1.72 max 9.54 | gpu p50 n/a p95 n/a max n/a | GC alloc n/a, gen0 GCs 69, managed heap 12.5 -> 4.7 MB | over 33 ms: 0
+== standalone 21:29:44
+== copy: 102M, 180 files
+== grep (case-insensitive, binary as text)
+NewUnityPatch in SeaLevelAgreement/SeaLevelAgreement_Data/app.info
+      > NewUnityPatch
+NewUnityPatch in SeaLevelAgreement/SeaLevelAgreement_Data/globalgamemanagers
+      > ...........f.T..wG........................<.......NewUnityPatch.......Sea Level Agreement........................
+NewUnityPatch in SeaLevelAgreement/SeaLevelAgreement_Data/Managed/Telepathy.dll
+      > .z.I..w[.6......C:\Users\Jonas\Desktop\1projektit\NewUnityPatch\SeaLevelAgreement\Library\Bee\artifacts\1900b0aP.
+1projektit in SeaLevelAgreement/SeaLevelAgreement_Data/Managed/Telepathy.dll
+      > ...RSDS.{...z.I..w[.6......C:\Users\Jonas\Desktop\1projektit\NewUnityPatch\SeaLevelAgreement\Library\Bee\artif
+Thalassophobia: none
+MoneyBin: none
+MokkiWeekend: none
+SaunaWeekend: none
+BeforeItComesBack: none
+== hidden tests from the copy
+save exit 0
+PASS host: playing 
+PASS host: earned t 113.6 sea -0.371 flt Gone float 0.25 money 170 primed True air 0 flow 0.98 cooling 1.37 heat 1.00 rack1 61.0C state 1 contract -1 work 0.0 head Latched/0 payout 4.0 banner ''
+PASS host: saved C:/Users/Jonas/AppData/Local/Temp/claude/f6c8616b4cfd6d02/1dff3230-78fa-4a8b-84f5-c7f46c8ba410/scratchpad/standalone/out-save\harbour.json
+PASS load: continued 
+PASS load: still_running t 124.6 sea -0.425 flt Gone float 0.25 money 170 primed True air 0 flow 0.91 cooling 1.28 heat 1.00 rack1 61.0C state 1 contract 1 work 11.0 head Latched/0 payout 4.0 banner '
+PASS continue matches the save: 13 fields and 4 items
+INFO save took 25 s
+first-solo exit 0
+INFO first-solo took 59 s
+PASS lines: 18
+== evidence 21:31:12
+== done 21:31:14

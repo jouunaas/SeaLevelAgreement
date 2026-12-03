@@ -1,0 +1,8 @@
+INFO run 2026-12-02 21:28:15 Sea Level Agreement 1.0 unity 6000.5.3f1 gpu NVIDIA GeForce GTX 1660 Direct3D11 cpu Intel(R) Core(TM) i7-9700K CPU @ 3.60GHz screen 1280x720 batch True
+INFO test drop role guest speed 1 name Guest
+CHECK PASS joined status 
+CHECK PASS player_id player 1 (want 1)
+INFO aiming at Item#0 prompt 'PICK UP INTAKE HEAD'
+CHECK PASS guest_grabbed 
+INFO pulling the plug while holding the intake at (1.09, 0.49, 1.73)
+RESULT PASS

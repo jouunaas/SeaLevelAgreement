@@ -1,0 +1,24 @@
+{
+  "name": "Bracket",
+  "tris": 1224,
+  "sockets": {
+    "Socket_Seat": {
+      "pos": [
+        -0.0,
+        -1.05,
+        0.25
+      ],
+      "fwd": [
+        -0.0,
+        0.0,
+        1.0
+      ],
+      "up": [
+        -0.0,
+        1.0,
+        -0.0
+      ]
+    }
+  },
+  "source": "ArtSource/Blender/Bracket.blend"
+}

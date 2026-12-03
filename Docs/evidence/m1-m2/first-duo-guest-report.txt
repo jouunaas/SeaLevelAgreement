@@ -1,0 +1,93 @@
+INFO run 2026-12-02 19:29:34 Sea Level Agreement 1.0 unity 6000.5.3f1 gpu NVIDIA GeForce GTX 1660 Direct3D11 cpu Intel(R) Core(TM) i7-9700K CPU @ 3.60GHz screen 1280x720 batch True
+INFO test first role guest speed 1 name Operator
+CHECK PASS joined status The host closed the harbour (or the connection dropped).
+CHECK PASS guest_id player 1
+CHECK PASS sees_host_avatar 1 avatars
+INFO frame guest_arrival: t 45.1 sea 0.000 float 0.45 money 50 primed False air 0 flow 0.00 cooling 0.00 heat 0.00 rack1 31.0C state 0 contract -1 work 0.0 head Resting/-1 payout 4.0 banner '' | pump pitch 44.0 Hz, roughness 0.30, splutter 0.0 Hz, gain 0.22 | hose1 shudder 0 motion 2.6 cm/s
+INFO offscreen frames carry post on, tonemapping Neutral
+shot guest_arrival meanLum 0.551
+INFO event Clank player 0 a 1 '' at t 58.9
+INFO event PrimeCaught player -1 a 0 '' at t 77.1
+INFO event Toast player 0 a 0 'HOST ACCEPTED SUNGLASSES DOG x200' at t 87.7
+INFO event Clank player -1 a 0 'CLANK. THE FLOAT IS HANGING ON ITS PILING COLLARS.' at t 127.2
+INFO event JobDone player -1 a 0 'SUNGLASSES DOG x200' at t 162.7
+INFO event Payout player -1 a 120 '' at t 162.7
+INFO event Toast player 0 a 1 'HOST ACCEPTED SUNGLASSES DOG x300: BEACH' at t 167.5
+INFO event Splutter player -1 a 0 'THE INTAKE IS SUCKING AIR' at t 204.3
+CHECK PASS guest_saw_latch head latched on the high bracket, through snapshots
+CHECK PASS guest_saw_prime 
+CHECK PASS guest_saw_payout jobs 1
+CHECK PASS guest_saw_failure t 205.3 sea -0.552 float 0.25 money 170 primed True air 1 flow 0.72 cooling 1.00 heat 1.00 rack1 60.7C state 1 contract 1 work 37.2 head Latched/0 payout 4.0 banner 'INTAKE SUCKING AIR: GET IT DEEPER'
+INFO frame guest_first_failure_pump: t 208.5 sea -0.567 float 0.25 money 170 primed True air 1 flow 0.69 cooling 0.96 heat 1.00 rack1 61.3C state 1 contract 1 work 40.3 head Latched/0 payout 4.0 banner 'INTAKE SUCKING AIR: GET IT DEEPER' | pump pitch 100.1 Hz, roughness 0.75, splutter 7.0 Hz, gain 0.79 | hose1 shudder 1 motion 75.8 cm/s
+shot guest_first_failure_pump meanLum 0.567
+INFO frame guest_first_failure_intake: t 211.7 sea -0.583 float 0.25 money 170 primed True air 1 flow 0.65 cooling 0.91 heat 1.00 rack1 63.5C state 1 contract 1 work 43.9 head Latched/0 payout 4.0 banner 'INTAKE SUCKING AIR: GET IT DEEPER' | pump pitch 99.1 Hz, roughness 0.75, splutter 7.0 Hz, gain 0.78 | hose1 shudder 1 motion 80.1 cm/s
+shot guest_first_failure_intake meanLum 0.570
+INFO guest hears: pump pitch 99.1 Hz, roughness 0.75, splutter 7.0 Hz, gain 0.78 | hose1 shudder 1 motion 80.1 cm/s | air 1 rack1 63.5C state 1 banner 'INTAKE SUCKING AIR: GET IT DEEPER'
+INFO guest hears: pump pitch 98.3 Hz, roughness 0.75, splutter 7.0 Hz, gain 0.77 | hose1 shudder 1 motion 99.0 cm/s | air 1 rack1 66.1C state 1 banner 'INTAKE SUCKING AIR: GET IT DEEPER'
+INFO guest hears: pump pitch 97.8 Hz, roughness 0.75, splutter 7.0 Hz, gain 0.76 | hose1 shudder 1 motion 79.4 cm/s | air 1 rack1 68.3C state 1 banner 'INTAKE SUCKING AIR: GET IT DEEPER'
+INFO guest hears: pump pitch 97.1 Hz, roughness 0.75, splutter 7.0 Hz, gain 0.75 | hose1 shudder 1 motion 85.8 cm/s | air 1 rack1 70.8C state 2 banner 'INTAKE SUCKING AIR: GET IT DEEPER'
+INFO guest hears: pump pitch 96.5 Hz, roughness 0.75, splutter 7.0 Hz, gain 0.74 | hose1 shudder 1 motion 80.2 cm/s | air 1 rack1 72.4C state 2 banner 'INTAKE SUCKING AIR: GET IT DEEPER'
+INFO guest hears: pump pitch 95.8 Hz, roughness 0.75, splutter 7.0 Hz, gain 0.74 | hose1 shudder 1 motion 72.0 cm/s | air 1 rack1 73.3C state 2 banner 'INTAKE SUCKING AIR: GET IT DEEPER'
+INFO guest hears: pump pitch 95.2 Hz, roughness 0.75, splutter 7.0 Hz, gain 0.73 | hose1 shudder 1 motion 75.4 cm/s | air 1 rack1 74.1C state 2 banner 'INTAKE SUCKING AIR: GET IT DEEPER'
+INFO guest hears: pump pitch 94.5 Hz, roughness 0.75, splutter 7.0 Hz, gain 0.72 | hose1 shudder 1 motion 84.4 cm/s | air 1 rack1 75.0C state 2 banner 'INTAKE SUCKING AIR: GET IT DEEPER'
+INFO guest hears: pump pitch 93.7 Hz, roughness 0.75, splutter 7.0 Hz, gain 0.71 | hose1 shudder 1 motion 85.0 cm/s | air 1 rack1 75.9C state 2 banner 'INTAKE SUCKING AIR: GET IT DEEPER'
+INFO guest hears: pump pitch 93.0 Hz, roughness 0.75, splutter 7.0 Hz, gain 0.70 | hose1 shudder 1 motion 79.0 cm/s | air 1 rack1 76.8C state 2 banner 'INTAKE SUCKING AIR: GET IT DEEPER'
+INFO guest hears: pump pitch 92.0 Hz, roughness 0.75, splutter 7.0 Hz, gain 0.69 | hose1 shudder 1 motion 82.0 cm/s | air 1 rack1 78.0C state 2 banner 'INTAKE SUCKING AIR: GET IT DEEPER'
+INFO guest hears: pump pitch 91.2 Hz, roughness 0.75, splutter 7.0 Hz, gain 0.67 | hose1 shudder 1 motion 84.7 cm/s | air 1 rack1 79.2C state 2 banner 'INTAKE SUCKING AIR: GET IT DEEPER'
+INFO guest hears: pump pitch 90.2 Hz, roughness 0.75, splutter 7.0 Hz, gain 0.66 | hose1 shudder 1 motion 76.5 cm/s | air 1 rack1 80.5C state 2 banner 'INTAKE SUCKING AIR: GET IT DEEPER'
+INFO guest hears: pump pitch 89.1 Hz, roughness 0.75, splutter 7.0 Hz, gain 0.65 | hose1 shudder 1 motion 75.3 cm/s | air 1 rack1 82.0C state 2 banner 'INTAKE SUCKING AIR: GET IT DEEPER'
+INFO guest hears: pump pitch 87.8 Hz, roughness 0.75, splutter 7.0 Hz, gain 0.63 | hose1 shudder 1 motion 73.3 cm/s | air 1 rack1 84.0C state 2 banner 'INTAKE SUCKING AIR: GET IT DEEPER'
+INFO guest hears: pump pitch 86.2 Hz, roughness 0.75, splutter 7.0 Hz, gain 0.61 | hose1 shudder 1 motion 76.7 cm/s | air 1 rack1 86.5C state 2 banner 'INTAKE SUCKING AIR: GET IT DEEPER'
+INFO guest hears: pump pitch 83.8 Hz, roughness 0.75, splutter 7.0 Hz, gain 0.58 | hose1 shudder 1 motion 73.5 cm/s | air 1 rack1 90.5C state 2 banner 'INTAKE SUCKING AIR: GET IT DEEPER'
+INFO event Trip player -1 a 0 '' at t 245.6
+INFO event PrimeLost player -1 a 0 '' at t 245.6
+INFO guest hears: pump pitch 48.0 Hz, roughness 0.30, splutter 0.0 Hz, gain 0.22 | hose1 shudder 0 motion 41.4 cm/s | air 2 rack1 89.4C state 3 banner 'PRIME LOST: SUBMERGE THE INTAKE, THEN HOLD THE PRIMER'
+INFO guest hears: pump pitch 48.0 Hz, roughness 0.30, splutter 0.0 Hz, gain 0.22 | hose1 shudder 0 motion 31.9 cm/s | air 2 rack1 78.7C state 3 banner 'PRIME LOST: SUBMERGE THE INTAKE, THEN HOLD THE PRIMER'
+INFO guest hears: pump pitch 48.0 Hz, roughness 0.30, splutter 0.0 Hz, gain 0.22 | hose1 shudder 0 motion 24.3 cm/s | air 2 rack1 69.3C state 3 banner 'PRIME LOST: SUBMERGE THE INTAKE, THEN HOLD THE PRIMER'
+INFO event Trip player -1 a 0 '' at t 257.6
+INFO aiming at Reel#0 prompt 'PAY OUT  /  REEL IN      HOSE 4.0 OF 14 M'
+CHECK PASS guest_paid_out payout 7.1 m
+INFO event Trip player -1 a 0 '' at t 269.3
+INFO aiming at Primer#0 prompt 'PRIME THE PUMP'
+INFO event Refused player 1 a 0 'THE INTAKE ISN'T UNDER WATER: NOTHING TO PRIME' at t 270.4
+INFO event Refused player 1 a 0 'THE INTAKE ISN'T UNDER WATER: NOTHING TO PRIME' at t 276.8
+INFO event Trip player -1 a 0 '' at t 281.6
+INFO event Refused player 1 a 0 'THE INTAKE ISN'T UNDER WATER: NOTHING TO PRIME' at t 283.2
+INFO event Refused player 1 a 0 'THE INTAKE ISN'T UNDER WATER: NOTHING TO PRIME' at t 289.9
+INFO event Trip player -1 a 0 '' at t 294.1
+INFO event Refused player 1 a 0 'THE INTAKE ISN'T UNDER WATER: NOTHING TO PRIME' at t 296.3
+INFO event Refused player 1 a 0 'THE INTAKE ISN'T UNDER WATER: NOTHING TO PRIME' at t 302.7
+INFO event Trip player -1 a 0 '' at t 306.4
+INFO event Refused player 1 a 0 'THE INTAKE ISN'T UNDER WATER: NOTHING TO PRIME' at t 309.1
+INFO event Refused player 1 a 0 'THE INTAKE ISN'T UNDER WATER: NOTHING TO PRIME' at t 315.5
+INFO event Trip player -1 a 0 '' at t 318.1
+INFO event Refused player 1 a 0 'THE INTAKE ISN'T UNDER WATER: NOTHING TO PRIME' at t 321.9
+INFO event Refused player 1 a 0 'THE INTAKE ISN'T UNDER WATER: NOTHING TO PRIME' at t 328.3
+INFO event Trip player -1 a 0 '' at t 330.4
+INFO event Refused player 1 a 0 'THE INTAKE ISN'T UNDER WATER: NOTHING TO PRIME' at t 334.7
+INFO event Refused player 1 a 0 'THE INTAKE ISN'T UNDER WATER: NOTHING TO PRIME' at t 341.1
+INFO event Trip player -1 a 0 '' at t 342.1
+INFO event Refused player 1 a 0 'THE INTAKE ISN'T UNDER WATER: NOTHING TO PRIME' at t 347.5
+INFO event Refused player 1 a 0 'THE INTAKE ISN'T UNDER WATER: NOTHING TO PRIME' at t 353.9
+INFO event Trip player -1 a 0 '' at t 354.4
+INFO event Refused player 1 a 0 'THE INTAKE ISN'T UNDER WATER: NOTHING TO PRIME' at t 360.3
+INFO event Trip player -1 a 0 '' at t 366.7
+INFO event Refused player 1 a 0 'THE INTAKE ISN'T UNDER WATER: NOTHING TO PRIME' at t 366.7
+INFO event Refused player 1 a 0 'THE INTAKE ISN'T UNDER WATER: NOTHING TO PRIME' at t 373.1
+INFO event PrimeCaught player -1 a 0 '' at t 376.3
+CHECK PASS guest_reprimed prime hold 0.56 air 0 head Held
+INFO guest hears after the prime: pump pitch 65.2 Hz, roughness 0.25, splutter 0.0 Hz, gain 0.61 | hose1 shudder 0 motion 1478.3 cm/s | air 0 flow 0.16
+INFO guest hears after the prime: pump pitch 82.0 Hz, roughness 0.12, splutter 0.0 Hz, gain 0.90 | hose1 shudder 0 motion 700.7 cm/s | air 0 flow 1.00
+INFO guest hears after the prime: pump pitch 82.0 Hz, roughness 0.12, splutter 0.0 Hz, gain 0.90 | hose1 shudder 0 motion 217.2 cm/s | air 0 flow 1.00
+INFO guest hears after the prime: pump pitch 82.0 Hz, roughness 0.12, splutter 0.0 Hz, gain 0.90 | hose1 shudder 0 motion 120.0 cm/s | air 0 flow 1.00
+INFO guest hears after the prime: pump pitch 82.0 Hz, roughness 0.12, splutter 0.0 Hz, gain 0.90 | hose1 shudder 0 motion 73.3 cm/s | air 0 flow 1.00
+INFO guest hears after the prime: pump pitch 82.0 Hz, roughness 0.12, splutter 0.0 Hz, gain 0.90 | hose1 shudder 0 motion 146.3 cm/s | air 0 flow 1.00
+INFO event JobDone player -1 a 1 'SUNGLASSES DOG x300: BEACH' at t 389.3
+INFO event Payout player -1 a 175 '' at t 389.3
+INFO guest hears after the prime: pump pitch 82.0 Hz, roughness 0.12, splutter 0.0 Hz, gain 0.90 | hose1 shudder 0 motion 79.9 cm/s | air 0 flow 1.00
+INFO guest hears after the prime: pump pitch 82.0 Hz, roughness 0.12, splutter 0.0 Hz, gain 0.90 | hose1 shudder 0 motion 47.3 cm/s | air 0 flow 1.00
+INFO event Clank player 0 a 1 '' at t 398.4
+CHECK PASS guest_saw_low_latch head Latched mount 1
+INFO frame guest_fix_done: t 402.7 sea -0.740 float 0.25 money 345 primed True air 0 flow 1.00 cooling 1.40 heat 0.00 rack1 40.3C state 0 contract -1 work 0.0 head Latched/1 payout 11.7 banner '' | pump pitch 82.0 Hz, roughness 0.12, splutter 0.0 Hz, gain 0.90 | hose1 shudder 0 motion 101.6 cm/s
+shot guest_fix_done meanLum 0.624
+RESULT PASS

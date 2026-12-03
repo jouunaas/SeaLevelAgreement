@@ -1,0 +1,23 @@
+INFO run 2026-12-02 20:41:16 Sea Level Agreement 1.0 unity 6000.5.3f1 gpu NVIDIA GeForce GTX 1660 Direct3D11 cpu Intel(R) Core(TM) i7-9700K CPU @ 3.60GHz screen 1920x1080 batch True
+CHECK PASS prop_library IntakeHead from Resources/SLA/PropLibrary
+INFO IntakeHead grip socket world (0.30, 1.14, 12.20) (want deck +0.69 m)
+CHECK PASS ocean_fft sim True readback True compute True
+INFO level 0.0 waves rms 0.177 m peak 0.285 m mean offset -0.172 m
+INFO offscreen frames carry post on, tonemapping Neutral
+shot ocean_00 meanLum 0.562
+INFO level -0.5 waves rms 0.163 m peak 0.246 m mean offset -0.151 m
+shot ocean_05 meanLum 0.564
+INFO level -1.0 waves rms 0.131 m peak 0.243 m mean offset -0.117 m
+shot ocean_10 meanLum 0.568
+INFO level -2.0 waves rms 0.101 m peak 0.232 m mean offset -0.081 m
+shot ocean_20 meanLum 0.575
+INFO level -3.0 waves rms 0.076 m peak 0.209 m mean offset -0.037 m
+shot ocean_30 meanLum 0.583
+INFO level -4.0 waves rms 0.082 m peak 0.212 m mean offset 0.022 m
+shot ocean_40 meanLum 0.591
+shot ocean_lookdown_10 meanLum 0.527
+shot prop_closeup_10 meanLum 0.544
+shot marks_20 meanLum 0.576
+shot ocean_shoreline_20 meanLum 0.602
+time probe_offscreen_1080p 16.6 ms/frame over 120 frames (offscreen, not acceptance)
+INFO probe done

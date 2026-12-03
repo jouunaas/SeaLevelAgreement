@@ -1,0 +1,24 @@
+{
+  "name": "Crate",
+  "tris": 1784,
+  "sockets": {
+    "Socket_Grip": {
+      "pos": [
+        -0.0,
+        0.6,
+        0.45
+      ],
+      "fwd": [
+        0.0,
+        0.0,
+        -1.0
+      ],
+      "up": [
+        -0.0,
+        1.0,
+        -0.0
+      ]
+    }
+  },
+  "source": "ArtSource/Blender/Crate.blend"
+}

@@ -1,0 +1,46 @@
+{
+  "SLA_Interact": {
+    "color": [
+      0.98,
+      0.42,
+      0.1
+    ],
+    "metallic": 0.0,
+    "smoothness": 0.45,
+    "grime": 0.35,
+    "emission": null
+  },
+  "SLA_SteelDark": {
+    "color": [
+      0.2,
+      0.21,
+      0.22
+    ],
+    "metallic": 0.6,
+    "smoothness": 0.35,
+    "grime": 0.5,
+    "emission": null
+  },
+  "SLA_Timber": {
+    "color": [
+      0.64,
+      0.56,
+      0.45
+    ],
+    "metallic": 0.0,
+    "smoothness": 0.18,
+    "grime": 0.7,
+    "emission": null
+  },
+  "SLA_TimberDark": {
+    "color": [
+      0.4,
+      0.33,
+      0.26
+    ],
+    "metallic": 0.0,
+    "smoothness": 0.15,
+    "grime": 0.7,
+    "emission": null
+  }
+}
