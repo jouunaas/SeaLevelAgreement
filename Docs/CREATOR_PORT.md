@@ -356,6 +356,16 @@ profile; Post to game saves what is unsaved and installs it with the rest.
   Without `build/game/Founder_forge.blend` (a fresh clone: `build/` is ignored), the plain graft starts from
   `ArtSource/Blender/Founder.blend`, which has no Paint UV set.
 
+## After slice 5: brows, mouth, springs (2026-12-03)
+
+- **Face tab:** six brow shapes (inner up, outer up, down, per side) in each face's sliders and in the shape
+  strengths. The markers part has four brow build sliders (higher, longer, thicker, tail lower), saved in the
+  profile's `face.brows`; Build face uses them.
+- **Faces table:** `faces.json` gained brow values for all twelve faces, still one face a line.
+- **Graft:** it keeps the forge's `Belly` share whole (it used to scale every non-body joint's share down twice).
+  The Neck blend is unchanged.
+- **Details:** see HANDOFF, "The founder's look", steps 2 and 3.
+
 ## Decisions and limits (said plainly to the owner)
 
 - **Topology.** The Shape tab (like the donor's) moves vertices; the offsets are stored in the profile's `shape.json`. It does not add or remove

@@ -83,6 +83,8 @@ MAT = {
     "FND_Clip": ((0.25, 0.26, 0.27), 0.4),
     "FND_Card": ((0.95, 0.95, 0.93), 0.5),
     "FND_CardFace": ((0.95, 0.95, 0.93), 0.5),     # the printed face: Unity draws the persona on it (UV 0..1)
+    "FND_Brow": ((0.20, 0.15, 0.13), 0.7),         # (2026-12-03) the brows: tinted per player (a deep shade of the skin)
+    "FND_Gum": ((0.80, 0.38, 0.42), 0.45),         # (2026-12-03) the gum the tooth grows from
 }
 
 
@@ -250,6 +252,164 @@ def build_lid(name, e, upper):
     o = L.mesh_object(name, verts, faces, [M("FND_Skin")], [0] * len(faces))
     weld(o, r * 1e-4)
     return o
+
+
+# ---- (2026-12-03) the brows: a tapered strip over each eye, on a shell just outside the upper lid (radius 1.10 r about
+# the eye's centre; the lid's outer surface is 1.05 r), so a lid turning about the same centre can never cut into it.
+# The curve is drawn in the eye's own frame (h: towards the outer side, v: up, both in shell radii) and laid on the
+# shell. The face sits so high on this head that the forehead is under every hat's hem: the brows live on the eye.
+BROW_CP = [(-0.30, 0.74), (0.0, 0.80), (0.28, 0.81), (0.50, 0.75), (0.66, 0.58)]   # inner end -> outer tail
+BROW_R = 1.10
+BROW_UP, BROW_DOWN = 20.0, 10.0    # degrees about the eye's centre: browInnerUp + browOuterUp at 1 raise it 1.25 x 20
+BROWS = {}                          # side -> what the shapes and the manifest need
+
+
+def brow_wi(t):
+    return 1.0 - 0.75 * t           # browInnerUp: the inner end most (with browOuterUp the two sum to 1.25 everywhere)
+
+
+def brow_wo(t):
+    return 0.25 + 0.75 * t          # browOuterUp
+
+
+def brow_wd(t):
+    return 1.0 - 0.45 * t           # browDown: the inner end most (a frown)
+
+
+def catmull(pts, t):
+    n = len(pts) - 1
+    x = min(max(t, 0.0), 1.0) * n
+    i = min(int(x), n - 1)
+    u = x - i
+    p0, p1, p2, p3 = pts[max(i - 1, 0)], pts[i], pts[i + 1], pts[min(i + 2, n)]
+    return tuple(0.5 * (2 * p1[k] + (-p0[k] + p2[k]) * u + (2 * p0[k] - 5 * p1[k] + 4 * p2[k] - p3[k]) * u * u
+                        + (-p0[k] + 3 * p1[k] - 3 * p2[k] + p3[k]) * u ** 3) for k in range(2))
+
+
+def build_brow(side, e):
+    """One brow (FND_Brow, rigid on Head; its shapes turn it about the eye's centre). Returns the object."""
+    rs = e["r"] / 0.11
+    Rb = e["r"] * BROW_R
+    c, f, u = e["c"], e["f"], e["u"]
+    out = -e["lat"] if side == "L" else e["lat"]           # (lat is -X: the character's left eye's outer side is +X)
+    fb = FACE.get("brows") or {}
+    lift, length, thick, tilt = (float(fb.get(k, d)) for k, d in (("lift", 0.0), ("length", 1.0), ("thickness", 1.0), ("tilt", 0.0)))
+
+    def dirn(t):
+        h, v = catmull(BROW_CP, t)
+        h = (h - 0.22) * length + 0.22                     # longer or shorter about the middle
+        v += lift - tilt * (t - 0.4)                       # + tilt: the outer tail lower
+        return (out * h + u * v + f * math.sqrt(max(0.03, 1 - h * h - v * v))).normalized()
+    NS, K = 30, 12
+    verts, ts, rings = [], [], []
+    for k in range(NS + 1):
+        t = k / NS
+        d = dirn(t)
+        T = (dirn(min(1.0, t + 0.01)) - dirn(max(0.0, t - 0.01))).normalized()
+        b = d.cross(T).normalized()
+        if b.dot(u) < 0:
+            b = -b
+        w = 0.0160 * rs * thick * (0.55 + 0.45 * math.sin(math.pi * 0.5 * min(1.0, t / 0.3))) * (1 - 0.65 * L.smoothstep((t - 0.35) / 0.65))
+        th = max(0.0022 * rs, 0.42 * w)
+        Pc = c + d * Rb + d * (0.3 * th)
+        ring = []
+        for a in range(K):
+            ang = 2 * math.pi * a / K
+            ring.append(len(verts))
+            verts.append(Pc + b * (math.cos(ang) * w / 2) + d * (math.sin(ang) * th / 2))
+            ts.append(t)
+        rings.append((ring, Pc, T, w, b))
+    faces = []
+    for k in range(NS):
+        r0, r1 = rings[k][0], rings[k + 1][0]
+        for a in range(K):
+            faces.append((r0[a], r0[(a + 1) % K], r1[(a + 1) % K], r1[a]))
+    for k, sg in ((0, -1.0), (NS, 1.0)):                   # rounded ends
+        ring, Pc, T, w, b = rings[k]
+        tip = len(verts)
+        verts.append(Pc + T * (sg * w * 0.45))
+        ts.append(k / NS)
+        for a in range(K):
+            faces.append((ring[a], ring[(a + 1) % K], tip))
+    o = L.mesh_object("Brow" + side, verts, faces, [M("FND_Brow")], [0] * len(faces))
+    bm = bmesh.new()
+    bm.from_mesh(o.data)
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
+    bm.to_mesh(o.data)
+    bm.free()
+
+    def theta(p):
+        d = p - c
+        return math.degrees(math.atan2(d.dot(u), d.dot(f)))
+    low = []
+    for t in (0.0, 0.5, 1.0):
+        ring, Pc, T, w, b = rings[round(t * NS)]
+        low.append(round(theta(Pc - b * (w / 2)), 2))
+    BROWS[side] = dict(c=c, lat=e["lat"], out=out, t=ts, low=low)
+    log("brow", side, "on the shell %.2f r, lower edge at %s deg (the open upper lid's edge %.1f)" % (BROW_R, low, e["up_edge"]))
+    return o
+
+
+def build_gum(tooth):
+    """(2026-12-03) A rounded gum ridge over the tooth's root, behind its front: the tooth grows out of it instead of
+    floating in the mouth. Moves with the tooth in every shape (tagged as the tooth)."""
+    xs = [v.co.x for v in tooth.data.vertices]
+    ys = [v.co.y for v in tooth.data.vertices]
+    zs = [v.co.z for v in tooth.data.vertices]
+    x0, x1, y0, y1, z0, z1 = min(xs), max(xs), min(ys), max(ys), min(zs), max(zs)
+    c = Vector(((x0 + x1) / 2, y0 + 0.70 * (y1 - y0), z1 - 0.06 * (z1 - z0)))
+    hx, hy, hz = 0.64 * (x1 - x0), 0.42 * (y1 - y0), 0.17 * (z1 - z0)
+    verts, faces = [], []
+    nu, nv = 20, 10
+    for j in range(nv + 1):
+        a = math.pi * j / nv - math.pi / 2
+        for i in range(nu):
+            b = 2 * math.pi * i / nu
+            verts.append(c + Vector((math.cos(a) * math.cos(b) * hx, math.cos(a) * math.sin(b) * hy, math.sin(a) * hz)))
+    for j in range(nv):
+        for i in range(nu):
+            a0, a1 = j * nu + i, j * nu + (i + 1) % nu
+            faces.append((a0, a1, a1 + nu, a0 + nu))
+    o = L.mesh_object("Gum", verts, faces, [M("FND_Gum")], [0] * len(faces))
+    weld(o, 1e-6)
+    log("gum over the tooth's root: centre", tuple(round(v, 4) for v in c), "size %.3f x %.3f x %.3f m" % (2 * hx, 2 * hy, 2 * hz))
+    return o
+
+
+def corner_relax(me, corners, cav, reach=0.035, thr=0.0008):
+    """(2026-12-03) The mouth corners' pits out: the source's creased left corner, pulled in by the close, left a pit
+    3.3 mm below its neighbours (the right corner 0.6 mm), a dent in close-ups. Skin within `reach` of a corner that
+    sits more than `thr` inside its skin neighbours' average moves out along its normal, a little each pass."""
+    n = len(me.vertices)
+    cav = set(cav)
+    E = np.array([e.vertices[:] for e in me.edges])
+    E = E[[a not in cav and b not in cav for a, b in E]]
+    deg = np.bincount(E.ravel(), minlength=n).astype(float)
+    P = np.empty(n * 3); me.vertices.foreach_get("co", P); P = P.reshape(-1, 3)
+    C = np.array([me.vertices[i].co[:] for i in corners])
+    near = np.min(np.linalg.norm(P[:, None, :] - C[None, :, :], axis=2), axis=1) < reach
+    region = near & (deg > 0)
+    region[list(cav)] = False
+
+    def pits():
+        me.vertices.foreach_set("co", P.reshape(-1))
+        me.update()
+        N = np.empty(n * 3); me.vertices.foreach_get("normal", N); N = N.reshape(-1, 3)
+        acc = np.zeros((n, 3))
+        np.add.at(acc, E[:, 0], P[E[:, 1]]); np.add.at(acc, E[:, 1], P[E[:, 0]])
+        lap = acc / np.maximum(deg, 1)[:, None] - P
+        return (lap * N).sum(1), N
+    d0, _ = pits()
+    w0 = [float(d0[region & (np.linalg.norm(P - C[k], axis=1) < reach)].max()) for k in range(len(corners))]
+    for _ in range(40):
+        d, N = pits()
+        mv = region & (d > thr)
+        if not mv.any():
+            break
+        P[mv] += N[mv] * (0.5 * (d[mv] - thr))[:, None]
+    d1, _ = pits()
+    w1 = [float(d1[region & (np.linalg.norm(P - C[k], axis=1) < reach)].max()) for k in range(len(corners))]
+    log("mouth corners: worst pit %s mm -> %s mm" % ([round(x * 1000, 2) for x in w0], [round(x * 1000, 2) for x in w1]))
 
 
 def weld(o, d):
@@ -518,6 +678,7 @@ def close_mouth(head, lip_idx, neck_idx, W, tooth):
     share[:] = [float(x) for x in sh]
     for i, p in enumerate(closed):
         me.vertices[i].co = p
+    corner_relax(me, [cl, cr], cav)
     # the tooth: on the lips at the seam, its top tucked under the upper lip, hanging over the lower one
     tx = centroid(tooth).x
     tz0 = max(v.co.z for v in tooth.data.vertices)
@@ -633,8 +794,44 @@ def build_armature(s, eyes, mouth_c, W, P, head_obj):
     card_lo = min(v.co.z for v in P[23].data.vertices)
     bone("BadgeReel", reel, reel + Vector((0, 0.05, 0)), "Hips", roll_up=Vector((0, 0, 1)))
     bone("Badge", clip, Vector((clip.x, clip.y, card_lo)), "BadgeReel", roll_up=Vector((0, -1, 0)))
+    # (2026-12-03, secondary motion) the mic boom on a hinge at its ear cup (FounderActor springs it), and a soft belly
+    # joint behind the polo's front (bounces with the steps): both on the forge's own weights, which the graft keeps
+    boom = [v.co.copy() for v in P[18].data.vertices]
+    far = max(boom, key=lambda p: (p - mouth_c).length)
+    near_far = [p for p in boom if (p - far).length < 0.012]
+    piv = sum(near_far, Vector()) / len(near_far)
+    bone("Mic", piv, centroid(P[17]), "Head", roll_up=Vector((0, 0, 1)))
+    polo = [v.co for v in P[38].data.vertices]
+    z0, z1 = min(p.z for p in polo), max(p.z for p in polo)
+    zb = z0 + 0.38 * (z1 - z0)
+    yf = min(p.y for p in polo if abs(p.z - zb) < 0.03 and abs(p.x) < 0.06)
+    BELLY["c"] = Vector((0.0, yf, zb))
+    bone("Belly", Vector((0.0, yf + 0.22, zb)), Vector((0.0, yf + 0.02, zb)), "Spine", roll_up=Vector((0, 0, 1)))
+    log("mic hinge", tuple(round(v, 3) for v in piv), "belly front", tuple(round(v, 3) for v in BELLY["c"]))
     bpy.ops.object.mode_set(mode="OBJECT")
     return arm
+
+
+BELLY = {}
+
+
+def belly_weights(polo, reach=0.24, most=0.6):
+    """The polo's front round the belly shares up to `most` with Belly, fading over `reach` metres (front only)."""
+    c = BELLY["c"]
+    Wt = weights_of(polo)
+    n = 0
+    for v in polo.data.vertices:
+        r = (v.co - c).length
+        fr = L.smoothstep(((c.y + 0.15) - v.co.y) / 0.08)
+        f = most * L.smoothstep(1 - r / reach) * fr
+        if f < 0.004:
+            continue
+        w = {k: x * (1 - f) for k, x in Wt[v.index].items()}
+        w["Belly"] = f
+        Wt[v.index] = w
+        n += 1
+    set_weights(polo, Wt)
+    log("  Polo: %d vertices share with Belly (up to %.0f %%)" % (n, most * 100))
 
 
 # ================================================================================================= skin
@@ -760,7 +957,7 @@ def transfer_inside(inner, outer, reach, fade, select=lambda co: True):
 
 
 # ================================================================================================= shapes
-def add_shapes(body, b2h, h2b, arcs, W, mouth_c, opened, share, tooth_body, tooth_shift, tongue_body):
+def add_shapes(body, b2h, h2b, arcs, W, mouth_c, opened, share, tooth_body, tooth_shift, tongue_body, brow_body=None):
     """Face shapes on the closed basis (ARKit-style names, as both donors use). b2h: body vertex -> head-mesh vertex
     (-1 elsewhere); h2b the reverse. Shapes move head skin, plus the tooth (open model) and tongue (tongueOut)."""
     me = body.data
@@ -796,12 +993,61 @@ def add_shapes(body, b2h, h2b, arcs, W, mouth_c, opened, share, tooth_body, toot
             return -tooth_shift
         return None
     key("mouthOpenModel", open_model)
+    # (2026-12-03) smile and frown sculpted: the corner's move slides over the face (each skin point lands back on the
+    # skin at its own depth: the corners no longer lift off a curved face), then the smile's cheek rises and bulges
+    # towards the lower lid, and the frown rolls the lower lip out a little and bunches the chin on its side
+    from mathutils.bvhtree import BVHTree
+    names = [m.name if m else "" for m in me.materials]
+    skin_v = set()
+    skin_f = []
+    for p in me.polygons:
+        if names[p.material_index] == "FND_Skin" and all(b2h[v] >= 0 for v in p.vertices):
+            skin_f.append(list(p.vertices))
+            skin_v.update(p.vertices)
+    sbvh = BVHTree.FromPolygons([v.co for v in me.vertices], skin_f)
+    nrm = [v.normal.copy() for v in me.vertices]
+    glo = L.geo(adj, Lo, 0.3 * W)
+    cco = {"Left": me.vertices[cr].co.copy(), "Right": me.vertices[cl].co.copy()}
+
+    def on_skin(i, co, d):
+        if i not in skin_v:
+            return d
+        a = sbvh.find_nearest(co)
+        b = sbvh.find_nearest(co + d)
+        if a[0] is None or b[0] is None:
+            return d
+        off = (co - a[0]).dot(a[1])
+        return b[0] + b[1] * off - co
+
+    def sidew(co, sx):
+        return L.smoothstep(0.5 + sx * (co.x - mouth_c.x) / (0.6 * W))
     for side, g, sx in (("Left", gL, 1), ("Right", gR, -1)):
         def corner(i, vec, g=g):
             w = L.falloff(g[i], 0.62 * W)
             return vec * w if w > 0 else None
-        key("mouthSmile" + side, lambda i, co, sx=sx, corner=corner: corner(i, Vector((0.10 * sx * W, 0.07 * W, 0.20 * W))))
-        key("mouthFrown" + side, lambda i, co, corner=corner: corner(i, Vector((0.0, 0.03 * W, -0.17 * W))))
+
+        def smile(i, co, sx=sx, corner=corner, side=side):
+            d = corner(i, Vector((0.10 * sx * W, 0.07 * W, 0.20 * W)))
+            d = on_skin(i, co, d) if d is not None else Vector()
+            if i in skin_v:
+                ch = cco[side] + Vector((0.10 * sx * W, 0.0, 0.38 * W))
+                f = L.smoothstep(1 - (co - ch).length / (0.36 * W))
+                d += (nrm[i] * 0.05 * W + Vector((0, 0, 0.05 * W))) * f
+            return d
+
+        def frown(i, co, sx=sx, corner=corner):
+            d = corner(i, Vector((0.0, 0.03 * W, -0.17 * W)))
+            d = on_skin(i, co, d) if d is not None else Vector()
+            if i in skin_v:
+                sw = sidew(co, sx)
+                fl = L.smoothstep(1 - glo[i] / (0.14 * W)) if not math.isinf(glo[i]) else 0.0
+                d += Vector((0, -0.012 * W, -0.02 * W)) * fl * sw
+                chin = Vector((mouth_c.x, co.y, mouth_c.z - 0.42 * W))
+                fc = L.smoothstep(1 - (co - chin).length / (0.32 * W))
+                d += (Vector((0, 0, 0.035 * W)) + nrm[i] * 0.022 * W) * fc * sw
+            return d
+        key("mouthSmile" + side, smile)
+        key("mouthFrown" + side, frown)
         key("mouthStretch" + side, lambda i, co, sx=sx, corner=corner: corner(i, Vector((0.16 * sx * W, 0.05 * W, -0.02 * W))))
 
     def lips(i, co, vec):
@@ -818,6 +1064,32 @@ def add_shapes(body, b2h, h2b, arcs, W, mouth_c, opened, share, tooth_body, toot
         return Vector((0, -0.02 * W, 0.11 * W)) * w
     key("mouthUpperUp", upper_up)
     key("tongueOut", lambda i, co: Vector((0, -0.30 * W, 0.02 * W)) if i in tongue_set else None)
+
+    # (2026-12-03) the brows: turned about their eye's centre (the lid's own axis), so they stay on their shell
+    for sd, side in (("L", "Left"), ("R", "Right")):
+        if not brow_body or sd not in BROWS:
+            continue
+        B_ = BROWS[sd]
+        tmap = {bi: B_["t"][li] for bi, li in brow_body[sd]}
+
+        def turn(i, co, deg_of, B_=B_, tmap=tmap):
+            if i not in tmap:
+                return None
+            ang = deg_of(tmap[i])
+            if abs(ang) < 1e-6:
+                return None
+            R_ = Matrix.Rotation(math.radians(ang), 3, B_["lat"])
+            return (B_["c"] + R_ @ (co - B_["c"])) - co
+
+        def down(i, co, B_=B_, tmap=tmap, turn=turn):
+            d = turn(i, co, lambda t: -BROW_DOWN * brow_wd(t))
+            if d is None:
+                return None
+            t = tmap[i]
+            return d - B_["out"] * (0.004 * (1 - t) ** 2)         # the inner end pulls in a little (a scowl)
+        key("browInnerUp" + side, lambda i, co, turn=turn: turn(i, co, lambda t: BROW_UP * brow_wi(t)))
+        key("browOuterUp" + side, lambda i, co, turn=turn: turn(i, co, lambda t: BROW_UP * brow_wo(t)))
+        key("browDown" + side, down)
 
 
 # ================================================================================================= build
@@ -863,6 +1135,8 @@ def build():
     eyeballs = {sd: build_eyeball("Eye" + sd, eyes[sd]) for sd in ("R", "L")}
     lids_up = {sd: build_lid("LidUp" + sd, eyes[sd], True) for sd in ("R", "L")}
     lids_lo = {sd: build_lid("LidLo" + sd, eyes[sd], False) for sd in ("R", "L")}
+    brows = {sd: build_brow(sd, eyes[sd]) for sd in ("R", "L")}
+    gum = build_gum(tooth)
 
     for o, m in ((polo, "FND_Polo"), (buttons, "FND_Button"), (shorts, "FND_Shorts"), (P[11], "FND_Skin"), (P[12], "FND_Skin"),
                  (P[6], "FND_Skin"), (P[13], "FND_Skin"), (P[36], "FND_Clog"), (P[42], "FND_Clog"), (P[3], "FND_Headset"),
@@ -884,6 +1158,7 @@ def build():
     set_weights(head, hw)
     heat(polo, arm, ["Hips", "Spine", "Chest", "Neck", "UpperArm.L", "UpperArm.R"])
     collar_off_arms(polo, arm)
+    belly_weights(polo)
     heat(shorts, arm, ["Hips", "Spine", "Thigh.L", "Thigh.R"])
     for o, sd in ((P[11], "R"), (P[12], "L")):
         heat(o, arm, ["Chest", "UpperArm." + sd, "ForeArm." + sd, "Hand." + sd])
@@ -893,8 +1168,8 @@ def build():
         transfer_inside(o, shorts, 0.012, 0.05, select=lambda co: co.z > 0.25 * s)
     transfer_inside(shorts, polo, 0.01, 0.04, select=lambda co: co.z > 0.39 * s)
     transfer_inside(head, polo, 0.012, 0.05, select=lambda co: co.z < 0.73 * s)
-    for o, b in ((P[36], "Foot.R"), (P[42], "Foot.L"), (P[3], "Headband"), (P[14], "Head"), (P[17], "Head"), (P[18], "Head"),
-                 (tooth, "Head"), (tongue, "Tongue"), (P[22], "BadgeReel"), (P[31], "Badge"), (P[32], "Badge"), (P[23], "Badge"),
+    for o, b in ((P[36], "Foot.R"), (P[42], "Foot.L"), (P[3], "Headband"), (P[14], "Head"), (P[17], "Mic"), (P[18], "Mic"),
+                 (tooth, "Head"), (gum, "Head"), (brows["R"], "Head"), (brows["L"], "Head"), (tongue, "Tongue"), (P[22], "BadgeReel"), (P[31], "Badge"), (P[32], "Badge"), (P[23], "Badge"),
                  (buttons, "Chest")):
         if o:
             rigid(o, arm, b)
@@ -906,7 +1181,8 @@ def build():
     # ---- one mesh
     meshes = [o for o in bpy.data.objects if o.type == "MESH"]
     for o in meshes:
-        tag(o, 1 if o == head else 2 if o == tongue else 3 if o == tooth else 0, index=(o == head))
+        code = 1 if o == head else 2 if o == tongue else 3 if o in (tooth, gum) else 4 if o == brows["L"] else 5 if o == brows["R"] else 0
+        tag(o, code, index=code in (1, 4, 5))
         for m in list(o.modifiers):
             o.modifiers.remove(m)
     body = L.join([head] + [o for o in meshes if o != head], "FounderBody")
@@ -921,13 +1197,14 @@ def build():
             h2b[h] = i
     tooth_body = [i for i in range(len(part)) if part[i] == 3]
     tongue_body = [i for i in range(len(part)) if part[i] == 2]
+    brow_body = {sd: [(i, idx[i]) for i in range(len(part)) if part[i] == code] for sd, code in (("L", 4), ("R", 5))}
     body.data.attributes.remove(body.data.attributes["fnd_part"])
     body.data.attributes.remove(body.data.attributes["fnd_idx"])
     body.parent = arm
     limit_influences(body, 4)
     mod = body.modifiers.new("Armature", "ARMATURE")
     mod.object = arm
-    add_shapes(body, b2h, h2b, arcs, W, mouth_c, opened, share, tooth_body, tooth_shift, tongue_body)
+    add_shapes(body, b2h, h2b, arcs, W, mouth_c, opened, share, tooth_body, tooth_shift, tongue_body, brow_body)
     uvs(body)
     paint_uvs(body)
     ao(body)
@@ -1044,6 +1321,32 @@ def ao(body):
         pass
     log("ao baked: %d rays, from %.0f mm off the surface, mean %.2f" % (rays, lift * 1000, out.mean()))
     smooth_ao(body)
+    mouth_depth(body)
+
+
+def mouth_depth(body, reach=0.06, most=0.72):
+    """(2026-12-03) The mouth's inside darkens with depth behind the lips (pink at the lips, deep red-brown at the
+    throat): the cavity is closed inside the head, so the AO rays count it as inside the mesh and leave it flat."""
+    me = body.data
+    col = me.color_attributes.get("Col")
+    names = [m.name if m else "" for m in me.materials]
+    inner = {"FND_Mouth", "FND_Tongue", "FND_Gum"}
+    front = [me.vertices[v].co.y for p in me.polygons if names[p.material_index] == "FND_Mouth" for v in p.vertices]
+    if col is None or not front:
+        return
+    y0 = min(front)
+    C = np.empty(len(me.loops) * 4, np.float32); col.data.foreach_get("color", C); C = C.reshape(-1, 4)
+    fs = []
+    for p in me.polygons:
+        if names[p.material_index] not in inner:
+            continue
+        for li in p.loop_indices:
+            y = me.vertices[me.loops[li].vertex_index].co.y
+            f = 1.0 - most * L.smoothstep((y - y0 - 0.008) / reach)
+            C[li, :3] *= f
+            fs.append(f)
+    col.data.foreach_set("color", C.reshape(-1))
+    log("mouth depth: %d corners inside the mouth darkened, mean x%.2f, deepest x%.2f" % (len(fs), sum(fs) / max(len(fs), 1), min(fs or [1])))
 
 
 def smooth_ao(body, sigma=0.015, passes=24):
@@ -1097,6 +1400,7 @@ def manifest(arm, body, eyes, s, mouth_c, W):
             "vertices": len(body.data.vertices), "triangles": sum(len(p.vertices) - 2 for p in body.data.polygons),
             "materials": mats, "shapes": keys, "bones": bones, "eyes": lids,
             "mouth": {"centre": unity(mouth_c), "width": round(W, 5)},
+            "brows": {sd: {"low": b["low"], "up": BROW_UP, "down": BROW_DOWN} for sd, b in BROWS.items()},
             "blend": "ArtSource/Blender/Founder.blend"}
 
 

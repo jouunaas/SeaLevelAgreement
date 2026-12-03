@@ -114,7 +114,7 @@ first: the forge's founders bent badly. The plan, the donor map and every change
 ## The founder's look (2026-12-03)
 
 The owner asked for three steps toward a premium look, one at a time: 1 a character shader pass, 2 eyebrows and a
-real mouth, 3 secondary motion. **Step 1 is done; 2 and 3 are not started.**
+real mouth, 3 secondary motion. **All three are done** (step 1 the shader, below; steps 2 and 3 after it).
 
 - **What changed for the eye:** soft warm falloff into shade instead of a hard grey terminator, a light rim on
   the shadow side and limb edges, a contact shadow under the chin and collar, and the faceted chin, lid smudges and
@@ -146,8 +146,85 @@ real mouth, 3 secondary motion. **Step 1 is done; 2 and 3 are not started.**
 - **A trade-off:** reading the shadow map toward the light also thins shadows that near things cast on the founder
   (a cap's brim on the forehead, an arm across the chest) by up to 17 cm at the terminator.
 - **Left:** a faint fine weave on skin in close-ups is the SSAO's interleaved-gradient noise (`AOMethod: 1`);
-  blue noise would remove it and is another global renderer change, not made. Hats stay on `SLA/Stylized`. The
-  mouth-corner dent is shaded softer but still there (step 2).
+  blue noise would remove it and is another global renderer change, not made. Hats stay on `SLA/Stylized`.
+
+### Step 2: brows and a real mouth
+
+- **Brows:** the forge builds one per eye (`build_brow`, material `FND_Brow`). The face sits so high on this head that
+  every hat's hem covers the forehead, so each brow lies on a shell just outside its upper lid (1.10 eye radii from
+  the eye's centre; the lid is 1.05). A lid turns about the same centre, so it can never cut a brow.
+  - Six shapes: `browInnerUp`, `browOuterUp` and `browDown`, each per side, turned about the eye's centre. Inner up
+    plus outer up at 1 raise the brow 25 degrees.
+  - The game keeps each brow 4 degrees above its upper lid's edge (`FounderActor.BrowGuard`, angles from the
+    manifest's new `brows` block). A wide-open lid (panic, surprise, a look up) lifts the brows with it.
+  - Every face in `faces.json` (and the coded moods) has brow values. Brows lift on loud syllables and dip with a
+    blink.
+  - Colour: a deep shade of each player's skin (`FounderActor.BrowTint`).
+  - The Creator's Face tab has the six brow shapes and four build sliders (higher, longer, thicker, tail lower),
+    saved in the profile's `face.brows`.
+- **Hats:** `hat_fit` now checks clearance to the brows at rest and raised 20 degrees. The beanie clears them by
+  3.7 mm. The cap's hem was raised 14 mm (`forge_hat_cap.py` `zcut`): it touched before, now 4.8 mm.
+- **Mouth:**
+  - The inside darkens with depth behind the lips (`mouth_depth` in the forge's AO; `FounderLook` Mouth `ao` 1.0).
+  - A gum ridge (`FND_Gum`) over the tooth's root moves with the tooth in every shape.
+  - Smile and frown were re-sculpted. The corners slide over the face instead of off it, the smile raises and
+    rounds the cheek, and the frown rolls the lower lip out and bunches the chin on its side.
+- **The mouth-corner dent** is fixed in `close_mouth` (`corner_relax`). The left corner's worst pit went from 3.25 mm
+  to 0.80 mm below its neighbours (the right corner is 0.55 mm).
+
+### Step 3: secondary motion
+
+All of it is in `FounderActor`, simulated by each observer (nothing replicated); `Spring` is a damped, sub-stepped
+spring.
+
+- **The head follows the eyes:** when the look jumps, the eyes get there first. The head waits 0.11 s, turns on a
+  spring that overshoots a little and settles, and the eyes counter-turn to stay on target. The chest is a slower
+  spring.
+- **Stopping and starting:** stopping tips the body forward and setting off tips it back, then it settles with a
+  wobble (from the forward acceleration).
+- **Breathing:** the shoulders rise with each breath. After running, breathing is faster and deeper; it builds over
+  about 3 s of running and calms over about 10 s.
+- **New joints** (the rig has 36): `Mic`, a hinge at the ear cup that the boom and its tip now hang on, springs from
+  how the head moves. `Belly` sits behind the polo's front (65 polo vertices, up to 60 %) and bounces with the steps.
+  The graft keeps the belly's whole share (`sla_graft.py`). A model without these joints gets stand-ins, so an older
+  `Founder.fbx` still plays.
+- **The badge:** the reel bounces with the steps, and the card twists on its clip when the body turns sharply.
+
+### Steps 2 and 3: tests (2026-12-03, hidden runs)
+
+- **Build OK.** The Creator's check passes (40 checks). check-props: 249 PASS, 0 FAIL (36 bones, worst 0.01 mm;
+  17 shapes; 19 materials; hats fit). The founder test: 76 PASS, 0 FAIL in 83 s.
+- **New founder checks:**
+  - `founder_brows_gum_joints`: six brow shapes, FND_Brow and FND_Gum, real Mic and Belly joints, the manifest's brows.
+  - `founder_brows_clear_lids`: the brows stay at least 3.6 degrees above the lids (closest: panic), over 12 faces
+    and a blink in each.
+  - `founder_eyes_lead_head_settles`: at 83 ms the eyes are at 30 degrees and the head at 0.1. The head overshoots
+    19 % and is within 1.5 degrees after 0.50 s.
+  - `founder_secondary_motion`: the stop lean peaks at 2.3 degrees, under 0.5 after 0.40 s. On the move the belly
+    reaches 3.3 degrees and the mic 7.6. At rest the mic stays within 0.13 degrees. Exertion is 0.98 after a 3 s run.
+  - `founder_springs_uneven_frames`: the body moves at 5 m/s with 20, 14 and 17 ms frames in turn. The mic peaks
+    at 8.1 degrees and the belly at 3.0, and the mic is at 0.17 degrees 1.5 s after the stop. The springs read
+    acceleration as a difference of velocities, each over its own frame's dt. The first version divided one
+    second difference by dt squared, and uneven frames at a steady speed read as ~70 m/s^2.
+- **Evidence:** `Docs/evidence/founder-brows-motion/`:
+  - before/after faces against step 1;
+  - the lineup;
+  - the brows on six faces (one under the cap);
+  - the stop strip (frames 0-40 of a stop from a run).
+- **Test-harness fix:** a camera render between hand ticks in the same frame showed the last frame's skinning.
+  The first brow and stop shots were all one stale pose. `FounderFaceAndMotion` now yields a frame before each shot.
+  The lineup's founder 0 was mid-blink in its shot (it is in the founder's first lineup frame too). It is not a
+  lid defect.
+- **Not verified:**
+  - the springs on a real remote player (uneven frames are covered; interpolated network snapshots are not);
+  - the first-person view with the mic swinging;
+  - the owner's mouse on the Creator's brow sliders.
+- **Seen and left:**
+  - In the `pleased` close-up (`1_2_expr_pleased.png`) the re-sculpted smile opens wide. At the founder's right
+    corner the inside of the upper lip shows as a flat skin-coloured sheet.
+  - At play distance it doesn't show: the lineup's pleased founder has a closed smile, and `happy` an open grin
+    with the gum showing.
+  - A fix would keep the lips together near the corners in the smile shape (`add_shapes` in the forge).
 
 ## The vertical slice (2026-12-02)
 
@@ -417,7 +494,7 @@ Still to do: a 4-player version.
   and the slack red hose zig-zags once the sea is far down (visible in `finale_mark.png`).
   (The white stripe across the crane post is the old-waterline salt mark: the crane stood in the sea up to there.)
 - **The founder**: see [FOUNDER.md](FOUNDER.md#not-verified-and-known-defects) (live Steam, real microphones and
-  two PCs are not verified; a small dent at one mouth corner). A faint SSAO weave shows on skin in close-ups (see
+  two PCs are not verified). A faint SSAO weave shows on skin in close-ups (see
   [The founder's look](#the-founders-look-2026-12-03)).
 - **The Character Creator** has all eight tabs (CREATOR_PORT slices 1-5). It was driven by its scripted check, not yet by
   the owner's mouse. The face's weights are three values, not a brush. Hold poses don't play in the game yet (no emote

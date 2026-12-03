@@ -4,17 +4,17 @@
  "blink": {"up": 48, "lo": -12},
  "jawDeg": 24,
  "faces": [
-  {"name": "deadpan", "upR": 8, "upL": 8, "loR": -3, "loL": -3, "jaw": 0, "eyeYaw": 0, "eyePitch": 0, "keys": {"mouthPress": 0.15}},
-  {"name": "pleased", "upR": 6, "upL": 6, "loR": -14, "loL": -14, "jaw": 0, "eyeYaw": 0, "eyePitch": 0, "keys": {"mouthSmileLeft": 0.8, "mouthSmileRight": 0.8}},
-  {"name": "suspicious", "upR": -4, "upL": 16, "loR": -4, "loL": -14, "jaw": 0, "eyeYaw": 14, "eyePitch": 0, "keys": {"mouthPress": 0.6, "mouthFrownLeft": 0.4}},
-  {"name": "panic", "upR": -30, "upL": -30, "loR": 12, "loL": 12, "jaw": 11, "eyeYaw": 0, "eyePitch": 0, "keys": {"mouthOpenModel": 0.85, "mouthStretchLeft": 0.5, "mouthStretchRight": 0.5}},
-  {"name": "happy", "upR": 4, "upL": 4, "loR": -18, "loL": -18, "jaw": 4, "eyeYaw": 0, "eyePitch": 0, "keys": {"mouthSmileLeft": 0.9, "mouthSmileRight": 0.9, "mouthOpenModel": 0.25, "mouthUpperUp": 0.2}},
-  {"name": "sad", "upR": 14, "upL": 14, "loR": 2, "loL": 2, "jaw": 0, "eyeYaw": 0, "eyePitch": -8, "keys": {"mouthFrownLeft": 0.7, "mouthFrownRight": 0.7, "mouthPress": 0.3}},
-  {"name": "angry", "upR": 18, "upL": 18, "loR": -10, "loL": -10, "jaw": 0, "eyeYaw": 0, "eyePitch": 0, "keys": {"mouthPress": 0.7, "mouthFrownLeft": 0.4, "mouthFrownRight": 0.4, "mouthStretchLeft": 0.2, "mouthStretchRight": 0.2}},
-  {"name": "surprised", "upR": -26, "upL": -26, "loR": 10, "loL": 10, "jaw": 14, "eyeYaw": 0, "eyePitch": 0, "keys": {"mouthOpenModel": 0.6, "mouthFunnel": 0.4}},
-  {"name": "smug", "upR": 14, "upL": 10, "loR": -8, "loL": -6, "jaw": 0, "eyeYaw": -8, "eyePitch": 0, "keys": {"mouthSmileLeft": 0.7, "mouthPress": 0.3}},
-  {"name": "wince", "upR": 34, "upL": 34, "loR": -14, "loL": -14, "jaw": 2, "eyeYaw": 0, "eyePitch": 0, "keys": {"mouthStretchLeft": 0.7, "mouthStretchRight": 0.7, "mouthUpperUp": 0.4}},
-  {"name": "sleepy", "upR": 26, "upL": 26, "loR": -4, "loL": -4, "jaw": 0, "eyeYaw": 0, "eyePitch": -6, "keys": {"mouthPress": 0.2}},
-  {"name": "focused", "upR": 10, "upL": 10, "loR": -8, "loL": -8, "jaw": 0, "eyeYaw": 0, "eyePitch": 0, "keys": {"mouthPress": 0.4, "mouthFunnel": 0.1}}
+  {"name": "deadpan", "upR": 8, "upL": 8, "loR": -3, "loL": -3, "jaw": 0, "eyeYaw": 0, "eyePitch": 0, "keys": {"mouthPress": 0.15, "browDownLeft": 0.15, "browDownRight": 0.15}},
+  {"name": "pleased", "upR": 6, "upL": 6, "loR": -14, "loL": -14, "jaw": 0, "eyeYaw": 0, "eyePitch": 0, "keys": {"mouthSmileLeft": 0.8, "mouthSmileRight": 0.8, "browOuterUpLeft": 0.35, "browOuterUpRight": 0.35, "browInnerUpLeft": 0.1, "browInnerUpRight": 0.1}},
+  {"name": "suspicious", "upR": -4, "upL": 16, "loR": -4, "loL": -14, "jaw": 0, "eyeYaw": 14, "eyePitch": 0, "keys": {"mouthPress": 0.6, "mouthFrownLeft": 0.4, "browDownLeft": 0.7, "browOuterUpRight": 0.5, "browInnerUpRight": 0.3}},
+  {"name": "panic", "upR": -30, "upL": -30, "loR": 12, "loL": 12, "jaw": 11, "eyeYaw": 0, "eyePitch": 0, "keys": {"mouthOpenModel": 0.85, "mouthStretchLeft": 0.5, "mouthStretchRight": 0.5, "browInnerUpLeft": 0.9, "browInnerUpRight": 0.9, "browOuterUpLeft": 0.5, "browOuterUpRight": 0.5}},
+  {"name": "happy", "upR": 4, "upL": 4, "loR": -18, "loL": -18, "jaw": 4, "eyeYaw": 0, "eyePitch": 0, "keys": {"mouthSmileLeft": 0.9, "mouthSmileRight": 0.9, "mouthOpenModel": 0.25, "mouthUpperUp": 0.2, "browOuterUpLeft": 0.4, "browOuterUpRight": 0.4, "browInnerUpLeft": 0.2, "browInnerUpRight": 0.2}},
+  {"name": "sad", "upR": 14, "upL": 14, "loR": 2, "loL": 2, "jaw": 0, "eyeYaw": 0, "eyePitch": -8, "keys": {"mouthFrownLeft": 0.7, "mouthFrownRight": 0.7, "mouthPress": 0.3, "browInnerUpLeft": 0.8, "browInnerUpRight": 0.8}},
+  {"name": "angry", "upR": 18, "upL": 18, "loR": -10, "loL": -10, "jaw": 0, "eyeYaw": 0, "eyePitch": 0, "keys": {"mouthPress": 0.7, "mouthFrownLeft": 0.4, "mouthFrownRight": 0.4, "mouthStretchLeft": 0.2, "mouthStretchRight": 0.2, "browDownLeft": 0.9, "browDownRight": 0.9}},
+  {"name": "surprised", "upR": -26, "upL": -26, "loR": 10, "loL": 10, "jaw": 14, "eyeYaw": 0, "eyePitch": 0, "keys": {"mouthOpenModel": 0.6, "mouthFunnel": 0.4, "browInnerUpLeft": 0.8, "browInnerUpRight": 0.8, "browOuterUpLeft": 0.8, "browOuterUpRight": 0.8}},
+  {"name": "smug", "upR": 14, "upL": 10, "loR": -8, "loL": -6, "jaw": 0, "eyeYaw": -8, "eyePitch": 0, "keys": {"mouthSmileLeft": 0.7, "mouthPress": 0.3, "browOuterUpRight": 0.5, "browDownLeft": 0.3}},
+  {"name": "wince", "upR": 34, "upL": 34, "loR": -14, "loL": -14, "jaw": 2, "eyeYaw": 0, "eyePitch": 0, "keys": {"mouthStretchLeft": 0.7, "mouthStretchRight": 0.7, "mouthUpperUp": 0.4, "browDownLeft": 0.6, "browDownRight": 0.6, "browInnerUpLeft": 0.3, "browInnerUpRight": 0.3}},
+  {"name": "sleepy", "upR": 26, "upL": 26, "loR": -4, "loL": -4, "jaw": 0, "eyeYaw": 0, "eyePitch": -6, "keys": {"mouthPress": 0.2, "browInnerUpLeft": 0.25, "browInnerUpRight": 0.25}},
+  {"name": "focused", "upR": 10, "upL": 10, "loR": -8, "loL": -8, "jaw": 0, "eyeYaw": 0, "eyePitch": 0, "keys": {"mouthPress": 0.4, "mouthFunnel": 0.1, "browDownLeft": 0.45, "browDownRight": 0.45}}
  ]
 }

@@ -14,6 +14,10 @@ namespace SLA.Game
         [Serializable] public sealed class Eye { public float[] centre, forward; public float radius, upperEdge, lowerEdge; }
         [Serializable] public sealed class Eyes { public Eye L, R; }
         [Serializable] public sealed class Mouth { public float[] centre; public float width; }
+        /// <summary>(2026-12-03) A brow: its lower edge's angle about its eye's centre at the inner end, middle and tail (deg, + up
+        /// from straight ahead, as the lids' edges), and how far browInnerUp + browOuterUp (1.25 x up at 1) and browDown turn it.</summary>
+        [Serializable] public sealed class Brow { public float[] low; public float up, down; }
+        [Serializable] public sealed class Brows { public Brow L, R; }
         public string name, source, blend;
         public float scale, eyeHeight;
         public int vertices, triangles;
@@ -21,6 +25,7 @@ namespace SLA.Game
         public Bone[] bones;
         public Eyes eyes;
         public Mouth mouth;
+        public Brows brows;
     }
 
     /// <summary>The selectable expressions (keys 1-4 in play, the customise panel). Replicated in PlayerWire.Emote.</summary>
@@ -84,12 +89,12 @@ namespace SLA.Game
         enum J
         {
             Root, Hips, Spine, Chest, Neck, Head, EyeR, LidUpR, LidLoR, EyeL, LidUpL, LidLoL, Jaw, Tongue, Headband, Hat, Mouth, EyeLine,
-            UpperArmR, ForeArmR, HandR, GripR, UpperArmL, ForeArmL, HandL, GripL, ThighR, CalfR, FootR, ThighL, CalfL, FootL, BadgeReel, Badge, Count
+            UpperArmR, ForeArmR, HandR, GripR, UpperArmL, ForeArmL, HandL, GripL, ThighR, CalfR, FootR, ThighL, CalfL, FootL, BadgeReel, Badge, Mic, Belly, Count
         }
         static readonly string[] JName =
         {
             "Root", "Hips", "Spine", "Chest", "Neck", "Head", "Eye.R", "LidUp.R", "LidLo.R", "Eye.L", "LidUp.L", "LidLo.L", "Jaw", "Tongue", "Headband", "Hat", "Mouth", "EyeLine",
-            "UpperArm.R", "ForeArm.R", "Hand.R", "Grip.R", "UpperArm.L", "ForeArm.L", "Hand.L", "Grip.L", "Thigh.R", "Calf.R", "Foot.R", "Thigh.L", "Calf.L", "Foot.L", "BadgeReel", "Badge",
+            "UpperArm.R", "ForeArm.R", "Hand.R", "Grip.R", "UpperArm.L", "ForeArm.L", "Hand.L", "Grip.L", "Thigh.R", "Calf.R", "Foot.R", "Thigh.L", "Calf.L", "Foot.L", "BadgeReel", "Badge", "Mic", "Belly",
         };
         const int N = (int)J.Count;
         readonly Transform[] _t = new Transform[N];
@@ -111,7 +116,7 @@ namespace SLA.Game
         readonly Dictionary<string, int> _shape = new();
         readonly Dictionary<int, float> _shapeSet = new();
         readonly Dictionary<string, float> _keys = new();
-        int _skinSlot = -1, _poloSlot = -1, _cardSlot = -1;
+        int _skinSlot = -1, _poloSlot = -1, _cardSlot = -1, _browSlot = -1;
         MaterialPropertyBlock _mpb;
         System.Random _rng;
         public int Seed { get; private set; }
@@ -128,7 +133,8 @@ namespace SLA.Game
             for (int i = 0; i < N; i++)
             {
                 if (byName.TryGetValue(JName[i], out _t[i])) continue;
-                var host = _standIns ? StandInHost((J)i) : J.Count;
+                // (Mic, Belly: the springs' joints, 2026-12-03; an older Founder.fbx has neither and still plays)
+                var host = _standIns || (J)i == J.Mic || (J)i == J.Belly ? StandInHost((J)i) : J.Count;
                 if (host != J.Count && _t[(int)host])
                 {
                     _t[i] = new GameObject(JName[i]).transform;
@@ -162,6 +168,7 @@ namespace SLA.Game
                     J.Spine or J.Chest or J.ThighR or J.ThighL or J.CalfR or J.CalfL or J.FootR or J.FootL or J.BadgeReel or J.Badge => (int)J.Hips,
                     J.Neck or J.Head or J.UpperArmR or J.ForeArmR or J.HandR or J.GripR or J.UpperArmL or J.ForeArmL or J.HandL or J.GripL => (int)J.Chest,
                     J.Tongue => (int)J.Jaw,
+                    J.Belly => (int)J.Spine,
                     _ => (int)J.Head,
                 };
                 if (j == J.Spine) _frame[i] = (int)J.Hips;
@@ -179,6 +186,7 @@ namespace SLA.Game
                     if (mats[i].name.StartsWith("FND_Skin")) _skinSlot = i;
                     else if (mats[i].name.StartsWith("FND_Polo")) _poloSlot = i;
                     else if (mats[i].name.StartsWith("FND_CardFace")) _cardSlot = i;
+                    else if (mats[i].name.StartsWith("FND_Brow")) _browSlot = i;
                 }
                 if (_cardSlot >= 0)
                 {
@@ -197,6 +205,8 @@ namespace SLA.Game
             _blinkAt = Time.time + (float)_rng.NextDouble() * 3.5f + 0.4f;
             _phase = (float)_rng.NextDouble() * 10f;
             _breath = (float)_rng.NextDouble() * 6f;
+            _breathPh = _breath;
+            _micBoom = _restPos[(int)J.Mouth] - _restPos[(int)J.Mic];   // the boom from its hinge towards the mouth (model, rest)
             _dartNext = Time.time + (float)_rng.NextDouble();
             _cord = new GameObject("Badge cord").AddComponent<LineRenderer>();
             _cord.transform.SetParent(transform, false);
@@ -216,6 +226,8 @@ namespace SLA.Game
             J.GripL => J.HandL,
             J.BadgeReel => J.Hips,
             J.Badge => J.BadgeReel,
+            J.Mic => J.Head,
+            J.Belly => J.Spine,
             _ => J.Count,
         };
         /// <summary>Where a stand-in sits on its host (model axes, metres): near enough for the look and the badge maths.</summary>
@@ -348,7 +360,19 @@ namespace SLA.Game
             // breathing and a slow weight shift when standing
             _breath += dt;
             float idle = 1 - a;
-            Pre(J.Chest, R(Rt, -1.4f * Mathf.Sin(_breath * 1.6f)));
+            // (2026-12-03) faster and deeper for a while after running (builds over ~3 s of running, calms over ~10 s)
+            _exert = snap ? 0 : Mathf.Clamp01(_exert + (_runW * a > _exert ? 0.35f * _runW * a : -0.1f) * dt);
+            _breathPh += dt * (1.6f + 2.0f * _exert);
+            float inhale = Mathf.Sin(_breathPh) * (1f + 1.2f * _exert);
+            Pre(J.Chest, R(Rt, -1.4f * inhale));
+            // (2026-12-03) the body's inertia: stopping tips it forward, setting off back, then it settles with a wobble
+            float fwdV = vl.z;
+            if (snap || !_leanInit) { _prevFwd = fwdV; _accF = 0; _leanS.Reset(0); _leanInit = true; }
+            float accRaw = dt > 1e-4f ? Mathf.Clamp((fwdV - _prevFwd) / dt, -20f, 20f) : 0f;
+            _prevFwd = fwdV;
+            _accF = Ease(_accF, accRaw, 12f, dt);
+            Lean = snap ? 0 : _leanS.Step(Mathf.Clamp(-_accF * 1.6f, -8f, 8f) * ground, 9f, 0.42f, dt);
+            Pre(J.Spine, R(Rt, Lean * 0.6f)); Pre(J.Chest, R(Rt, Lean * 0.4f));
             Pre(J.Hips, R(Fw, 1.6f * idle * ground * Mathf.Sin(_breath * 0.45f + Seed)));
             Pre(J.Spine, R(Fw, -1.2f * idle * ground * Mathf.Sin(_breath * 0.45f + Seed)));
             // swim: horizontal-ish, a slow breaststroke and a kick; climb: hands over hands
@@ -407,6 +431,8 @@ namespace SLA.Game
                 Pre(J.ForeArmL, R(Rt, -fe));
                 if (_pres > 0.01f) Pre(J.HandL, R(Up, 18f * _pres));
             }
+            // the shoulders rise a little with each breath
+            Pre(J.UpperArmR, R(Fw, 0.8f * inhale * ground)); Pre(J.UpperArmL, R(Fw, -0.8f * inhale * ground));
 
             // ---- 2b the motions' tuning and the hold poses (data: Resources/SLA/Characters/Founder.poses.json, the Creator's
             // Animate tab): per motion, rotations added on top of the coded pose above, weighted by how much of it is playing
@@ -445,11 +471,21 @@ namespace SLA.Game
             }
             if (_pres > 0.3f && _att == "") { lookPitch = Mathf.Lerp(lookPitch, 28f, 0.5f * _pres); lookYaw = Mathf.Lerp(lookYaw, -8f, _pres); }   // a glance at the own card
             float wantChest = Mathf.Clamp(lookYaw * .25f, -24, 24);
-            _chestYaw = snap ? wantChest : Ease(_chestYaw, wantChest, 3.2f, dt);
+            if (snap) _chestS.Reset(wantChest);
+            _chestYaw = snap ? wantChest : _chestS.Step(wantChest, 7f, 0.75f, dt);
             float wantHead = Mathf.Clamp((lookYaw - _chestYaw) * .88f, -58, 58), wantPitch = Mathf.Clamp(lookPitch * .8f, -16, 18) * (1 - _swimW);   // Mokki -22..26: the bean has no neck, the collar would show
             Darts(dt, snap, wantHead - _headYaw);
-            _headYaw = snap ? wantHead : Ease(_headYaw, wantHead, 6.5f, dt);
-            _headPitch = snap ? wantPitch : Ease(_headPitch, wantPitch, 6.5f, dt);
+            // (2026-12-03) the eyes lead: on a jump of the look the head waits a beat (the eyes are already on it), then turns on a
+            // spring that overshoots a little and settles; meanwhile the eyes counter-turn to stay on the target
+            if (snap) { _headGoalY = wantHead; _headGoalP = wantPitch; _headWait = 0; _headYawS.Reset(wantHead); _headPitchS.Reset(wantPitch); }
+            else if (Mathf.Abs(wantHead - _headGoalY) > 8f || Mathf.Abs(wantPitch - _headGoalP) > 6f)
+            {
+                _headWait += dt;
+                if (_headWait >= HeadLag) { _headGoalY = wantHead; _headGoalP = wantPitch; _headWait = 0; }
+            }
+            else { _headGoalY = wantHead; _headGoalP = wantPitch; _headWait = 0; }
+            _headYaw = snap ? wantHead : Mathf.Clamp(_headYawS.Step(_headGoalY, 13f, 0.62f, dt), -64f, 64f);
+            _headPitch = snap ? wantPitch : Mathf.Clamp(_headPitchS.Step(_headGoalP, 13f, 0.66f, dt), -20f, 22f);
             float eyeRate = _dartFast ? 60f : 26f;
             float wantEyeYaw = Mathf.Clamp(lookYaw - _chestYaw - _headYaw + _dartYaw, -34, 34);
             float wantEyePitch = Mathf.Clamp(lookPitch - _headPitch + _dartPitch, -20, 22);
@@ -466,11 +502,134 @@ namespace SLA.Game
 
             // ---- 5 badge
             SwingBadge(dt, snap);
+            Secondary(dt, snap, inhale);
 
             Compose(hipOffset);
             ApplyShapes();
             PlaceBadge();
             PushLook();
+        }
+
+        // ================================================================ (2026-12-03) brows and secondary motion
+        /// <summary>The brows' colour for a skin colour: the same hue, richer and much darker (reads on every palette).</summary>
+        public static Color BrowTint(Color skin)
+        {
+            Color.RGBToHSV(skin, out float h, out float s, out float v);
+            return Color.HSVToRGB(h, Mathf.Clamp01(s * 1.15f + 0.25f), v * 0.36f);
+        }
+
+        static FounderRig _rig; static bool _rigLooked;
+        /// <summary>The forge's manifest in Resources (the lids' and brows' angles), or null.</summary>
+        public static FounderRig Rig
+        {
+            get
+            {
+                if (!_rigLooked)
+                {
+                    _rigLooked = true;
+                    var ta = Resources.Load<TextAsset>("SLA/Characters/Founder.rig");
+                    if (ta) { try { _rig = JsonUtility.FromJson<FounderRig>(ta.text); } catch (Exception e) { Debug.LogWarning("[SLA] founder: Founder.rig.json unreadable: " + e.Message); } }
+                }
+                return _rig;
+            }
+        }
+
+        const float BrowGap = 4f;
+        /// <summary>(tests) This frame's smallest angle between a brow's lower edge and its upper lid's edge (deg, about the eye).</summary>
+        public float BrowMargin { get; private set; } = 99f;
+
+        /// <summary>Raise a brow (both of its up shapes alike) until its lower edge is BrowGap above the upper lid's edge: a lid
+        /// opened wide (panic, surprise, a look up) would otherwise rise in front of it. The angles are about the eye's centre,
+        /// which is the lid's axis and the brow's (the forge turns the brow shapes about it).</summary>
+        void BrowGuard(string side, FounderRig.Brow b, FounderRig.Eye e, float lid)
+        {
+            if (b == null || b.low == null || b.low.Length < 3 || e == null || b.up <= 0) return;
+            string iu = "browInnerUp" + side, ou = "browOuterUp" + side, dn = "browDown" + side;
+            if (!_keys.ContainsKey(iu) || !_keys.ContainsKey(ou) || !_keys.ContainsKey(dn)) return;
+            float edge = e.upperEdge - lid;
+            float Th(int k) { float t = k * .5f; return b.low[k] + b.up * (_keys[iu] * (1 - .75f * t) + _keys[ou] * (.25f + .75f * t)) - b.down * _keys[dn] * (1 - .45f * t); }
+            float need = 0;
+            for (int k = 0; k < 3; k++) need = Mathf.Max(need, edge + BrowGap - Th(k));
+            if (need > 0) { float add = need / (1.25f * b.up); Key(iu, add); Key(ou, add); }
+            for (int k = 0; k < 3; k++) BrowMargin = Mathf.Min(BrowMargin, Th(k) - edge);
+        }
+
+        /// <summary>A damped spring (semi-implicit, sub-stepped). force: an extra acceleration (inertia).</summary>
+        struct Spring
+        {
+            public float x, v;
+            public void Reset(float to) { x = to; v = 0; }
+            public float Step(float target, float w, float z, float dt, float force = 0f)
+            {
+                int n = Mathf.Max(1, Mathf.CeilToInt(dt * w / 0.2f)); float h = dt / n;
+                for (int i = 0; i < n; i++) { v += (w * w * (target - x) - 2f * z * w * v + force) * h; x += v * h; }
+                return x;
+            }
+        }
+        Spring _headYawS, _headPitchS, _chestS, _leanS, _bellyS, _reelS, _twistS;
+        float _headGoalY, _headGoalP, _headWait, _prevFwd, _accF, _exert, _breathPh, _yaw1, _yawRate1;
+        bool _leanInit, _secInit;
+        Vector3 _micD, _micV, _tip1, _tipV1, _sp1, _spV1, _micBoom; bool _secVel;
+        const float HeadLag = 0.11f;
+        /// <summary>(tests) This frame's secondary motion (deg): the stop/start lean, the mic boom's swing, the belly, the reel, the card's twist.</summary>
+        public float Lean { get; private set; }
+        public float MicSwing { get; private set; }
+        public float BellyDeg => _bellyS.x;
+        public float ReelDeg => _reelS.x;
+        public float Twist { get; private set; }
+        /// <summary>(tests) How hard the founder is breathing after running (0..1).</summary>
+        public float Exertion => _exert;
+
+        /// <summary>The springs on the mic boom, the belly, the badge reel and the card's twist, driven by how the body moved
+        /// over the last frames (as last composed: applied in this frame's compose). Each observer simulates them; nothing is
+        /// replicated.</summary>
+        void Secondary(float dt, bool snap, float inhale)
+        {
+            Vector3 tip = _t[(int)J.Mouth].position, sp = _t[(int)J.Spine].position;
+            float yaw = transform.eulerAngles.y;
+            if (snap || !_secInit || dt <= 1e-4f)
+            {
+                _tip1 = tip; _sp1 = sp; _tipV1 = _spV1 = Vector3.zero; _secVel = false; _yaw1 = yaw; _yawRate1 = 0;
+                _micD = _micV = Vector3.zero; _bellyS.Reset(0); _reelS.Reset(0); _twistS.Reset(0); _secInit = true;
+                MicSwing = 0; Twist = 0;
+                return;
+            }
+            // each frame's velocity over its own dt, then their difference: uneven frames at a steady speed give no
+            // acceleration (a second difference over one dt^2 read 16 ms then 14 ms frames at 5 m/s as ~70 m/s^2)
+            Vector3 vTip = (tip - _tip1) / dt, vSp = (sp - _sp1) / dt;
+            if (!_secVel) { _tipV1 = vTip; _spV1 = vSp; _secVel = true; }   // the first frame after a reset: no kick if already moving
+            Vector3 aTip = (vTip - _tipV1) / dt, aSp = (vSp - _spV1) / dt;
+            _tip1 = tip; _sp1 = sp; _tipV1 = vTip; _spV1 = vSp;
+            if (aTip.sqrMagnitude > 3600f || aSp.sqrMagnitude > 3600f) aTip = aSp = Vector3.zero;   // a snap (respawn, a correction)
+            float yawRate = Mathf.DeltaAngle(_yaw1, yaw) / dt; _yaw1 = yaw;
+            float yawAcc = Mathf.Clamp((yawRate - _yawRate1) / dt, -3000f, 3000f); _yawRate1 = yawRate;
+            if (Mathf.Abs(yawRate) > 2000f) yawAcc = 0;
+
+            // the mic: a stiff, lightly damped boom from its hinge at the ear cup; its tip lags what the head does
+            float len = _micBoom.magnitude;
+            if (len > 0.02f)
+            {
+                var bn = _micBoom / len;
+                var a = Quaternion.Inverse(_d[(int)J.Head]) * (Quaternion.Inverse(transform.rotation) * aTip);
+                a -= bn * Vector3.Dot(a, bn);
+                const float w = 14f, z = 0.2f;
+                int n = Mathf.Max(1, Mathf.CeilToInt(dt * w / 0.2f)); float h = dt / n;
+                for (int i = 0; i < n; i++) { _micV += (-w * w * _micD - 2f * z * w * _micV - a) * h; _micD += _micV * h; }
+                _micD -= bn * Vector3.Dot(_micD, bn); _micV -= bn * Vector3.Dot(_micV, bn);
+                if (_micD.magnitude > 0.25f * len) { _micD = _micD.normalized * (0.25f * len); _micV *= 0.5f; }
+                Pre(J.Mic, Quaternion.FromToRotation(_micBoom, _micBoom + _micD));
+                MicSwing = Mathf.Atan2(_micD.magnitude, len) * Mathf.Rad2Deg;
+            }
+            // the belly and the badge reel lag the body's ups and downs (each step, a stop); the belly breathes a little
+            float up = Vector3.Dot(aSp, transform.up);
+            _bellyS.Step(-0.8f * inhale, 15f, 0.22f, dt, 45f * up);
+            if (Mathf.Abs(_bellyS.x) > 6f) { _bellyS.x = Mathf.Clamp(_bellyS.x, -6f, 6f); _bellyS.v *= 0.5f; }
+            Pre(J.Belly, R(Rt, _bellyS.x));
+            _reelS.Step(0f, 18f, 0.3f, dt, 40f * up);
+            if (Mathf.Abs(_reelS.x) > 8f) { _reelS.x = Mathf.Clamp(_reelS.x, -8f, 8f); _reelS.v *= 0.5f; }
+            Pre(J.BadgeReel, R(Rt, _reelS.x));
+            // the card twists on its clip when the body turns sharply, and spins back
+            Twist = Mathf.Clamp(_twistS.Step(0f, 9f, 0.15f, dt, -0.5f * yawAcc), -40f, 40f);
         }
 
         // ================================================================ the head's contact shadow (SLA/Character _HeadOcc)
@@ -664,10 +823,10 @@ namespace SLA.Game
         public sealed class FaceDef { public string name; public float upR, upL, loR, loL, jaw, eyeYaw, eyePitch; public (string k, float w)[] keys = Array.Empty<(string, float)>(); }
         static readonly FaceDef[] Presets =
         {
-            new() { name = "deadpan", upR = 8, upL = 8, loR = -3, loL = -3, keys = new[] { ("mouthPress", .15f) } },
-            new() { name = "pleased", upR = 6, upL = 6, loR = -14, loL = -14, keys = new[] { ("mouthSmileLeft", .8f), ("mouthSmileRight", .8f) } },
-            new() { name = "suspicious", upR = -4, upL = 16, loR = -4, loL = -14, eyeYaw = 14, keys = new[] { ("mouthPress", .6f), ("mouthFrownLeft", .4f) } },
-            new() { name = "panic", upR = -30, upL = -30, loR = 12, loL = 12, jaw = 11, keys = new[] { ("mouthOpenModel", .85f), ("mouthStretchLeft", .5f), ("mouthStretchRight", .5f) } },
+            new() { name = "deadpan", upR = 8, upL = 8, loR = -3, loL = -3, keys = new[] { ("mouthPress", .15f), ("browDownLeft", .15f), ("browDownRight", .15f) } },
+            new() { name = "pleased", upR = 6, upL = 6, loR = -14, loL = -14, keys = new[] { ("mouthSmileLeft", .8f), ("mouthSmileRight", .8f), ("browOuterUpLeft", .35f), ("browOuterUpRight", .35f), ("browInnerUpLeft", .1f), ("browInnerUpRight", .1f) } },
+            new() { name = "suspicious", upR = -4, upL = 16, loR = -4, loL = -14, eyeYaw = 14, keys = new[] { ("mouthPress", .6f), ("mouthFrownLeft", .4f), ("browDownLeft", .7f), ("browOuterUpRight", .5f), ("browInnerUpRight", .3f) } },
+            new() { name = "panic", upR = -30, upL = -30, loR = 12, loL = 12, jaw = 11, keys = new[] { ("mouthOpenModel", .85f), ("mouthStretchLeft", .5f), ("mouthStretchRight", .5f), ("browInnerUpLeft", .9f), ("browInnerUpRight", .9f), ("browOuterUpLeft", .5f), ("browOuterUpRight", .5f) } },
         };
         /// <summary>The expressions table: the moods (by name), the other faces, the blink's lid angles and the jaw's range.</summary>
         public sealed class FaceSet
@@ -772,8 +931,19 @@ namespace SLA.Game
             // lids follow the gaze a little (looking down lowers the upper lid), then the blink closes them
             float gUp = Mathf.Clamp(_eyePitch, -20, 22) * .5f, gLo = Mathf.Clamp(_eyePitch, -20, 22) * .3f;
             float bUp = set?.BlinkUp ?? 48f, bLo = set?.BlinkLo ?? -12f;
-            Pre(J.LidUpR, R(Rt, Mathf.Lerp(upR + gUp, bUp, blink))); Pre(J.LidLoR, R(Rt, Mathf.Lerp(loR + gLo, bLo, blink)));
-            Pre(J.LidUpL, R(Rt, Mathf.Lerp(upL + gUp, bUp, blink))); Pre(J.LidLoL, R(Rt, Mathf.Lerp(loL + gLo, bLo, blink)));
+            float lidR = Mathf.Lerp(upR + gUp, bUp, blink), lidL = Mathf.Lerp(upL + gUp, bUp, blink);
+            Pre(J.LidUpR, R(Rt, lidR)); Pre(J.LidLoR, R(Rt, Mathf.Lerp(loR + gLo, bLo, blink)));
+            Pre(J.LidUpL, R(Rt, lidL)); Pre(J.LidLoL, R(Rt, Mathf.Lerp(loL + gLo, bLo, blink)));
+            // (2026-12-03) the brows: the face's, a lift on loud syllables, a dip with each blink; then never under the lid's edge
+            if (_speech > .02f)
+            {
+                float bl = _speech * syll * .16f;
+                Key("browInnerUpLeft", bl); Key("browInnerUpRight", bl); Key("browOuterUpLeft", bl * .6f); Key("browOuterUpRight", bl * .6f);
+            }
+            Key("browDownLeft", blink * .25f); Key("browDownRight", blink * .25f);
+            BrowMargin = 99f;
+            var rig = Rig;
+            if (rig?.brows != null && rig.eyes != null) { BrowGuard("Right", rig.brows.R, rig.eyes.R, lidR); BrowGuard("Left", rig.brows.L, rig.eyes.L, lidL); }
         }
 
         void Key(string k, float w) { if (_keys.ContainsKey(k)) _keys[k] = Mathf.Clamp01(_keys[k] + w); }
@@ -830,7 +1000,7 @@ namespace SLA.Game
                 if ((J)i == J.Badge)
                 {
                     // the card hangs from its clip in the model's upright frame (gravity), not the hips' (a lean)
-                    _d[i] = R(Rt, -_swX) * R(Fw, _swZ);
+                    _d[i] = R(Rt, -_swX) * R(Fw, _swZ) * R(Up, Twist);
                     _t[i].localPosition = _badgeLocal;
                 }
                 if ((J)i == J.Hips) _t[i].position = transform.TransformPoint(_restPos[i] + hipOffset);
@@ -880,6 +1050,7 @@ namespace SLA.Game
             {
                 if (_skinSlot >= 0) { _mpb.Clear(); _body.GetPropertyBlock(_mpb, _skinSlot); _mpb.SetColor("_BaseColor", o.Body); _body.SetPropertyBlock(_mpb, _skinSlot); }
                 if (_poloSlot >= 0) { _mpb.Clear(); _body.GetPropertyBlock(_mpb, _poloSlot); _mpb.SetColor("_BaseColor", o.Polo); _body.SetPropertyBlock(_mpb, _poloSlot); }
+                if (_browSlot >= 0) { _mpb.Clear(); _body.GetPropertyBlock(_mpb, _browSlot); _mpb.SetColor("_BaseColor", BrowTint(o.Body)); _body.SetPropertyBlock(_mpb, _browSlot); }
             }
             if (hatChanged) SetHat(o.Hat);
         }

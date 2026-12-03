@@ -27,7 +27,7 @@ BRIM_SPAN, BRIM_LEN = 78.0, 0.118          # degrees each side of the front; met
 
 def zcut(p):
     """The brim's root rides on the brow just over the eyes, the back over the nape."""
-    return -0.085 - (p.y + 0.17) * 0.15
+    return -0.071 - (p.y + 0.17) * 0.15                  # (2026-12-03: 14 mm up, clear of the brows when raised)
 
 
 def build(head):

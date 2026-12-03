@@ -29,7 +29,7 @@ Material:
         m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
-    - _AO: 0.45
+    - _AO: 1
     - _ChinShadow: 0
     - _Cull: 0
     - _Grime: 0

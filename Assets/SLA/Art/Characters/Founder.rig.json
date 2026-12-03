@@ -3,8 +3,8 @@
  "source": "Founder_Character.fbx",
  "scale": 1.90402,
  "eyeHeight": 1.62,
- "vertices": 15396,
- "triangles": 29919,
+ "vertices": 16326,
+ "triangles": 31767,
  "materials": [
   "FND_Skin",
   "FND_Mouth",
@@ -22,7 +22,9 @@
   "FND_Button",
   "FND_EyeWhite",
   "FND_Iris",
-  "FND_Pupil"
+  "FND_Pupil",
+  "FND_Brow",
+  "FND_Gum"
  ],
  "shapes": [
   "mouthOpenModel",
@@ -35,7 +37,13 @@
   "mouthFunnel",
   "mouthPress",
   "mouthUpperUp",
-  "tongueOut"
+  "tongueOut",
+  "browInnerUpLeft",
+  "browOuterUpLeft",
+  "browDownLeft",
+  "browInnerUpRight",
+  "browOuterUpRight",
+  "browDownRight"
  ],
  "bones": [
   {
@@ -309,6 +317,21 @@
    ]
   },
   {
+   "name": "Mic",
+   "parent": "Head",
+   "deform": true,
+   "head": [
+    0.31284,
+    1.48937,
+    0.04571
+   ],
+   "tail": [
+    0.12231,
+    1.38342,
+    0.30465
+   ]
+  },
+  {
    "name": "UpperArm.R",
    "parent": "Chest",
    "deform": true,
@@ -426,6 +449,21 @@
     -0.88508,
     1.25479,
     0.00888
+   ]
+  },
+  {
+   "name": "Belly",
+   "parent": "Spine",
+   "deform": true,
+   "head": [
+    -0.0,
+    0.99059,
+    0.05751
+   ],
+   "tail": [
+    -0.0,
+    0.99059,
+    0.25751
    ]
   },
   {
@@ -588,6 +626,26 @@
    0.21437
   ],
   "width": 0.19152
+ },
+ "brows": {
+  "R": {
+   "low": [
+    48.71,
+    54.1,
+    48.99
+   ],
+   "up": 20.0,
+   "down": 10.0
+  },
+  "L": {
+   "low": [
+    48.71,
+    54.1,
+    48.99
+   ],
+   "up": 20.0,
+   "down": 10.0
+  }
  },
  "blend": "ArtSource/Blender/Founder_Creator.blend"
 }

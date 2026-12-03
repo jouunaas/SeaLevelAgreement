@@ -17,7 +17,8 @@ namespace SLA.Game
         static readonly float[] Cloth  = { 0.42f, 0.25f, 0.30f, 0.30f, 0.55f, 2.4f, 0.80f, 0.65f };
         static readonly float[] Hard   = { 0.32f, 0.10f, 0.20f, 0.10f, 0.55f, 3.2f, 0.80f, 0.50f };
         static readonly float[] Eye    = { 0.50f, 0.00f, 0.00f, 0.00f, 0.00f, 3.0f, 0.20f, 0.00f };   // (its baked shade would turn with the eyeball)
-        static readonly float[] Mouth  = { 0.45f, 0.35f, 0.30f, 0.00f, 0.00f, 3.0f, 0.45f, 0.00f };
+        static readonly float[] Mouth  = { 0.45f, 0.35f, 0.30f, 0.00f, 0.00f, 3.0f, 1.00f, 0.00f };   // (ao 1: the forge's depth darkening, the throat)
+        static readonly float[] Brow   = { 0.45f, 0.15f, 0.25f, 0.25f, 0.30f, 3.0f, 0.60f, 0.00f };
         static readonly float[] Tooth  = { 0.50f, 0.20f, 0.00f, 0.00f, 0.10f, 3.0f, 0.25f, 0.00f };
 
         static float[] Kind(string key)
@@ -27,7 +28,8 @@ namespace SLA.Game
                 case "FND_Skin": return Skin;
                 case "FND_Polo": case "FND_Shorts": return Cloth;
                 case "FND_EyeWhite": case "FND_Iris": case "FND_Pupil": return Eye;
-                case "FND_Mouth": case "FND_Tongue": return Mouth;
+                case "FND_Mouth": case "FND_Tongue": case "FND_Gum": return Mouth;
+                case "FND_Brow": return Brow;
                 case "FND_Tooth": return Tooth;
                 default: return Hard;   // headset, clogs, reel, clip, card, buttons
             }

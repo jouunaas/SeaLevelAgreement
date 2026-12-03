@@ -61,6 +61,7 @@ Transform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
+  - {fileID: 7587791303786682128}
   - {fileID: 2689086623232210050}
   m_Father: {fileID: 339795351565070424}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
@@ -126,6 +127,37 @@ Transform:
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 777760971736059610}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &1558038573780594475
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 7587791303786682128}
+  m_Layer: 0
+  m_Name: Belly
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &7587791303786682128
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1558038573780594475}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0.000000054007593, y: 0.66315734, z: 0.74848, w: 0.00000005301727}
+  m_LocalPosition: {x: -0, y: 0.13373128, z: 0.046520058}
+  m_LocalScale: {x: 1, y: 0.9999999, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 2866889722746369085}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &2642882979258568497
 GameObject:
@@ -570,6 +602,37 @@ Transform:
   m_Children: []
   m_Father: {fileID: 777760971736059610}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &4895000035046998777
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 6391237631323199634}
+  m_Layer: 0
+  m_Name: Mic
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &6391237631323199634
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4895000035046998777}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0.25271085, y: 0.556855, z: 0.76982754, w: 0.18279856}
+  m_LocalPosition: {x: 0.31284267, y: 0.08992017, z: 0.017149724}
+  m_LocalScale: {x: 0.9999999, y: 0.9999995, z: 0.9999999}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 777760971736059610}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &4954808630605798080
 GameObject:
   m_ObjectHideFlags: 0
@@ -831,6 +894,7 @@ Transform:
   - {fileID: 5549446592359904481}
   - {fileID: 2374379049174003689}
   - {fileID: 4502717801215145978}
+  - {fileID: 6391237631323199634}
   - {fileID: 273752700001589573}
   m_Father: {fileID: 8423418367226082010}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
@@ -1194,6 +1258,8 @@ SkinnedMeshRenderer:
   - {fileID: 2100000, guid: 964c3246e4e351f4aaf0d0cb64b95b92, type: 2}
   - {fileID: 2100000, guid: a58b959ef56da3d469fa41e2186b4356, type: 2}
   - {fileID: 2100000, guid: aa3a42b2d4e51934db32f5e8e9d069b4, type: 2}
+  - {fileID: 2100000, guid: ae604cc5be3807d42bb544f490066b37, type: 2}
+  - {fileID: 2100000, guid: 62ce8b07410a6824bbb9bd80655e9ae2, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -1240,6 +1306,7 @@ SkinnedMeshRenderer:
   - {fileID: 4232220943104185685}
   - {fileID: 273752700001589573}
   - {fileID: 732951778327644204}
+  - {fileID: 6391237631323199634}
   - {fileID: 94868759086678643}
   - {fileID: 2103046348801796879}
   - {fileID: 3818205192881054695}
@@ -1248,6 +1315,7 @@ SkinnedMeshRenderer:
   - {fileID: 8043034639964061700}
   - {fileID: 2297491166037217170}
   - {fileID: 2883157427778404714}
+  - {fileID: 7587791303786682128}
   - {fileID: 7149713764113109886}
   - {fileID: 5521514457563419628}
   - {fileID: 775730443948855101}
@@ -1257,6 +1325,12 @@ SkinnedMeshRenderer:
   - {fileID: 5256512560293512356}
   - {fileID: 6346592889442113177}
   m_BlendShapeWeights:
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
   - 0
   - 0
   - 0

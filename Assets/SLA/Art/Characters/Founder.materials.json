@@ -1,4 +1,15 @@
 {
+  "FND_Brow": {
+    "color": [
+      0.2,
+      0.15,
+      0.13
+    ],
+    "metallic": 0.0,
+    "smoothness": 0.3,
+    "grime": 0.0,
+    "emission": null
+  },
   "FND_Button": {
     "color": [
       0.86,
@@ -62,6 +73,17 @@
     ],
     "metallic": 0.0,
     "smoothness": 0.85,
+    "grime": 0.0,
+    "emission": null
+  },
+  "FND_Gum": {
+    "color": [
+      0.8,
+      0.38,
+      0.42
+    ],
+    "metallic": 0.0,
+    "smoothness": 0.55,
     "grime": 0.0,
     "emission": null
   },

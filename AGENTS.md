@@ -77,6 +77,20 @@ bake: the prop bake's short grazing rays read the Tripo mesh's lumps as dirt. Th
 from the DepthNormals pass (`Renderer.asset`, `Source: 1`): with depth-reconstructed normals every smooth mesh gets
 per-triangle facets. A shader that draws opaque geometry here needs a DepthNormals pass.
 
+Brows, mouth and springs (2026-12-03):
+
+- **Brows:** the forge builds the brows on a shell just outside each upper lid, because hats cover the forehead.
+  The manifest's `brows` block gives their lower edge's angles. `FounderActor.BrowGuard` keeps them 4 degrees
+  above the lids.
+- **Clearance:** after a brow or face change, re-forge the hats (`sla.sh forge hat_beanie hat_cap`) and read their
+  `CLEAR brows` line.
+- **New joints:** `Mic` (the boom's hinge) and `Belly` (soft, the polo's front) are optional in `FounderActor`
+  (stand-ins when absent). The graft keeps Belly's whole share.
+- **Asset order:** forge (writes `Founder.blend`, which the hats read), then the hats, then
+  `creator.sh body founder_body face install`.
+- **Hand-ticked shots:** a camera render after `FounderActor.Tick` in the same frame shows the last frame's
+  skinning (bones and blend shapes). `yield return null` before each shot.
+
 Gotchas found while building it: bash heredocs with apostrophes in the body break (`unexpected EOF`): write edit
 scripts to a file and run them with `py -3.11`. `python` is not on PATH; use `py -3.11`. Vertex colours must be
 converted with `Color.linear` (Linear project). A bot's one-frame key press must survive one `Update`.

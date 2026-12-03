@@ -53,6 +53,22 @@ class Head:
             self.by_mat.setdefault(mats[p.material_index], set()).update(p.vertices)
         cups = [self.pts[i] for i in self.by_mat.get("FND_Headset", ()) if abs(self.pts[i].x) > 0.22]
         eyes = [self.pts[i] for n in ("FND_EyeWhite", "FND_Iris") for i in self.by_mat.get(n, ())]
+        # (2026-12-03) the brows, at rest and raised as far as a face takes them (browInnerUp + browOuterUp at 0.8:
+        # 20 degrees up about the eye): a hat's hem must clear them, or the brows vanish under it
+        self.brows = []
+        kb = me.shape_keys.key_blocks if me.shape_keys else None
+        for i in self.by_mat.get("FND_Brow", ()):
+            self.brows.append(self.pts[i])
+            if kb is None:
+                continue
+            for sd in ("Left", "Right"):
+                a, b = kb.get("browInnerUp" + sd), kb.get("browOuterUp" + sd)
+                if a is None or b is None:
+                    continue
+                base = me.vertices[i].co
+                d = (a.data[i].co - base) * 0.8 + (b.data[i].co - base) * 0.8
+                if d.length > 1e-6:
+                    self.brows.append(mw @ (base + d) - self.hat)
         print("HEAD hat bone at founder (%.4f, %.4f, %.4f); ear cups top z %.3f (hat space); eyes top z %.3f, front y %.3f"
               % (self.hat.x, self.hat.y, self.hat.z, max(p.z for p in cups), max(p.z for p in eyes), min(p.y for p in eyes)))
         self.shown = False
@@ -184,6 +200,9 @@ class Head:
             ds = [bvh.find_nearest(self.pts[i])[3] for n in names for i in self.by_mat.get(n, ()) if sel(self.pts[i])]
             ds = [d for d in ds if d is not None]
             print("CLEAR %-8s nearest %.4f m %s" % (label, min(ds), "OK" if min(ds) > 0.003 else "TOUCHES"))
+        if self.brows:
+            ds = [d for d in (bvh.find_nearest(p)[3] for p in self.brows) if d is not None]
+            print("CLEAR %-8s nearest %.4f m %s" % ("brows", min(ds), "OK" if min(ds) > 0.003 else "TOUCHES"))
 
     def remove(self):
         meshes, arms = [self.body.data], [self.arm.data]
