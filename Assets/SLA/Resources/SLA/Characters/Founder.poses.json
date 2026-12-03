@@ -1,0 +1,469 @@
+{
+ "version": 1,
+ "note": "The founder's motions and hold poses (the Creator's Animate tab; Post copies this to Assets/SLA/Resources/SLA/Characters/Founder.poses.json). motions: the game's own (idle ... crane), each a tuning ADDED to the coded motion while it plays; holds: named poses eased in over the motion (the Creator, later emotes), with a face of faces.json. joints: degrees [x bend about the right axis, y turn about up, z tilt about forward] in the axes of the body part the joint belongs to (arms: the chest's, legs: the hips'), applied down the chain (a forearm's bend adds to its upper arm's): on an arm hanging down, Bend swings it forward; on an arm raised to the side, Tilt folds it up or in; wiggle: a joint swung about one axis (0 x, 1 y, 2 z) by deg at hz; drop: the hips lowered (m).",
+ "motions": [
+  {
+   "name": "idle",
+   "joints": {},
+   "wiggle": []
+  },
+  {
+   "name": "walk",
+   "joints": {},
+   "wiggle": []
+  },
+  {
+   "name": "run",
+   "joints": {},
+   "wiggle": []
+  },
+  {
+   "name": "carry",
+   "joints": {},
+   "wiggle": []
+  },
+  {
+   "name": "point",
+   "joints": {},
+   "wiggle": []
+  },
+  {
+   "name": "badge",
+   "joints": {},
+   "wiggle": []
+  },
+  {
+   "name": "swim",
+   "joints": {},
+   "wiggle": []
+  },
+  {
+   "name": "climb",
+   "joints": {},
+   "wiggle": []
+  },
+  {
+   "name": "winch",
+   "joints": {
+    "UpperArm.R": [
+     -52,
+     0,
+     8
+    ],
+    "ForeArm.R": [
+     -38,
+     0,
+     0
+    ],
+    "UpperArm.L": [
+     -48,
+     0,
+     -8
+    ],
+    "ForeArm.L": [
+     -42,
+     0,
+     0
+    ],
+    "Spine": [
+     9,
+     0,
+     0
+    ],
+    "Thigh.R": [
+     -10,
+     0,
+     0
+    ],
+    "Calf.R": [
+     14,
+     0,
+     0
+    ],
+    "Thigh.L": [
+     7,
+     0,
+     0
+    ]
+   },
+   "wiggle": [
+    {
+     "joint": "UpperArm.R",
+     "axis": 0,
+     "deg": 14,
+     "hz": 0.8,
+     "phase": 0
+    },
+    {
+     "joint": "UpperArm.R",
+     "axis": 2,
+     "deg": 9,
+     "hz": 0.8,
+     "phase": 1.571
+    },
+    {
+     "joint": "ForeArm.R",
+     "axis": 0,
+     "deg": 10,
+     "hz": 0.8,
+     "phase": 1.571
+    },
+    {
+     "joint": "Chest",
+     "axis": 1,
+     "deg": 4,
+     "hz": 0.8,
+     "phase": 0
+    }
+   ]
+  },
+  {
+   "name": "crane",
+   "joints": {
+    "UpperArm.R": [
+     -36,
+     0,
+     6
+    ],
+    "ForeArm.R": [
+     -58,
+     0,
+     0
+    ],
+    "UpperArm.L": [
+     -36,
+     0,
+     -6
+    ],
+    "ForeArm.L": [
+     -58,
+     0,
+     0
+    ],
+    "Spine": [
+     6,
+     0,
+     0
+    ]
+   },
+   "wiggle": [
+    {
+     "joint": "ForeArm.R",
+     "axis": 0,
+     "deg": 6,
+     "hz": 0.5,
+     "phase": 0
+    },
+    {
+     "joint": "ForeArm.L",
+     "axis": 0,
+     "deg": 4,
+     "hz": 0.35,
+     "phase": 1
+    }
+   ]
+  }
+ ],
+ "holds": [
+  {
+   "name": "wave",
+   "face": "happy",
+   "drop": 0,
+   "joints": {
+    "UpperArm.R": [
+     0,
+     0,
+     150
+    ],
+    "ForeArm.R": [
+     0,
+     0,
+     35
+    ],
+    "Head": [
+     0,
+     0,
+     -4
+    ]
+   },
+   "wiggle": [
+    {
+     "joint": "ForeArm.R",
+     "axis": 2,
+     "deg": 22,
+     "hz": 1.8,
+     "phase": 0
+    }
+   ]
+  },
+  {
+   "name": "shrug",
+   "face": "deadpan",
+   "drop": 0,
+   "joints": {
+    "UpperArm.R": [
+     -15,
+     0,
+     22
+    ],
+    "ForeArm.R": [
+     -65,
+     0,
+     0
+    ],
+    "UpperArm.L": [
+     -15,
+     0,
+     -22
+    ],
+    "ForeArm.L": [
+     -65,
+     0,
+     0
+    ],
+    "Neck": [
+     0,
+     0,
+     8
+    ],
+    "Chest": [
+     -3,
+     0,
+     0
+    ]
+   },
+   "wiggle": []
+  },
+  {
+   "name": "thumbs_up",
+   "face": "pleased",
+   "drop": 0,
+   "joints": {
+    "UpperArm.R": [
+     -45,
+     0,
+     6
+    ],
+    "ForeArm.R": [
+     -65,
+     0,
+     0
+    ],
+    "Hand.R": [
+     0,
+     0,
+     -35
+    ]
+   },
+   "wiggle": []
+  },
+  {
+   "name": "salute",
+   "face": "deadpan",
+   "drop": 0,
+   "joints": {
+    "UpperArm.R": [
+     -25,
+     0,
+     62
+    ],
+    "ForeArm.R": [
+     0,
+     0,
+     115
+    ]
+   },
+   "wiggle": []
+  },
+  {
+   "name": "cross_arms",
+   "face": "suspicious",
+   "drop": 0,
+   "joints": {
+    "UpperArm.R": [
+     -25,
+     -15,
+     0
+    ],
+    "ForeArm.R": [
+     -65,
+     -80,
+     0
+    ],
+    "UpperArm.L": [
+     -25,
+     15,
+     0
+    ],
+    "ForeArm.L": [
+     -65,
+     80,
+     0
+    ],
+    "Chest": [
+     -4,
+     0,
+     0
+    ]
+   },
+   "wiggle": []
+  },
+  {
+   "name": "hands_on_hips",
+   "face": "pleased",
+   "drop": 0,
+   "joints": {
+    "UpperArm.R": [
+     10,
+     0,
+     35
+    ],
+    "ForeArm.R": [
+     0,
+     0,
+     -85
+    ],
+    "UpperArm.L": [
+     10,
+     0,
+     -35
+    ],
+    "ForeArm.L": [
+     0,
+     0,
+     85
+    ]
+   },
+   "wiggle": []
+  },
+  {
+   "name": "think",
+   "face": "focused",
+   "drop": 0,
+   "joints": {
+    "UpperArm.R": [
+     -50,
+     0,
+     4
+    ],
+    "ForeArm.R": [
+     -120,
+     0,
+     0
+    ],
+    "Head": [
+     8,
+     0,
+     6
+    ],
+    "UpperArm.L": [
+     -25,
+     0,
+     -4
+    ],
+    "ForeArm.L": [
+     -80,
+     0,
+     0
+    ]
+   },
+   "wiggle": []
+  },
+  {
+   "name": "celebrate",
+   "face": "happy",
+   "drop": 0,
+   "joints": {
+    "UpperArm.R": [
+     0,
+     0,
+     160
+    ],
+    "UpperArm.L": [
+     0,
+     0,
+     -160
+    ],
+    "ForeArm.R": [
+     0,
+     0,
+     20
+    ],
+    "ForeArm.L": [
+     0,
+     0,
+     -20
+    ]
+   },
+   "wiggle": [
+    {
+     "joint": "UpperArm.R",
+     "axis": 2,
+     "deg": 12,
+     "hz": 2.2,
+     "phase": 0
+    },
+    {
+     "joint": "UpperArm.L",
+     "axis": 2,
+     "deg": 12,
+     "hz": 2.2,
+     "phase": 3.1416
+    }
+   ]
+  },
+  {
+   "name": "sit",
+   "face": "sleepy",
+   "drop": 0.42,
+   "joints": {
+    "Thigh.R": [
+     -85,
+     0,
+     0
+    ],
+    "Thigh.L": [
+     -85,
+     0,
+     0
+    ],
+    "Calf.R": [
+     85,
+     0,
+     0
+    ],
+    "Calf.L": [
+     85,
+     0,
+     0
+    ],
+    "Spine": [
+     -6,
+     0,
+     0
+    ],
+    "UpperArm.R": [
+     -25,
+     0,
+     0
+    ],
+    "UpperArm.L": [
+     -25,
+     0,
+     0
+    ],
+    "ForeArm.R": [
+     -40,
+     0,
+     0
+    ],
+    "ForeArm.L": [
+     -40,
+     0,
+     0
+    ]
+   },
+   "wiggle": []
+  }
+ ]
+}
