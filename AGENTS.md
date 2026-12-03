@@ -90,6 +90,14 @@ Brows, mouth and springs (2026-12-03):
   `creator.sh body founder_body face install`.
 - **Hand-ticked shots:** a camera render after `FounderActor.Tick` in the same frame shows the last frame's
   skinning (bones and blend shapes). `yield return null` before each shot.
+- **The founder's vertex colour** (premium pass): r = AO; g, b, a = 1 - the lash line, the cheeks, the lips'
+  inside. Store a mask inverted, so white (or no colour) means none; `FounderActor.HasFaceMasks` turns the skin's
+  mask terms off for a body without them. Write new masks after `ao()` (it and `mouth_depth` rewrite rgb). Bound a
+  mask in all three axes: one bounded in x and z only reached the back of the head. The strengths are in
+  `FounderLook`.
+- **Eye shader data:** `FounderActor.PushEyes` puts the eyes and lid edges on the renderer's own property block.
+  The eye slots read it, because only the skin, polo, brow and card slots have blocks of their own. The mouth
+  (`_MouthC`, `PushMouth`) and the mask gate (`_Lash`/`_Blush`/`_InnerLip` 0) go on the skin slot's own block.
 
 Gotchas found while building it: bash heredocs with apostrophes in the body break (`unexpected EOF`): write edit
 scripts to a file and run them with `py -3.11`. `python` is not on PATH; use `py -3.11`. Vertex colours must be

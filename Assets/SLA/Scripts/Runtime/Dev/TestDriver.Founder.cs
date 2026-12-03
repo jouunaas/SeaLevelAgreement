@@ -351,6 +351,53 @@ namespace SLA.Dev
             yield return null;
             BrowShot("founder_brows_cap_surprised", capped);
             capped.FaceOverride = null;
+
+            // (2026-12-03, the premium pass) the look's data, then the eyes close up (into the shot's camera, to the side,
+            // mid-blink, wide open) and the polo's knit
+            {
+                var smr0 = shot.GetComponentInChildren<SkinnedMeshRenderer>(); var mesh0 = smr0 ? smr0.sharedMesh : null;
+                int lash = 0, blush = 0, inner = 0;
+                if (mesh0 && mesh0.isReadable) foreach (var c in mesh0.colors) { if (c.g < 0.5f) lash++; if (c.b < 0.7f) blush++; if (c.a < 0.5f) inner++; }   // (stored inverted)
+                var bare = new Mesh { vertices = new[] { Vector3.zero, Vector3.right, Vector3.up }, triangles = new[] { 0, 1, 2 } };
+                bool gate = shot.FaceMasks && !FounderActor.HasFaceMasks(bare); UnityEngine.Object.Destroy(bare);
+                Material Mat(string n) => smr0 ? smr0.sharedMaterials.FirstOrDefault(m => m && m.name.StartsWith(n)) : null;
+                var iris = Mat("FND_Iris"); var skin = Mat("FND_Skin"); var polo = Mat("FND_Polo");
+                bool lookMats = iris && iris.GetFloat("_EyePart") == 2 && iris.GetFloat("_IrisDetail") > 0 && iris.GetFloat("_Catch") > 0 &&
+                            skin && skin.GetFloat("_Lash") > 0 && polo && polo.GetFloat("_Weave") > 0;
+                shot.FaceOverride = null;
+                for (int k = 0; k < 30; k++) { shot.Attend(P.Cam.transform.position, "camera", 2); shot.Tick(dt); }
+                var open = shot.LidEdges; var pushed = shot.EyePushed;
+                shot.BlinkNow();
+                for (int k = 0; k < 5; k++) { shot.Attend(P.Cam.transform.position, "camera", 2); shot.Tick(dt); }
+                var mid = shot.LidEdges;
+                for (int k = 0; k < 20; k++) { shot.Attend(P.Cam.transform.position, "camera", 2); shot.Tick(dt); }
+                Check("founder_premium_look", lookMats && gate && shot.MouthPushed.w > 0.1f && lash > 60 && blush > 40 && inner > 10 && pushed.w > 0.08f && pushed.w < 0.14f &&
+                      open.x - open.y > 20f && mid.x - mid.y < open.x - open.y - 30f,
+                      $"materials {(lookMats ? "set" : "missing")}; masks on this body {shot.FaceMasks}, gate {gate}; mouth pushed {shot.MouthPushed.w:0.000} m; lash line {lash}, cheek {blush} and inner-lip {inner} vertices; eye radius pushed {pushed.w:0.000} m; " +
+                      $"the right lids' edges open {open.x:0.0}/{open.y:0.0} deg, mid-blink {mid.x:0.0}/{mid.y:0.0}");
+            }
+            var hats = capped.HatSocket ? capped.HatSocket.GetComponentsInChildren<Renderer>().SelectMany(r => r.sharedMaterials).Where(m => m).ToArray() : new Material[0];
+            Check("founder_hat_on_look", hats.Length > 0 && hats.All(m => m.shader && m.shader.name == FounderLook.ShaderName),
+                  $"{hats.Length} hat materials, on {string.Join(", ", hats.Select(m => m.shader ? m.shader.name : "-").Distinct())}");
+            foreach (var (n, face, aside, blinkAt) in new[] { ("front", "", 0f, -1), ("side", "", 1.2f, -1), ("blink", "", 0f, 4), ("surprised", "surprised", 0f, -1) })
+            {
+                shot.FaceOverride = face == "" ? null : face;
+                var eye = shot.EyePoint; var sf = shot.transform.forward; var sr = shot.transform.right;
+                var cam = eye + sf * 0.95f + sr * 0.08f + Vector3.up * 0.06f;
+                var lookAt = aside == 0 ? cam : eye + sf * 1.2f + sr * aside;
+                for (int k = 0; k < 45; k++) { shot.Attend(lookAt, "camera", 2); shot.Tick(dt); }
+                if (blinkAt >= 0) { shot.BlinkNow(); for (int k = 0; k < blinkAt; k++) { shot.Attend(lookAt, "camera", 2); shot.Tick(dt); } }
+                yield return null;
+                ShotAt("founder_eyes_" + n, cam, eye + Vector3.up * 0.02f, 24f);
+                yield return null;   // (a blink would finish in the next hand ticks; the frame is taken)
+            }
+            shot.FaceOverride = null;
+            {
+                var sp = shot.transform.position; var sf = shot.transform.forward; var sr = shot.transform.right;
+                for (int k = 0; k < 20; k++) { shot.Attend(P.Cam.transform.position, "camera", 2); shot.Tick(dt); }
+                yield return null;
+                ShotAt("founder_cloth_close", sp + sf * 0.85f + sr * 0.25f + Vector3.up * 1.05f, sp + Vector3.up * 1.0f, 30f);
+            }
             yield return null;
 
             // the eyes lead: a target 50 degrees to the side; the eyes are there first, the head follows a beat later on a spring

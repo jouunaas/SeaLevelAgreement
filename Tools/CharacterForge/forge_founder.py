@@ -53,6 +53,7 @@ if "--face" in args:
     SEAM = float(FACE.get("seam", SEAM))
 
 
+
 AUTO = {"eyes": {}, "jaw": {}}   # the forge's own fit, before the markers (`--face-auto <json>`: the Face tab's defaults)
 
 
@@ -251,7 +252,28 @@ def build_lid(name, e, upper):
             faces.append((a, b, d, c_) if upper else (a, c_, d, b))
     o = L.mesh_object(name, verts, faces, [M("FND_Skin")], [0] * len(faces))
     weld(o, r * 1e-4)
+    if upper:
+        lash_mask(o, e, edge, outward=1 if name.endswith("R") else -1)
     return o
+
+
+def lash_mask(o, e, edge, outward):
+    """(2026-12-03) A float 'fnd_lash' per vertex of an upper lid: 1 on its edge (the bead and just above it), a little
+    wider towards the outer corner, gone towards the lid's turning poles. Becomes vertex colour g (masks())."""
+    me = o.data
+    a = me.attributes.new("fnd_lash", "FLOAT", "POINT")
+    vals = []
+    for v in me.vertices:
+        d = (v.co - e["c"]).normalized()
+        th = math.degrees(math.atan2(d.dot(e["u"]), d.dot(e["f"])))
+        dt = ((th - edge + 180.0) % 360.0) - 180.0                  # degrees above the edge (the bead's tip is just below)
+        ph = math.degrees(math.asin(max(-1.0, min(1.0, d.dot(e["lat"])))))
+        out = max(0.0, min(1.0, outward * ph / 70.0))
+        width = 3.0 + 4.0 * out
+        w = 1.0 - L.smoothstep((dt - 0.45 * width) / (0.55 * width))
+        w *= 1.0 - L.smoothstep((abs(ph) - 62.0) / 22.0)
+        vals.append(max(0.0, min(1.0, w)) if dt > -12.0 else 0.0)
+    a.data.foreach_set("value", vals)
 
 
 # ---- (2026-12-03) the brows: a tapered strip over each eye, on a shell just outside the upper lid (radius 1.10 r about
@@ -1198,6 +1220,8 @@ def build():
     tooth_body = [i for i in range(len(part)) if part[i] == 3]
     tongue_body = [i for i in range(len(part)) if part[i] == 2]
     brow_body = {sd: [(i, idx[i]) for i in range(len(part)) if part[i] == code] for sd, code in (("L", 4), ("R", 5))}
+    blush_mask(body, part, eyes, mouth_c, W)
+    inner_lip_mask(body, part, mouth_c, W)
     body.data.attributes.remove(body.data.attributes["fnd_part"])
     body.data.attributes.remove(body.data.attributes["fnd_idx"])
     body.parent = arm
@@ -1208,6 +1232,7 @@ def build():
     uvs(body)
     paint_uvs(body)
     ao(body)
+    masks(body)
     for p in body.data.polygons:
         p.use_smooth = True
     return arm, body, eyes, s, mouth_c, W
@@ -1347,6 +1372,76 @@ def mouth_depth(body, reach=0.06, most=0.72):
             fs.append(f)
     col.data.foreach_set("color", C.reshape(-1))
     log("mouth depth: %d corners inside the mouth darkened, mean x%.2f, deepest x%.2f" % (len(fs), sum(fs) / max(len(fs), 1), min(fs or [1])))
+
+
+def blush_mask(body, part, eyes, mouth_c, W):
+    """(2026-12-03) A float 'fnd_blush' on the head's skin: a soft patch on each cheek, under and a little outside each
+    eye, kept off the lips. Becomes vertex colour b (masks())."""
+    me = body.data
+    head = [i for i in range(len(part)) if part[i] == 1]
+    vals = np.zeros(len(me.vertices))
+    if not head:
+        return
+    co = np.array([tuple(me.vertices[i].co) for i in head])
+    mc = np.array(tuple(mouth_c))
+    for sd, e in eyes.items():
+        out = e["lat"] if sd == "R" else -e["lat"]
+        t0 = e["c"] - e["u"] * (1.0 * e["r"]) + e["f"] * (0.55 * e["r"]) + out * (0.25 * e["r"])
+        ch = co[int(np.argmin(((co - np.array(tuple(t0))) ** 2).sum(1)))]
+        sig = 0.45 * e["r"]
+        g = np.exp(-((co - ch) ** 2).sum(1) / (2 * sig * sig))
+        m = np.clip((np.sqrt(((co - mc) ** 2).sum(1)) - 0.25 * W) / (0.3 * W), 0, 1)
+        m = m * m * (3 - 2 * m)
+        for k, i in enumerate(head):
+            vals[i] = max(vals[i], g[k] * m[k] if g[k] * m[k] > 0.03 else 0.0)
+        log("blush: the %s cheek at" % sd, tuple(round(float(x), 3) for x in ch), "radius %.0f mm" % (sig * 1000))
+    a = me.attributes.new("fnd_blush", "FLOAT", "POINT")
+    a.data.foreach_set("value", vals.tolist())
+
+
+def inner_lip_mask(body, part, mouth_c, W):
+    """(2026-12-03) A float 'fnd_inner' on the head's skin inside the mouth: the lips' inner surfaces and the corners'
+    walls, i.e. skin within the mouth's width and height, no deeper than the cavity, that faces a point inside it (the
+    outer face looks away from that point). They were skin-coloured: an open mouth showed a flat beige sheet inside the
+    upper lip. Becomes vertex colour a = 1 - inner (masks()); SLA/Character tints it lip red."""
+    me = body.data
+    cc = mouth_c + Vector((0.0, 0.4 * W, 0.0))                       # inside, behind the lips (Blender: +y is back)
+    vals = np.zeros(len(me.vertices))
+    for i, v in enumerate(me.vertices):
+        if part[i] != 1:
+            continue
+        co, n = v.co, v.normal
+        bx = L.smoothstep((0.7 * W - abs(co.x - mouth_c.x)) / (0.15 * W)) * L.smoothstep((0.45 * W - abs(co.z - mouth_c.z)) / (0.12 * W))
+        depth = L.smoothstep((co.y - (mouth_c.y - 0.03 * W)) / (0.06 * W)) * (1.0 - L.smoothstep((co.y - (mouth_c.y + 0.6 * W)) / (0.2 * W)))
+        if bx <= 0 or depth <= 0:
+            continue
+        to = (cc - co).normalized()
+        facing = L.smoothstep((n.dot(to) - 0.15) / 0.35)
+        vals[i] = bx * depth * facing
+    a = me.attributes.new("fnd_inner", "FLOAT", "POINT")
+    a.data.foreach_set("value", vals.tolist())
+
+
+def masks(body):
+    """(2026-12-03) The forge's masks into the colour layer SLA/Character reads: r stays the AO; g = 1 - the lash line,
+    b = 1 - the cheeks, a = 1 - the lips' inside (stored inverted: white means none, as a mesh without them reads).
+    The float attributes go (they would not export)."""
+    me = body.data
+    col = me.color_attributes.get("Col")
+    if col is None:
+        return
+    nV, nL = len(me.vertices), len(me.loops)
+    lv = np.empty(nL, np.int64); me.loops.foreach_get("vertex_index", lv)
+    C = np.empty(nL * 4, np.float32); col.data.foreach_get("color", C); C = C.reshape(-1, 4)
+    for ch, nm in ((1, "fnd_lash"), (2, "fnd_blush"), (3, "fnd_inner")):
+        a = me.attributes.get(nm)
+        v = np.zeros(nV, np.float32)
+        if a is not None:
+            a.data.foreach_get("value", v)
+            me.attributes.remove(a)
+        C[:, ch] = 1.0 - v[lv]          # (inverted: 1 everywhere but on the mask)
+        log("mask %s -> colour %s: %d vertices over 0.5, %d over 0" % (nm, "gba"[ch - 1], int((v > 0.5).sum()), int((v > 0).sum())))
+    col.data.foreach_set("color", C.reshape(-1))
 
 
 def smooth_ao(body, sigma=0.015, passes=24):

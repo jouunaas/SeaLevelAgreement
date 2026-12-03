@@ -201,6 +201,13 @@ namespace SLA.Game
                 }
             }
             _mpb = new MaterialPropertyBlock();
+            FaceMasks = _body && HasFaceMasks(_body.sharedMesh);
+            if (_body && _skinSlot >= 0 && !FaceMasks)
+            {   // (a mesh without the forge's masks: its colours would read as a lash line, cheeks or the lips' inside)
+                _mpb.Clear(); _body.GetPropertyBlock(_mpb, _skinSlot);
+                _mpb.SetFloat(LashId, 0); _mpb.SetFloat(BlushId, 0); _mpb.SetFloat(InnerLipId, 0);
+                _body.SetPropertyBlock(_mpb, _skinSlot);
+            }
             FitHead();
             _blinkAt = Time.time + (float)_rng.NextDouble() * 3.5f + 0.4f;
             _phase = (float)_rng.NextDouble() * 10f;
@@ -431,6 +438,14 @@ namespace SLA.Game
                 Pre(J.ForeArmL, R(Rt, -fe));
                 if (_pres > 0.01f) Pre(J.HandL, R(Up, 18f * _pres));
             }
+            // (2026-12-03) standing with empty hands the arms relax: a little closer to the body and forward, the elbows
+            // softer, the left a touch less than the right (on top of the coded pose: walking, carrying, the badge and the
+            // poses' tuning are unchanged)
+            {
+                float relax = ArmRelax * idle * ground * (1 - _holdW) * (1 - _pointW) * (1 - _pres) * (1 - _winchW) * (1 - _craneW);   // (winch, crane: last frame's)
+                Pre(J.UpperArmR, R(Rt, -4f * relax) * R(Fw, -3.5f * relax)); Pre(J.ForeArmR, R(Rt, -13f * relax));
+                Pre(J.UpperArmL, R(Rt, -3f * relax) * R(Fw, 3f * relax)); Pre(J.ForeArmL, R(Rt, -10f * relax));
+            }
             // the shoulders rise a little with each breath
             Pre(J.UpperArmR, R(Fw, 0.8f * inhale * ground)); Pre(J.UpperArmL, R(Fw, -0.8f * inhale * ground));
 
@@ -512,6 +527,9 @@ namespace SLA.Game
 
         // ================================================================ (2026-12-03) brows and secondary motion
         /// <summary>The brows' colour for a skin colour: the same hue, richer and much darker (reads on every palette).</summary>
+        /// <summary>(2026-12-03) How much the arms relax when standing with empty hands (0: the pose before).</summary>
+        public static float ArmRelax = 1f;
+
         public static Color BrowTint(Color skin)
         {
             Color.RGBToHSV(skin, out float h, out float s, out float v);
@@ -633,7 +651,68 @@ namespace SLA.Game
         }
 
         // ================================================================ the head's contact shadow (SLA/Character _HeadOcc)
-        static readonly int HeadOccId = Shader.PropertyToID("_HeadOcc");
+        static readonly int HeadOccId = Shader.PropertyToID("_HeadOcc"), MouthCId = Shader.PropertyToID("_MouthC");
+        static readonly int LashId = Shader.PropertyToID("_Lash"), BlushId = Shader.PropertyToID("_Blush"), InnerLipId = Shader.PropertyToID("_InnerLip");
+        static readonly Dictionary<Mesh, bool> MaskMeshes = new Dictionary<Mesh, bool>();
+
+        /// <summary>(2026-12-03) Whether the body carries the forge's face masks (the lash line, cheeks and lips' inside in
+        /// vertex g, b, a, stored inverted). Without them the skin's mask terms are off for this founder.</summary>
+        public bool FaceMasks { get; private set; }
+
+        /// <summary>A mesh has the masks when some vertex is inside the lips (alpha under 0.5): the forge writes all three
+        /// together. Unreadable or colourless meshes have none. Cached per mesh.</summary>
+        public static bool HasFaceMasks(Mesh mesh)
+        {
+            if (!mesh) return false;
+            if (MaskMeshes.TryGetValue(mesh, out bool has)) return has;
+            has = false;
+            if (mesh.isReadable && mesh.HasVertexAttribute(UnityEngine.Rendering.VertexAttribute.Color))
+                foreach (var c in mesh.colors) if (c.a < 0.5f) { has = true; break; }
+            MaskMeshes[mesh] = has;
+            return has;
+        }
+        static readonly int EyeRcId = Shader.PropertyToID("_EyeRc"), EyeLcId = Shader.PropertyToID("_EyeLc"), GazeRId = Shader.PropertyToID("_GazeR"),
+            GazeLId = Shader.PropertyToID("_GazeL"), HeadUpId = Shader.PropertyToID("_HeadUpV"), HeadFwId = Shader.PropertyToID("_HeadFwV");
+
+        /// <summary>(2026-12-03) The lids' edges this frame, degrees up from straight ahead: right upper, right lower, left
+        /// upper, left lower (Face). The eye shader's lid shadow follows them.</summary>
+        public Vector4 LidEdges { get; private set; } = new Vector4(30, -20, 30, -20);
+        /// <summary>(2026-12-03) The right eye's centre and radius as last pushed to the eye materials (w 0: never).</summary>
+        public Vector4 EyePushed { get; private set; }
+
+        /// <summary>(2026-12-03) Each eyeball's centre and radius, its gaze, the head's up and forward and the lids' edges,
+        /// to the eye materials (SLA/Character's eye path: iris detail, lid shadow). The eye slots read the renderer's own
+        /// block (only skin, polo, brow and card slots carry blocks of their own).</summary>
+        void PushEyes()
+        {
+            var em = Rig?.eyes; if (em?.R == null || em.L == null || em.R.forward == null || em.L.forward == null) return;
+            var root = transform.rotation; float sc = transform.lossyScale.y;
+            Vector4 Ball(J j, FounderRig.Eye e) { var p = _t[(int)j].position; return new Vector4(p.x, p.y, p.z, e.radius * 0.985f * sc); }
+            Vector4 Gaze(J j, FounderRig.Eye e, float edge)
+            {
+                var g = root * _d[(int)j] * new Vector3(e.forward[0], e.forward[1], e.forward[2]).normalized;
+                return new Vector4(g.x, g.y, g.z, edge);
+            }
+            var up = root * _d[(int)J.Head] * Vector3.up; var fw = root * _d[(int)J.Head] * Vector3.forward;
+            var eR = Ball(J.EyeR, em.R); EyePushed = eR;
+            _mpb.Clear(); _body.GetPropertyBlock(_mpb);
+            _mpb.SetVector(EyeRcId, eR); _mpb.SetVector(EyeLcId, Ball(J.EyeL, em.L));
+            _mpb.SetVector(GazeRId, Gaze(J.EyeR, em.R, LidEdges.x)); _mpb.SetVector(GazeLId, Gaze(J.EyeL, em.L, LidEdges.z));
+            _mpb.SetVector(HeadUpId, new Vector4(up.x, up.y, up.z, LidEdges.y)); _mpb.SetVector(HeadFwId, new Vector4(fw.x, fw.y, fw.z, LidEdges.w));
+            _body.SetPropertyBlock(_mpb);
+        }
+        /// <summary>(2026-12-03) The mouth's front and width to the skin: the shader turns the skin's back faces near it lip
+        /// red (the lips' far side, seen only through the open mouth).</summary>
+        void PushMouth()
+        {
+            if (_skinSlot < 0 || !FaceMasks) return;
+            float w = Rig?.mouth != null ? Rig.mouth.width : 0f; if (w <= 0) return;
+            var p = _t[(int)J.Mouth].position;
+            MouthPushed = new Vector4(p.x, p.y, p.z, w * transform.lossyScale.y);
+            _mpb.Clear(); _body.GetPropertyBlock(_mpb, _skinSlot); _mpb.SetVector(MouthCId, MouthPushed); _body.SetPropertyBlock(_mpb, _skinSlot);
+        }
+        /// <summary>(2026-12-03) The mouth as last pushed to the skin (w 0: never).</summary>
+        public Vector4 MouthPushed { get; private set; }
         static readonly Dictionary<Mesh, Vector4> HeadFits = new Dictionary<Mesh, Vector4>();
         Vector4 _headFit;   // the sphere under the head: its centre in the Head joint's space, its radius in the model's (w 0: none)
         /// <summary>The head's sphere in the world (xyz, radius; w 0: none): tests and the Creator.</summary>
@@ -675,6 +754,7 @@ namespace SLA.Game
         /// player's colours), so it goes into those too. Tick calls it; the Creator calls it where it poses the model itself.</summary>
         public void PushLook()
         {
+            if (_body && _ok) { PushEyes(); PushMouth(); }
             if (!_body || _headFit.w <= 0) { HeadOccluder = Vector4.zero; return; }
             var c = _t[(int)J.Head].TransformPoint(new Vector3(_headFit.x, _headFit.y, _headFit.z));
             var v = new Vector4(c.x, c.y, c.z, _headFit.w * transform.lossyScale.y);
@@ -932,8 +1012,14 @@ namespace SLA.Game
             float gUp = Mathf.Clamp(_eyePitch, -20, 22) * .5f, gLo = Mathf.Clamp(_eyePitch, -20, 22) * .3f;
             float bUp = set?.BlinkUp ?? 48f, bLo = set?.BlinkLo ?? -12f;
             float lidR = Mathf.Lerp(upR + gUp, bUp, blink), lidL = Mathf.Lerp(upL + gUp, bUp, blink);
-            Pre(J.LidUpR, R(Rt, lidR)); Pre(J.LidLoR, R(Rt, Mathf.Lerp(loR + gLo, bLo, blink)));
-            Pre(J.LidUpL, R(Rt, lidL)); Pre(J.LidLoL, R(Rt, Mathf.Lerp(loL + gLo, bLo, blink)));
+            float lowR = Mathf.Lerp(loR + gLo, bLo, blink), lowL = Mathf.Lerp(loL + gLo, bLo, blink);
+            Pre(J.LidUpR, R(Rt, lidR)); Pre(J.LidLoR, R(Rt, lowR));
+            Pre(J.LidUpL, R(Rt, lidL)); Pre(J.LidLoL, R(Rt, lowL));
+            // (2026-12-03) where the lids' edges are now (degrees up from straight ahead; a lid turned by +a moves its edge
+            // down by a), for the eye shader's contact shadow (PushLook)
+            var eyesM = Rig?.eyes;
+            if (eyesM?.R != null && eyesM.L != null)
+                LidEdges = new Vector4(eyesM.R.upperEdge - lidR, eyesM.R.lowerEdge - lowR, eyesM.L.upperEdge - lidL, eyesM.L.lowerEdge - lowL);
             // (2026-12-03) the brows: the face's, a lift on loud syllables, a dip with each blink; then never under the lid's edge
             if (_speech > .02f)
             {
@@ -1073,7 +1159,14 @@ namespace SLA.Game
                     hr.localRotation = Quaternion.Inverse(_rest[(int)J.Hat]) * def.Rot;
                     hr.localPosition = Quaternion.Inverse(_rest[(int)J.Hat]) * def.Pos;
                     hr.localScale = Vector3.one * def.scale;
-                    foreach (var r in _hatGo.GetComponentsInChildren<Renderer>()) r.gameObject.layer = gameObject.layer;
+                    foreach (var r in _hatGo.GetComponentsInChildren<Renderer>())
+                    {
+                        r.gameObject.layer = gameObject.layer;
+                        // (2026-12-03) the founder's look: knit and cotton with relief, the logo with a coat (FounderLook)
+                        var ms = r.sharedMaterials;
+                        for (int i = 0; i < ms.Length; i++) ms[i] = FounderLook.HatMaterial(ms[i]);
+                        r.sharedMaterials = ms;
+                    }
                 }
             }
             else if (!string.IsNullOrEmpty(def.model)) HatId = "none";             // the catalog names a model this build lacks

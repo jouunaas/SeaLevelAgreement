@@ -219,12 +219,80 @@ spring.
   - the springs on a real remote player (uneven frames are covered; interpolated network snapshots are not);
   - the first-person view with the mic swinging;
   - the owner's mouse on the Creator's brow sliders.
-- **Seen and left:**
-  - In the `pleased` close-up (`1_2_expr_pleased.png`) the re-sculpted smile opens wide. At the founder's right
-    corner the inside of the upper lip shows as a flat skin-coloured sheet.
-  - At play distance it doesn't show: the lineup's pleased founder has a closed smile, and `happy` an open grin
-    with the gum showing.
-  - A fix would keep the lips together near the corners in the smile shape (`add_shapes` in the forge).
+- **Seen and left:** the `pleased` close-up (`1_2_expr_pleased.png`) shows a flat skin-coloured sheet inside the
+  upper lip. The open mouth there is speech (the frame is taken while the guest talks), not the smile. The sheet
+  is still there after the premium pass: see its "Left".
+
+### Step 4: the premium pass (2026-12-03, unasked design changes, each with its own strength)
+
+The owner asked to push the founder's look as far as possible after steps 1-3. No reference images are in the
+project (searched here and in the parent folder), so nothing was compared against them. The brief's direction was
+used instead. Every new term has a strength in `FounderLook` (`LashLine`, `Blush`, `InnerLip`, `IrisDetail`,
+`LidShadow`, `Catchlight`, `Weave`, `Coat`) or `FounderActor.ArmRelax`. 0 gives the look before.
+
+- **Eyes** (`SLA/Character`'s eye path, `_EyePart` 1-3 on `FND_EyeWhite`/`Iris`/`Pupil`):
+  - the iris: radial fibres (faded out before they alias), a lighter ring by the pupil, a dark outer ring and a
+    lower glow;
+  - the white: warmer towards the corners;
+  - the lids' contact shadow, from the lids' live edges;
+  - two soft catchlights placed from the viewer, as bright as the sky and the sun allow.
+  - The data comes per founder each frame (`FounderActor.PushEyes`, from `PushLook`, on the renderer's own
+    property block): each eyeball's centre and radius, its gaze, the head's up and forward, and the four lid edges
+    (`LidEdges`). A pixel picks its eye by its distance to each ball's surface, because the eyes differ in size and
+    overlap. Without the data, the eyes keep the old look.
+- **Forge masks** in the vertex colour (r stays the AO), all stored inverted so white means none:
+  - g = 1 - a lash line on the upper lids' edge, in the brows' depth of the skin colour;
+  - b = 1 - warmer, rosier cheeks;
+  - a = 1 - the lips' inside: lip red where the mouth's inner skin was beige (`lash_mask`, `blush_mask`,
+    `inner_lip_mask`, `masks`).
+  - The Creator's castmesh carries all four channels.
+  - `FounderActor.HasFaceMasks` (per mesh: some vertex alpha under 0.5) turns the skin's three mask terms off for a
+    body without them, on the skin slot's block. Checked only on a bare mesh: `founder_body` is the only body, so
+    no second body was there to try it on.
+  - `_MouthC` (`FounderActor.PushMouth`, on the skin slot's block): the skin's back faces within the mouth's width
+    (full to 70 %, gone at 100 %, about 19 cm) are lip red. It is active and changed nothing visible in any frame.
+    Whether the branch runs at all was not confirmed (the test checks only that the mouth is pushed). Kept: it is
+    one branch on back faces.
+- **Cloth:** a pique knit on the polo and a plain weave on the shorts, as relief (a surface-gradient bump on the box
+  UVs, no tangents) with a little yarn colour. It fades out before a cell is a pixel, so it shows only up close.
+  **Hats** now use `SLA/Character` at runtime (`FounderLook.HatMaterial`: one instance per prop material; the
+  prop's own material is untouched): a rib knit on the beanie, cotton on the cap, the logo with a coat.
+- **Plastics:** a clear-coat lobe on the headset, reel, buttons, clip, clogs (less) and card.
+- **Idle arms:** standing with empty hands, the arms hang a little closer and forward with softer elbows. This is a
+  layer weighted by idle; walking, carrying, the badge, the winch, the crane and the poses' tuning are unchanged.
+- **Tests:** founder 78 PASS, 0 FAIL. New checks:
+  - `founder_premium_look`: material values; 244 lash-line, 265 cheek and 199 inner-lip vertices (g under 0.5,
+    b under 0.7, a under 0.5); the masks found on this body and not on a bare mesh; the mouth pushed (0.192 m);
+    eye data pushed; the right lids' edges are 26.6/-16.8 degrees open and -9.3/-7.6 mid-blink (closed: the sign
+    is right).
+  - `founder_hat_on_look`: 6 hat materials on `SLA/Character`.
+  - New frames: `founder_eyes_{front,side,blink,surprised}`, `founder_cloth_close`.
+  - Creator check: PASS, 40 checks. check-props: 249 PASS, 0 FAIL. Build OK; no exceptions but the usual socket
+    shutdown.
+- **Evidence:** `Docs/evidence/founder-premium/`. Before is the end of steps 2-3, after is this pass, same cameras.
+- **Found and fixed on the way:**
+  - The first inner-lip mask was bounded only in width and height, so it painted the back of the head lip red
+    (seen in `4_harbour.png`). It is now bounded in depth too, and must face a point inside the cavity.
+  - A smile fix was tried and measured, then reverted: the open mouth in the pleased frame was speech, not the
+    smile.
+  - The masks were first stored straight (g = the lash line, b = the cheeks), so a body with white or no vertex
+    colour would have read as one big lash line and blush. Now stored inverted, and gated per mesh.
+- **Left:**
+  - **The beige sheet remains:** talking while smiling, close up, a flat skin-coloured sheet still shows inside the
+    upper lip at the founder's right corner (`5_2`), and the open mouth's left wall in panic (`5_4`) is beige too.
+    Both frames are the same as before this pass there. Still unknown: whether it is a front or a back face, and
+    which material slot draws it. The inner-lip mask (a box and a facing test at rest) misses it. The back-face
+    tint did not change it, but it was not shown to work on a known back face. Next: with the smile and talk
+    shapes applied, find the sheet's faces and slot (for example a debug colour per slot and per face side), then
+    mask them in the forge.
+  - Older than this work, seen in the Creator check: `4_first_person_idle.png` shows the whole founder in the skin
+    colour in every check since the first one (`Captures/creator-check`, 16:22, before steps 1-4). Also a faint
+    triangle on the right cheek in `14_face_talking.png`, the same in `Captures/creator-23`. Neither looked into.
+  - Not measured: frame time with the new shader paths, catchlights in shade or indoors, the arms in first
+    person, any view from inside or very near the head, anything in motion beyond the existing checks.
+  - At play distance the pass is subtle: the eyes read crisper, while the knit, the fibres and the blush need
+    close-ups.
+  - The blush is kept low (0.2): the owner's design has none.
 
 ## The vertical slice (2026-12-02)
 

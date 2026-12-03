@@ -220,6 +220,12 @@ MokkiWeekend's interactive Character Creator (`MokkiWeekend\CharacterWork\Creato
 parts, eyes, face points, rig, neutral face, faces, weights, shape and paint, by hand or by an agent through
 `creator.sh`) was **not** brought over; only its jaw, weighting and export ideas were.
 
+## The look's extras (2026-12-03, the premium pass)
+
+Iris detail, the lids' shadow on the eyes, catchlights, a lash line, cheeks, the lips' inside, cloth relief, a
+coat on the plastics, hats on `SLA/Character` and relaxed idle arms. Each has a strength in `FounderLook` (or
+`FounderActor.ArmRelax`), and 0 gives the look before. Details: HANDOFF, "Step 4: the premium pass".
+
 ## Not verified, and known defects
 
 Not verified (each needs a person, a second PC or Steam, which automated runs must not start):
