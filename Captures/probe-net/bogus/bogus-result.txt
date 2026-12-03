@@ -1,3 +1,0 @@
-ended That harbour runs a different version (sla-0-old here, sla-1 there).
-self -1
-snapshots 0

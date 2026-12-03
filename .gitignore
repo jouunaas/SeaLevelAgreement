@@ -1,4 +1,4 @@
-# Unity generated
+# Unity: regenerated on open / build
 /[Ll]ibrary/
 /[Tt]emp/
 /[Oo]bj/
@@ -8,35 +8,53 @@
 /[Uu]ser[Ss]ettings/
 /[Mm]emoryCaptures/
 /[Rr]ecordings/
-
-# IDE / solution files
-.vs/
-.vscode/
-.idea/
 *.csproj
 *.sln
+*.slnx
+*.unityproj
 *.suo
 *.user
 *.userprefs
 *.pidb
 *.booproj
-*.svd
-*.pdb
-*.mdb
-*.opendb
-*.VC.db
-
-# Unity misc
-*.pidb.meta
 *.pdb.meta
 *.mdb.meta
+*.pidb.meta
 sysinfo.txt
-crashlytics-buildid.txt
-*.apk
-*.aab
-*.unitypackage
-*.app
+.vs/
+.vscode/
+.consulo/
+.idea/
 
-# OS
+# Test and review output (Tools/sla.sh captures, PropForge sheets...)
+/Captures/
+
+# Logs (Unity, tools)
+*.log
+
+# Per-machine tool paths
+/Tools/*.local.sh
+
+# Misc
+*.blend1
+*.blend2
+__pycache__/
+*.pyc
 .DS_Store
 Thumbs.db
+desktop.ini
+
+# Local credentials
+.env
+.env.*
+*.pem
+*.key
+*.pfx
+
+# Steam upload: per-machine account config and SteamCMD work files
+/Tools/Steam/steam-upload.local.json
+/.steam-upload/
+
+# opus-exec briefs (owner-only delegation notes)
+Tools/opus-exec/briefs/
+Tools/opus-exec/api_key.txt

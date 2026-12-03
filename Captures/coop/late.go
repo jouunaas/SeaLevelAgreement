@@ -1,1 +1,0 @@
-t 204.8 sea -0.607 flt Floating float 0.25 money 1440 primed True air 0 flow 1.00 cooling 1.40 heat 1.78 rack1 73.4C state 2 contract 0 work 4.0 head Latched/0 payout 4.0 banner 'RACK THROTTLED: NOT ENOUGH COOLING'

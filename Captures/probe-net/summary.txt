@@ -1,9 +1,0 @@
-PASS guest snapshots 167 (>= 100), every (time, sea level) identical to one the host sent: 167/167
-PASS guest saw the sea level only fall, in order
-PASS struct arrays and strings intact in 167/167 snapshots
-PASS host received the guest's avatar 203 times, on its 3 m circle
-PASS guest welcomed as player 1
-PASS guest roster has Host (0) and Guest (1)
-PASS wrong-version client refused with a reason, received no world: ended That harbour runs a different version (sla-0-old here, sla-1 there).
-PASS host admitted Guest, not Bogus
-INFO probe-net took 18 s

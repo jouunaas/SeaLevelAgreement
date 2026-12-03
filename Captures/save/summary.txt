@@ -1,7 +1,0 @@
-PASS host: playing 
-PASS host: earned t 113.6 sea -0.371 flt Gone float 0.25 money 170 primed True air 0 flow 0.98 cooling 1.37 heat 1.00 rack1 61.0C state 1 contract -1 work 0.0 head Latched/0 payout 4.0 banner ''
-PASS host: saved C:/Users/Jonas/Desktop/1projektit/NewUnityPatch/SeaLevelAgreement/Captures/save\harbour.json
-PASS load: continued 
-PASS load: still_running t 124.6 sea -0.425 flt Gone float 0.25 money 170 primed True air 0 flow 0.91 cooling 1.28 heat 1.00 rack1 61.0C state 1 contract 1 work 11.0 head Latched/0 payout 4.0 banner ''
-PASS continue matches the save: 13 fields and 4 items
-INFO save took 25 s
