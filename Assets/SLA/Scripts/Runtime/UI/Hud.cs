@@ -12,7 +12,7 @@ namespace SLA.UI
     /// the green CRT terminal (contracts, shop, samples, crew), pause, the finale line and the result card. Everything a
     /// capture needs is drawn by <see cref="Draw"/>, which the HUD recorder replays offscreen.
     /// </summary>
-    public sealed class Hud : MonoBehaviour
+    public sealed partial class Hud : MonoBehaviour
     {
         SlaGame G => SlaGame.I;
         public static bool Hidden;
@@ -28,7 +28,7 @@ namespace SLA.UI
         void Awake()
         {
             NameField = Session.LocalName;
-            IpField = PlayerPrefs.GetString("sla.ip", "127.0.0.1");
+            IpField = Args.Automated ? "127.0.0.1" : PlayerPrefs.GetString("sla.ip", "127.0.0.1");
         }
 
         public void Toast(string text, Color? c = null)
@@ -50,6 +50,7 @@ namespace SLA.UI
             int m = G.W.Money;
             if (_lastMoney == int.MinValue) { _lastMoney = m; _countFrom = _countTo = m; }
             if (m != _lastMoney) { _countFrom = Shown; _countTo = m; _countAt = Time.unscaledTime; _lastMoney = m; }
+            while (_publicPrompts.Count > 0 && Time.unscaledTime - _publicPrompts[0].at > 5.2f) _publicPrompts.RemoveAt(0);
             if (Input.GetKeyDown(KeyCode.F1) && !Args.Automated) Hidden = !Hidden;
         }
         float Shown => Mathf.Lerp(_countFrom, _countTo, Out((Time.unscaledTime - _countAt) / .55f));
@@ -70,6 +71,7 @@ namespace SLA.UI
             if (Hidden) return;
             if (G.FinaleCamera) { Finale(); return; }
             if (G.TerminalOpen) { Terminal(); return; }
+            DrawPublicPrompts();
             WorkOrder(); Balance(); Tip(); Prompt(); ToolPanel(); Crosshair(); Tags(); Toasts(); Crew();
             if (G.W.Phase == 2 && !_resultSeen) Result();
             if (G.Paused) Pause();
@@ -189,7 +191,7 @@ namespace SLA.UI
             bool Has(HarbourFlags f) => (W.Flags & (int)f) != 0;
             var head = W.Items[Slot.Head];
             if (W.Phase >= 1) return null;
-            if (W.Air == 1) return "THE INTAKE IS SUCKING AIR. GET IT DEEPER: PAY OUT HOSE AT THE REEL AND HOLD THE HEAD UNDER, OR LATCH IT ON THE LOW BRACKET DOWN THE LADDER PILING.";
+            if (W.Air == 1) return "THE INTAKE IS SUCKING AIR. PAY OUT HOSE AT THE REEL, THEN LATCH THE HEAD ON THE LOW BRACKET BESIDE THE DOCK LADDER.";
             if (W.Air == 2) return "PRIME LOST. GET THE INTAKE UNDER WATER, THEN HOLD E ON THE PUMP'S ORANGE PRIMER LEVER.";
             if (!Has(HarbourFlags.EverPrimed))
             {
@@ -199,8 +201,9 @@ namespace SLA.UI
             if (!Has(HarbourFlags.EverAccepted)) return "THE PUMP IS RUNNING. TAKE A JOB AT THE GREEN TERMINAL.";
             if (Has(HarbourFlags.FloatBought) && !Has(HarbourFlags.FloatDeployed)) return "THE FLOATING INTAKE CAME IN A CRATE ON THE QUAY PAD. CARRY IT DOWN AND DROP IT IN THE WATER.";
             if (!Has(HarbourFlags.FloatBought) && W.Money >= T.shop[T.ShopIndex("float")].price) return "YOU CAN AFFORD THE FLOATING INTAKE (TERMINAL, SHOP). IT RIDES THE SURFACE DOWN.";
-            if (Has(HarbourFlags.SpitWalkable) && !Has(HarbourFlags.HeavyCoupled)) return "THE SPIT IS DRY. CLIMB DOWN THE LADDER PILING, WALK OUT TO THE WORKBOAT AND CRANE ITS HEAVY PUMP ONTO THE FLOAT'S YELLOW PAD.";
+            if (Has(HarbourFlags.SpitWalkable) && !Has(HarbourFlags.HeavyCoupled)) return "THE SPIT IS DRY. CLIMB DOWN THE DOCK LADDER, WALK OUT TO THE WORKBOAT AND CRANE ITS HEAVY PUMP ONTO THE FLOAT'S YELLOW PAD.";
             if (Has(HarbourFlags.HeavyCoupled) && !Has(HarbourFlags.FinaleDone)) return "THE BIG ONE IS ON THE BOARD.";
+            if (Has(HarbourFlags.Rack2) && !W.WorkstationLinked && W.Contract < 0) return "BUILD A TABLE AND PC FROM THE TERMINAL SHOP. LINK THE PC TO THE SERVER RACK TO OPEN THE PUBLIC SERVICE.";
             if (W.Contract < 0) return "PICK THE NEXT JOB AT THE TERMINAL.";
             return null;
         }
@@ -380,17 +383,18 @@ namespace SLA.UI
             LabUi.Panel(frame, s, true, new Color(0, 0, 0, .2f), LabUi.ScreenLine);
             LabUi.Text(new Rect(frame.x + 28 * s, frame.y + 14 * s, 700 * s, 44 * s), "HARBOUR COMPUTE · TERMINAL 1", 34 * s, LabUi.ScreenLine, TextAnchor.MiddleLeft, true);
             LabUi.Text(new Rect(frame.x, frame.y + 14 * s, frame.width - 28 * s, 44 * s), $"BALANCE ${Wd.Money:N0}", 30 * s, LabUi.ScreenText, TextAnchor.MiddleRight, true);
-            string[] tabs = { "CONTRACTS", "SHOP", "SAMPLES", "CREW" };
-            for (int i = 0; i < tabs.Length; i++)
+            float tabWidth = Mathf.Min(190 * s, (frame.width - 56 * s) / TerminalTabs.Length);
+            for (int i = 0; i < TerminalTabs.Length; i++)
             {
-                var r = new Rect(frame.x + 28 * s + i * 190 * s, frame.y + 70 * s, 178 * s, 44 * s);
-                if (LabUi.Button(r, tabs[i], 21 * s, s, LabUi.ScreenLine, i == Tab ? LabUi.ScreenPanel : new Color(0, 0, 0, .25f))) Tab = i;
+                var r = new Rect(frame.x + 28 * s + i * tabWidth, frame.y + 70 * s, tabWidth - 12 * s, 44 * s);
+                if (LabUi.Button(r, TerminalTabs[i], 21 * s, s, LabUi.ScreenLine, i == Tab ? LabUi.ScreenPanel : new Color(0, 0, 0, .25f))) Tab = i;
             }
             var body = new Rect(frame.x + 28 * s, frame.y + 132 * s, frame.width - 56 * s, frame.height - 200 * s);
             if (Tab == 0) Contracts(body, s);
-            else if (Tab == 1) Shop(body, s);
+            else if (Tab == 1) EquipmentShop(body, s);
             else if (Tab == 2) Samples(body, s);
-            else CrewTab(body, s);
+            else if (Tab == 3) CrewTab(body, s);
+            else Performance(body, s);
             if (!string.IsNullOrEmpty(Wd.Banner))
                 LabUi.Text(new Rect(frame.x + 28 * s, frame.yMax - 56 * s, frame.width - 300 * s, 36 * s), "ALERT: " + Wd.Banner, 20 * s, LabUi.Amber, TextAnchor.MiddleLeft, true);
             if (LabUi.Button(new Rect(frame.xMax - 220 * s, frame.yMax - 60 * s, 192 * s, 44 * s), "CLOSE [ESC]", 20 * s, s, LabUi.ScreenLine, new Color(0, 0, 0, .25f))) G.CloseTerminal();
@@ -424,25 +428,6 @@ namespace SLA.UI
                     G.Accept(ci);
                 y += 116 * s;
                 if (y > body.yMax - 100 * s) break;
-            }
-        }
-
-        void Shop(Rect body, float s)
-        {
-            var Wd = G.W; var T = G.T;
-            float y = body.y;
-            for (int i = 0; i < T.shop.Length; i++)
-            {
-                var it = T.shop[i];
-                bool owned = it.id == "float" ? (Wd.Flags & (int)HarbourFlags.FloatBought) != 0 : it.id == "rack2" ? (Wd.Flags & (int)HarbourFlags.Rack2) != 0 : false;
-                var r = new Rect(body.x, y, body.width, 112 * s);
-                LabUi.Panel(r, s, false, LabUi.ScreenPanel, owned ? new Color(.45f, 1f, .45f, .4f) : LabUi.ScreenLine);
-                LabUi.Text(new Rect(r.x + 20 * s, r.y + 8 * s, r.width - 300 * s, 34 * s), it.title + (owned ? "  ·  OWNED" : ""), 25 * s, LabUi.ScreenText, TextAnchor.MiddleLeft, true);
-                LabUi.Text(new Rect(r.x + 20 * s, r.y + 44 * s, r.width - 320 * s, 60 * s), it.flavour, 18 * s, new Color(.75f, .95f, .75f), TextAnchor.UpperLeft, false, 0, true);
-                bool can = !owned && Wd.Money >= it.price;
-                if (LabUi.Button(new Rect(r.xMax - 220 * s, r.y + 30 * s, 196 * s, 52 * s), owned ? "OWNED" : $"BUY ${it.price:N0}", 24 * s, s, LabUi.ScreenLine, new Color(0, 0, 0, .3f), can))
-                    G.Buy(i);
-                y += 124 * s;
             }
         }
 

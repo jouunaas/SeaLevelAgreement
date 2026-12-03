@@ -32,7 +32,7 @@ Shader "SLA/Stylized"
         CBUFFER_START(UnityPerMaterial)
         float4 _BaseColor, _EmissionColor; float _Metallic, _Smoothness, _AO, _Grime, _Wrap, _Sheen, _Marks, _Highlight, _Cull, _VertexTint;
         CBUFFER_END
-        float _SLA_SeaLevel, _SLA_StartLevel;
+        float _SLA_SeaLevel, _SLA_StartLevel, _SLA_ShadowDither;
         struct Attributes { float4 positionOS:POSITION; float3 normalOS:NORMAL; float4 color:COLOR; UNITY_VERTEX_INPUT_INSTANCE_ID };
         struct Varyings
         {
@@ -125,6 +125,10 @@ Shader "SLA/Stylized"
                 Light sun = GetMainLight(TransformWorldToShadowCoord(P));
                 float ndl = saturate((dot(n, sun.direction) + _Wrap) / (1 + _Wrap));
                 float shadow = lerp(0.12, 1, sun.shadowAttenuation);
+                float2 pixel = floor(i.positionCS.xy);
+                float pattern = frac(52.9829189 * frac(dot(pixel, float2(.06711056, .00583715)))) - .5;
+                float penumbra = sun.shadowAttenuation * (1 - sun.shadowAttenuation) * 4;
+                shadow = saturate(shadow + pattern * penumbra * _SLA_ShadowDither);
                 float3 direct = sun.color * ndl * shadow;
                 float rough = max(0.04, 1 - smooth), r2 = rough * rough;
                 float3 h = normalize(sun.direction + v);

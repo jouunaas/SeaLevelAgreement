@@ -18,6 +18,8 @@ namespace SLA.Sim
         public float rackThrottleC, rackThrottleFloor, rackThrottleFullC, rackTripC, rackResumeC;
         public float revealWalkDrop, boatDeckY;
         public bool finalUnlockNeedsHeavyPump;
+        public float publicRequestSeconds, publicRackLoad, extraServerCapacity;
+        public int launchSubscribers, requestsPerSubscriber, maxSubscribers, payPerRequest, uplinkMbps;
         public Contract[] contracts;
         public ShopItem[] shop;
 
@@ -43,6 +45,12 @@ namespace SLA.Sim
                 revealWalkDrop = j.F("revealWalkDrop"), boatDeckY = j.F("boatDeckY"), finalUnlockNeedsHeavyPump = j.B("finalUnlockNeedsHeavyPump"),
             };
             var b = j.Arr("basin");
+            var service = j.Obj("publicService");
+            t.publicRequestSeconds = service.F("requestSeconds");
+            t.publicRackLoad = service.F("idleRackLoad");
+            t.extraServerCapacity = service.F("extraServerCapacity");
+            t.launchSubscribers = service.I("launchSubscribers"); t.requestsPerSubscriber = service.I("requestsPerSubscriber");
+            t.maxSubscribers = service.I("maxSubscribers"); t.payPerRequest = service.I("payPerRequest"); t.uplinkMbps = service.I("uplinkMbps");
             t.basin = new float[b.Count][];
             for (int i = 0; i < b.Count; i++) t.basin[i] = b[i].Floats();
             var cs = new List<Contract>();

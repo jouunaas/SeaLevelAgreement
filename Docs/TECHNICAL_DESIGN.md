@@ -90,6 +90,17 @@ waterline receding across the sloped bed through the whole −4 m sweep. The off
 
 ## Simulation (host only)
 
+Hardware is part of the host-owned `WorldWire` snapshot and save. Protocol `sla-2` includes the order state, flight
+clock, owner, deck coordinates, rotation and public service counters. Orders are queued in purchase order.
+The raft moves with independent deck coordinates, and the host checks reach, the complete footprint, obstruction,
+other equipment and operators before committing a pose. The PC and server snap to their installed supports.
+Held items return to their marked delivery spots on disconnect or continue. Earlier saves keep their existing rack
+and acquire empty order slots on load.
+
+The second rack enters the existing cooling and contract simulation when its module is mounted. A linked PC runs a
+lower-load public service when the contract board is idle. Host-selected prompt strings and impact effects are
+cosmetic events. The recurring revenue and subscriber counts are saved independently of effect playback.
+
 `HarbourSim` is plain C# with no Unity objects. It owns a `WorldWire`, which is also the network snapshot and the
 save file, plus the `Tuning`. The host steps it at a fixed 20 Hz (`Step(0.05 × speed)`). It is the same algorithm as
 `Tools/pacing.py`, and a parity test (`-slaTest=sim`) runs the scripted solo crew through both and compares the beat
@@ -168,7 +179,7 @@ refused with "That harbour runs a different version (sla-0-old here, sla-1 there
 ## Players and presence
 
 - **Local player**: first-person `CharacterController` (walk 3.2 m/s, run 5.4, jump 4.2 m/s, gravity 18), mouse look,
-  eye height 1.62 m, FOV 74. Ladders (as built): the piling ladder is an interactable: E mounts it (snapped to the
+  eye height 1.62 m, FOV 74. The dock ladder is an interactable in the middle of the north end: E mounts it (snapped to the
   rungs, facing them), W/S climbs (2.2 m/s); climbing up past the deck teleports you onto the float at the ladder's
   `Exit`, and climbing down past the foot steps you off onto the spit or the bed (`Ladder.ToFloat`, `Exit`).
   Water: below `Sea + 0.1` with the feet the life vest holds the eye 0.35 m above the mean surface; swim at 1.6 m/s;

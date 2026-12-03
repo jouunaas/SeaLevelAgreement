@@ -26,6 +26,10 @@ polish (custom shader tuning, set dressing, more props).
 
 ## Reuse ledger
 
+The raft data centre expansion uses the existing forge library and palette, delivery crate, raft cooling simulation,
+monitor and snapshot transport. The expansion models and placement shader were authored here. No new donor files
+were reused.
+
 Every file brought in from a sibling project, with what it depends on, what was done to it and how it was verified.
 The donors themselves are untouched. Paths: `NUP` = `C:\Users\Jonas\Desktop\1projektit\NewUnityPatch`.
 

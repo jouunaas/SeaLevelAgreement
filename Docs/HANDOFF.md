@@ -1,6 +1,22 @@
 # Sea Level Agreement: handoff
 
-State on 2026-12-02. The vertical slice is built and a bot plays it end to end without dev commands (solo). Co-op is
+## Raft expansion, 2026-12-03
+
+- The existing monitor’s Shop orders an empty cabinet, server module, table and PC kit. Receive them on the marked
+  deck area, use **E** to pick up, **Q** to rotate, **E / left-click** to place, and **G** to return a carried item to
+  its delivery spot. Assemble the server in the cabinet and the PC on the table. Use **E** on the PC to link it.
+- The monitor’s **Performance** tab shows operating health, cooling, compute, uplink, subscribers and revenue.
+  Edit `Assets/StreamingAssets/public_prompts.txt` for prompts and `Assets/SLA/Resources/SLA/post_processing.json`
+  for the look. An installed game reads its own `SeaLevelAgreement_Data/StreamingAssets/public_prompts.txt`.
+- The dock ladder is centred at the north end beside the relocated low bracket. The gravel spit starts below it.
+- The two C# assemblies compiled with Unity’s cached project references. A managed smoke check passed 15 assertions
+  for ordering, assembly, placement rules, disconnect recovery and cooling-gated revenue. Blender exported all six
+  models. The [prop preview](evidence/datacenter/forged-props.png) was reviewed. The solo and duo pacing traces reached
+  the finale. Unity’s batch build exited 198
+  with an Editor licensing error. Imported prop checks and the hidden `datacenter`, `slice` and co-op runs remain
+  to be verified in a licensed Editor and player.
+
+Previous build, 2026-12-02. A bot played the vertical slice end to end without dev commands (solo). Co-op was
 tested by bots through the first failure and its crew fix, and by the network tests below (late join, disconnect,
 simultaneous purchase); no bot crew has played the whole slice together. Every automated test below passes.
 
@@ -50,7 +66,7 @@ reviewed by the owner. The first visible launch is also the first click-through.
 |---|---|
 | WASD, mouse | move, look; on the ladder W/S climb |
 | Shift / Space | run / jump |
-| E | grab, latch, interact. HOLD E: prime the pump, pay hose out at a reel. At the ladder piling: mount the ladder |
+| E | grab, latch, interact. HOLD E primes the pump or pays hose out at a reel. E mounts the dock ladder |
 | Q (hold) at a reel | reel hose in |
 | G or LMB / RMB | drop / throw what you hold (the float crate goes over the side with RMB) |
 | F or middle mouse | point: a ping everyone sees |
@@ -67,7 +83,7 @@ example") puts a solo crew there at about 10 minutes and the finale at 14:15. Th
 ≈ 860 s and to the finale at ≈ 1200-1220 s (20 minutes), but it spends harbour time standing still for its ~25 frames, so
 that is an upper bound, not a measurement of a player. When the gravel spit dries, the HUD's tip line
 says "THE SPIT IS DRY. CLIMB DOWN THE LADDER PILING, WALK OUT TO THE WORKBOAT…". Then:
-press E at the north-east piling to mount the ladder, climb down (S) onto the spit, walk the wet stones east to the
+press E at the centre of the north end to mount the dock ladder, climb down (S) onto the spit, walk the wet stones east to the
 workboat's stern and step aboard. The crane console is the yellow lever post on deck. Hook the tarped pump (E over
 it), lift it with R, slew it over the float's yellow pump pad with A/D and W/S, lower it with F and press E to couple
 it. HOLD R for 3 s to get home. The `slice` test walks exactly this route with no dev verbs.
@@ -202,7 +218,7 @@ version.
   drama or a tuning fix (start the final with a cooldown).
 - **The crane console is built from code boxes**, not a forged model. The forged crane's own control stand turns
   with the crane and is decoration only.
-- **One ladder** (the north-east piling). More are planned.
+- **One ladder**, now at the centre of the north end.
 - **Internet play needs TCP 7788 forwarded**; no relay, Steam lobby or invite.
 - **No real input yet**: keyboard/mouse mapping, the title buttons and the JOIN field have never been driven by a
   person or by the tests (bots set input state and start from flags). The HUD shows the keys; a first visible launch

@@ -38,6 +38,7 @@ namespace SLA.Dev
                 ("first", _) => FirstHost(),
                 ("slice", _) => Slice(),
                 ("tour", _) => Slice(),     // the capture tour is the slice bot: arrival, first dry intake, salvage payoff, finale
+                ("datacenter", _) => DataCenterPlay(),
                 ("bench", _) => Bench(),
                 ("coop", "host") => CoopHost(),
                 ("coop", "guest") => CoopGuest(),
@@ -361,7 +362,7 @@ namespace SLA.Dev
             if (_failed) yield break;
 
             // 8. earn the floating intake and buy it
-            int floatPrice = G.T.shop[G.T.ShopIndex("float")].price, rackPrice = G.T.shop[G.T.ShopIndex("rack2")].price;
+            int floatPrice = G.T.shop[G.T.ShopIndex("float")].price, rackPrice = HardwarePrice(HardwareKind.Rack) + HardwarePrice(HardwareKind.Server);
             yield return KeepWorking(() => G.W.Money >= floatPrice, 150);
             if (!Check("afford_float", G.W.Money >= floatPrice, State())) yield break;
             G.OpenTerminal(); G.Hud.Tab = 1;
@@ -383,10 +384,9 @@ namespace SLA.Dev
             // 9. the investment: a second rack, then the overclocked rush
             yield return KeepWorking(() => G.W.Money >= rackPrice, 200);
             if (!Check("afford_rack2", G.W.Money >= rackPrice, State())) yield break;
-            G.Buy(G.T.ShopIndex("rack2"));
-            yield return WaitFor(() => Flag(HarbourFlags.Rack2), 2);
+            yield return AssembleRack();
             if (!Check("rack2", Flag(HarbourFlags.Rack2) && G.W.Racks[1].Installed, State())) yield break;
-            Face(G.H.Racks[1].position + Vector3.up * 1.0f);
+            Face(HardwarePosition(HardwareKind.Rack) + Vector3.up);
             yield return new WaitForSecondsRealtime(1f);
             Shot("two_racks", true);
 
@@ -472,7 +472,7 @@ namespace SLA.Dev
             int jobs0 = G.W.Jobs;
             yield return KeepWorking(() => G.W.Contract == G.T.ContractIndex("rush600"), 200, "rush600");
             if (!Check("rush_accepted", G.W.Contract == G.T.ContractIndex("rush600"), State())) yield break;
-            Face(G.H.Racks[1].position + Vector3.up * 1.0f);
+            Face(HardwarePosition(HardwareKind.Rack) + Vector3.up);
             yield return new WaitForSecondsRealtime(1f);
             Shot("rush_racks", true);
             int rushIdx = G.T.ContractIndex("rush600");
@@ -550,7 +550,7 @@ namespace SLA.Dev
         IEnumerator ClimbToGround()
         {
             float t0 = Time.realtimeSinceStartup;
-            while (P.OnLadder && Time.realtimeSinceStartup - t0 < 15) { P.Yaw = -90f; P.Pitch = 20f; P.In = new Player.Pad { Move = new Vector2(0, -1) }; yield return null; }
+            while (P.OnLadder && Time.realtimeSinceStartup - t0 < 15) { P.Yaw = 180f; P.Pitch = 20f; P.In = new Player.Pad { Move = new Vector2(0, -1) }; yield return null; }
             P.In = default;
             yield return new WaitForSecondsRealtime(0.3f);
         }
@@ -624,9 +624,9 @@ namespace SLA.Dev
 
         IEnumerator MountLadder()
         {
-            yield return Walk(OnDeck(G.L.FloatHalfX - 0.45f, 3.55f));
-            var lp = G.L.Pilings[G.L.LadderPiling];
-            Face(new Vector3(lp.x + G.L.PilingRadius + 0.2f, G.W.FloatY + 0.5f, lp.y - 0.15f));
+            var lp = G.L.DockLadder;
+            yield return Walk(OnDeck(lp.x, lp.y - 1f));
+            Face(new Vector3(lp.x, G.W.FloatY + .15f, lp.y - .12f));
             yield return null; yield return null;
             Log("INFO aiming at " + Target() + " prompt '" + P.Prompt + "'");
             yield return PressUse();
@@ -638,7 +638,7 @@ namespace SLA.Dev
             float t0 = Time.realtimeSinceStartup;
             while (P.OnLadder && Mathf.Abs(P.transform.position.y - feetY) > 0.08f && Time.realtimeSinceStartup - t0 < 12)
             {
-                P.Yaw = -90f; P.Pitch = 20f;
+                P.Yaw = 180f; P.Pitch = 20f;
                 P.In = new Player.Pad { Move = new Vector2(0, Mathf.Clamp((feetY - P.transform.position.y) * 2f, -1f, 1f)) };
                 yield return null;
             }
@@ -649,7 +649,7 @@ namespace SLA.Dev
         IEnumerator ClimbOut()
         {
             float t0 = Time.realtimeSinceStartup;
-            while (P.OnLadder && Time.realtimeSinceStartup - t0 < 12) { P.Yaw = -90f; P.In = new Player.Pad { Move = new Vector2(0, 1) }; yield return null; }
+            while (P.OnLadder && Time.realtimeSinceStartup - t0 < 12) { P.Yaw = 180f; P.In = new Player.Pad { Move = new Vector2(0, 1) }; yield return null; }
             P.In = default;
             yield return new WaitForSecondsRealtime(0.3f);
         }

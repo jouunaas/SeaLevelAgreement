@@ -267,11 +267,14 @@ def run(crew="solo", table=False, trace=None):
             act("intake", "float")
             tier = 1
             beat("floating intake deployed: tracks the surface, primes itself")
-        if S.intake == "float" and len(S.racks) < 2 and S.money >= shop["rack2"]["price"]:
-            S.money -= shop["rack2"]["price"]
+        rack_cost = shop["rack2"]["price"] + shop["server"]["price"]
+        if S.intake == "float" and len(S.racks) < 2 and S.money >= rack_cost:
+            S.money -= rack_cost
             S.racks.append(dict(temp=T["rackAmbientC"], load=1.0, tripped=False))
             act("buy", "rack2")
-            beat("bought SECOND DOG RACK")
+            act("buy", "server")
+            act("assemble", "rack2")
+            beat("ordered and assembled the second rack (delivery time omitted)")
         if S.drop >= T["revealWalkDrop"] and boat_done_at is None:
             boat_done_at = S.t + T["salvageMinutes"] * 60
             beat("SPIT WALKABLE: crew walks out to the workboat")

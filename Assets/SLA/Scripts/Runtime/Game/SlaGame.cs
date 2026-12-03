@@ -20,6 +20,7 @@ namespace SLA.Game
     {
         public static SlaGame I { get; private set; }
         public Layout L; public Tuning T; public Harbour H; public Views V; public Hud Hud; public Player Player; public PumpVoice Pump;
+        public DataCenterViews DataViews;
         public HarbourSim Sim;
         public WorldWire W;
         public sbyte Me;
@@ -50,6 +51,8 @@ namespace SLA.Game
             H = HarbourBuilder.Build(L);
             V = new GameObject("Views").AddComponent<Views>();
             V.Build();
+            DataViews = new GameObject("Data centre").AddComponent<DataCenterViews>();
+            DataViews.Build(this);
             Hud = gameObject.AddComponent<Hud>();
             Pump = PumpVoice.Attach(H.Pump);
             Ambience.Attach(gameObject);
@@ -85,8 +88,7 @@ namespace SLA.Game
         {
             _titleCam = new GameObject("Title camera").AddComponent<Camera>();
             _titleCam.tag = "MainCamera"; _titleCam.fieldOfView = 55; _titleCam.farClipPlane = 3000;
-            var d = UnityEngine.Rendering.Universal.CameraExtensions.GetUniversalAdditionalCameraData(_titleCam);
-            d.renderPostProcessing = true; d.antialiasing = UnityEngine.Rendering.Universal.AntialiasingMode.SubpixelMorphologicalAntiAliasing;
+            Look.I.ConfigureCamera(_titleCam);
             _titleCam.transform.SetPositionAndRotation(new Vector3(-9f, 4.2f, -16f), Quaternion.Euler(14f, 28f, 0));
         }
 
@@ -104,7 +106,11 @@ namespace SLA.Game
         bool Begin(bool load)
         {
             SaveName(); Status = null;
-            Sim = new HarbourSim(T, L) { Cast = WorldCast, NameOf = NameOf };
+            Sim = new HarbourSim(T, L)
+            {
+                Cast = WorldCast, NameOf = NameOf, PublicPrompts = ReadPublicPrompts(),
+                HardwareBlocked = DataViews.PlacementBlocked, HardwareOccluded = DataViews.PlacementOccluded,
+            };
             if (load && SaveGame.Load(out var w)) { Sim.W = w; Sim.AfterLoad(); Hud?.Toast("HARBOUR LOADED"); }
             Me = Session.Online ? Session.Self : (sbyte)0;
             if (Me < 0) Me = 0;
@@ -112,6 +118,22 @@ namespace SLA.Game
             _nextSave = Time.unscaledTimeAsDouble + 30;
             EnterWorld();
             return true;
+        }
+
+        static string[] ReadPublicPrompts()
+        {
+            var prompts = new List<string>();
+            try
+            {
+                foreach (string line in File.ReadLines(Path.Combine(Application.streamingAssetsPath, "public_prompts.txt")))
+                {
+                    string clean = line.Trim();
+                    if (clean.Length > 0) prompts.Add(clean.Length > 200 ? clean.Substring(0, 197) + "…" : clean);
+                }
+            }
+            catch (IOException e) { Debug.LogWarning("[SLA] public prompts could not be read: " + e.Message); }
+            catch (System.UnauthorizedAccessException e) { Debug.LogWarning("[SLA] public prompts could not be read: " + e.Message); }
+            return prompts.ToArray();
         }
 
         public void Join(string address)
@@ -272,6 +294,13 @@ namespace SLA.Game
                 w.Reels = (ReelWire[])b.Reels.Clone();
                 for (int i = 0; i < w.Reels.Length; i++) w.Reels[i].Payout = Mathf.Lerp(a.Reels[i].Payout, b.Reels[i].Payout, t);
             }
+            if (a.Hardware != null && b.Hardware != null)
+            {
+                w.Hardware = (HardwareWire[])b.Hardware.Clone();
+                for (int i = 0; i < w.Hardware.Length; i++)
+                    if (a.Hardware[i].Flight > 0 && b.Hardware[i].Flight > 0)
+                        w.Hardware[i].Flight = Mathf.Lerp(a.Hardware[i].Flight, b.Hardware[i].Flight, t);
+            }
             return w;
         }
 
@@ -282,6 +311,9 @@ namespace SLA.Game
             if (Sim == null) return;
             if (a.Verb == Verb.Dev && !Args.Automated) return;   // test shortcuts only in automated runs
             Sim.Real = Time.unscaledTimeAsDouble;
+            if (id == Me && Player) Sim.Players[id] = Player.Wire;
+            else if (Session.Peers.TryGetValue(id, out var peer) && peer.HasState) Sim.Players[id] = peer.Latest;
+            if (a.Verb == Verb.HardwarePlace) Physics.SyncTransforms();
             Sim.Apply(id, a);
             foreach (var (e, only) in Sim.Events) Session.Event(e, only);
             Sim.Events.Clear();
@@ -314,6 +346,8 @@ namespace SLA.Game
                 case EventKind.Trip: Hud.Toast($"RACK {e.A + 1} TRIPPED: TOO HOT", LabUi.Red); Synth.Play("buzz", e.Pos, 1f); break;
                 case EventKind.Reveal: Hud.Toast(e.Text, LabUi.Gold); break;
                 case EventKind.Finale: StartFinale(); break;
+                case EventKind.DeliveryImpact: DataViews.Impact(e.Pos); Hud.Toast(e.Text, LabUi.Gold); Synth.Play("clank2", e.Pos, .65f); break;
+                case EventKind.PublicPrompt: Hud.PublicPrompt(e.Text); break;
             }
         }
 
@@ -323,7 +357,12 @@ namespace SLA.Game
         public void OpenTerminal() { TerminalOpen = true; Synth.Play("click", null, 0.5f); }
         public void CloseTerminal() { TerminalOpen = false; }
         public void Accept(int contract) => Act(new MAct { Verb = Verb.Accept, A = (short)contract });
-        public void Buy(int shopItem) => Act(new MAct { Verb = Verb.Buy, A = (short)shopItem });
+        public void Buy(int shopItem)
+        {
+            if (shopItem < 0 || shopItem >= T.shop.Length) return;
+            int slot = DataCenter.OrderSlot(W, DataCenter.ShopSlot(T.shop[shopItem].id));
+            Act(new MAct { Verb = Verb.Buy, A = (short)shopItem, B = (short)(slot + 1) });
+        }
 
         public int HeldBy(sbyte id)
         {
@@ -336,6 +375,7 @@ namespace SLA.Game
         public void DropHeld(Vector3 at)
         {
             if (HeldBy(Me) >= 0) Act(new MAct { Verb = Verb.Drop, V = at, W = Vector3.zero });
+            if (DataCenter.Held(W, Me) >= 0) Act(new MAct { Verb = Verb.HardwareReturn });
         }
 
         public string NameOf(sbyte id)
@@ -403,8 +443,8 @@ namespace SLA.Game
                 var copy = w; copy.Players = new PlayerWire[0];
                 var tmp = Path + ".tmp";
                 File.WriteAllText(tmp, JsonUtility.ToJson(copy));
-                if (File.Exists(Path)) File.Delete(Path);
-                File.Move(tmp, Path);
+                if (File.Exists(Path)) File.Replace(tmp, Path, null);
+                else File.Move(tmp, Path);
             }
             catch (System.Exception e) { Debug.LogWarning("[SLA] save failed: " + e.Message); }
         }

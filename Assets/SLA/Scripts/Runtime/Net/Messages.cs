@@ -85,6 +85,10 @@ namespace SLA.Net
         public PlayerWire[] Players;
         public float FinaleTime;          // harbour clock when THE BIG ONE paid
         public string Banner;             // the terminal's alert line ("" none)
+        public HardwareWire[] Hardware;
+        public bool WorkstationLinked;
+        public int HardwareOrders, PublicRequests, Subscribers, PublicEarned;
+        public float PublicRequestTime;
     }
 
     /// <summary>Host -> all (15 Hz). Time = host clock (NetClock) for interpolation.</summary>
@@ -92,7 +96,8 @@ namespace SLA.Net
 
     public enum Verb : byte
     {
-        Grab, Drop, Throw, Latch, Hold, Accept, Buy, Overclock, CraneEnter, CraneInput, CraneLatch, CraneLeave, Ping, Winch, Dev
+        Grab, Drop, Throw, Latch, Hold, Accept, Buy, Overclock, CraneEnter, CraneInput, CraneLatch, CraneLeave, Ping, Winch, Dev,
+        HardwareGrab, HardwarePlace, HardwareReturn, HardwareLink
     }
 
     /// <summary>Guest (or host) -> host: something I did. Hold-type verbs repeat at 10 Hz while held.</summary>
@@ -100,7 +105,8 @@ namespace SLA.Net
 
     public enum EventKind : byte
     {
-        Toast, Payout, Purchase, Refused, PrimeCaught, PrimeLost, Splutter, Clank, Splash, Yank, Couple, JobDone, RushFailed, Ping, Trip, Reveal, Finale
+        Toast, Payout, Purchase, Refused, PrimeCaught, PrimeLost, Splutter, Clank, Splash, Yank, Couple, JobDone, RushFailed, Ping, Trip, Reveal, Finale,
+        DeliveryImpact, PublicPrompt
     }
 
     /// <summary>Host -> all (or one): cosmetic one-shots. Nothing persistent travels here.</summary>

@@ -2,7 +2,6 @@ using SLA.Net;
 using SLA.Sim;
 using SLA.World;
 using UnityEngine;
-using UnityEngine.Rendering.Universal;
 
 namespace SLA.Game
 {
@@ -16,7 +15,7 @@ namespace SLA.Game
         public struct Pad
         {
             public Vector2 Move, Look;
-            public bool Run, Jump, Use, UseDown, Alt, AltDown, Drop, Throw, Ping, Winch, Leave;
+            public bool Run, Jump, Use, UseDown, Alt, AltDown, Drop, Throw, Ping, Winch, Leave, ReturnHardware;
             public float Hoist;
         }
 
@@ -39,6 +38,8 @@ namespace SLA.Game
         CharacterController _cc;
         Vector3 _vel;
         Ladder _ladder; bool _onLadder;
+        int _placing = -1;
+        short _placementTurns;
         float _winchT = -1; Vector3 _winchFrom, _winchTo;
         double _nextHold, _nextOwn, _pingUntil;
         static readonly RaycastHit[] Hits = new RaycastHit[24];
@@ -59,8 +60,7 @@ namespace SLA.Game
             cam.transform.localPosition = new Vector3(0, Eye, 0);
             cam.tag = "MainCamera";
             cam.fieldOfView = 74f; cam.nearClipPlane = 0.05f; cam.farClipPlane = 3000f;
-            var data = cam.GetUniversalAdditionalCameraData();
-            data.renderPostProcessing = true; data.antialiasing = AntialiasingMode.SubpixelMorphologicalAntiAliasing;
+            Look.I.ConfigureCamera(cam);
             go.AddComponent<AudioListener>();
             p.Cam = cam;
             p.Teleport(feet, yaw);
@@ -108,9 +108,13 @@ namespace SLA.Game
             else Move(locked ? default : In, dt);
 
             if (!locked && !crane && !Winching) Interact();
-            else { Target = null; Prompt = null; PromptFill = -1; Hint = crane ? "A/D SLEW   W/S BOOM   R/F HOOK   E HOOK ON/OFF   Q LEAVE" : null; }
+            else
+            {
+                G.DataViews.HidePreview();
+                Target = null; Prompt = null; PromptFill = -1; Hint = crane ? "A/D SLEW   W/S BOOM   R/F HOOK   E HOOK ON/OFF   Q LEAVE" : null;
+            }
 
-            if (Scripted) { In.UseDown = In.AltDown = In.Drop = In.Throw = In.Ping = In.Jump = In.Leave = false; }   // a bot's press fires once
+            if (Scripted) { In.UseDown = In.AltDown = In.Drop = In.Throw = In.Ping = In.Jump = In.Leave = In.ReturnHardware = false; }   // a bot's press fires once
             if (Time.unscaledTimeAsDouble < _pingUntil) Flags |= PFlags.Pointing;
             if (transform.position.y < -40f) Teleport(G.SpawnPoint(), 0);
             if (Time.unscaledTimeAsDouble >= _nextOwn) { _nextOwn = Time.unscaledTimeAsDouble + 1.0 / 30; Session.SendOwn(Wire); }
@@ -129,7 +133,8 @@ namespace SLA.Game
                 p.Jump = Input.GetKeyDown(KeyCode.Space);
                 p.Use = Input.GetKey(KeyCode.E); p.UseDown = Input.GetKeyDown(KeyCode.E);
                 p.Alt = Input.GetKey(KeyCode.Q); p.AltDown = Input.GetKeyDown(KeyCode.Q);
-                p.Drop = Input.GetKeyDown(KeyCode.G) || Input.GetMouseButtonDown(0);
+                p.ReturnHardware = Input.GetKeyDown(KeyCode.G);
+                p.Drop = p.ReturnHardware || Input.GetMouseButtonDown(0);
                 p.Throw = Input.GetMouseButtonDown(1);
                 p.Ping = Input.GetKeyDown(KeyCode.F) || Input.GetMouseButtonDown(2);
                 p.Winch = Input.GetKey(KeyCode.R);
@@ -181,7 +186,7 @@ namespace SLA.Game
                 float up = i.Move.y * (Vector3.Dot(fwd, _ladder.Facing) < -0.3f && p.y > _ladder.Top - 0.6f ? -1f : 1f) * Climb;
                 if (_ladder.ToFloat && up > 0 && p.y >= G.W.FloatY - 0.1f)
                 {
-                    // up at deck height: step out onto the float beside the piling
+                    // Clear the curved handholds and step out onto the deck.
                     var exit = new Vector3(_ladder.Exit.x, G.W.FloatY + 0.05f, _ladder.Exit.y);
                     Teleport(exit, Mathf.Atan2(_ladder.Facing.x, _ladder.Facing.z) * Mathf.Rad2Deg);
                     return;
@@ -312,7 +317,14 @@ namespace SLA.Game
                 break;
             }
             var W = G.W;
-            if (Target != null) Describe(Target, held, W);
+            int hardware = DataCenter.Held(W, G.Me);
+            if (hardware >= 0) PlaceHardware((HardwareKind)hardware, ray);
+            else
+            {
+                _placing = -1;
+                G.DataViews.HidePreview();
+                if (Target != null) Describe(Target, held, W);
+            }
 
             // what my hands can do anywhere
             if (held >= 0)
@@ -322,6 +334,58 @@ namespace SLA.Game
                 else if (In.Throw) G.Act(new MAct { Verb = Verb.Throw, V = G.HeldPose(held), W = _vel + Cam.transform.forward * 6.5f + Vector3.up * 1.5f });
             }
             if (In.Ping) { _pingUntil = Time.unscaledTimeAsDouble + 1.2; G.Act(new MAct { Verb = Verb.Ping, V = AimPoint }); }
+        }
+
+        void PlaceHardware(HardwareKind kind, Ray ray)
+        {
+            if (_placing != (int)kind)
+            {
+                _placing = (int)kind;
+                _placementTurns = G.W.Hardware[_placing].Turns;
+            }
+            if (In.AltDown) _placementTurns = (short)((_placementTurns + 1) % 4);
+            var support = DataCenter.Support(kind);
+            bool mounted = support != HardwareKind.Count;
+            bool hit = Physics.Raycast(ray, out var surface, DataCenter.PlacementReach, ~(1 << 2), QueryTriggerInteraction.Ignore);
+            var at = hit ? surface.point : ray.GetPoint(2.6f);
+            short turns = _placementTurns;
+            string problem;
+            if (mounted)
+            {
+                bool aimed = Target && Target.Kind == Interactable.K.Hardware && Target.Index == (int)support;
+                bool ready = DataCenter.Placed(G.W, support);
+                problem = aimed && ready ? null : "AIM AT THE INSTALLED " + DataCenter.Name(support);
+                if (aimed && ready)
+                {
+                    turns = G.W.Hardware[(int)support].Turns;
+                    at = DataCenter.Position(G.L, G.W, support) + DataCenter.Rotation(turns) * DataCenter.MountOffset(kind);
+                }
+            }
+            else
+            {
+                problem = hit && surface.collider == G.H.Deck && surface.normal.y > .99f
+                    ? DataCenter.DeckRule(G.L, kind, new Vector2(at.x, at.z), turns)
+                    : "AIM AT THE RAFT DECK";
+                if (problem == null && (G.DataViews.PlacementBlocked(kind, at, turns) || HarbourSim.InFootprint(kind, at, turns, Wire)))
+                    problem = "THERE'S SOMETHING IN THE WAY";
+                if (problem == null)
+                    foreach (var other in G.W.Players)
+                        if (other.Id != G.Me && HarbourSim.InFootprint(kind, at, turns, other))
+                        { problem = "THERE'S SOMETHING IN THE WAY"; break; }
+            }
+            if ((Flags & (PFlags.Swimming | PFlags.Climbing | PFlags.Winching)) != 0) problem = "GET ONTO THE DECK TO BUILD";
+            bool valid = problem == null;
+            G.DataViews.Preview(kind, at, turns, valid);
+            Prompt = valid ? (mounted ? "ASSEMBLE " : "PLACE ") + DataCenter.Name(kind) : problem;
+            PromptKey = valid ? "E / LMB" : null;
+            Hint = mounted ? "G RETURN TO DROP POINT" : "Q ROTATE 90°   G RETURN TO DROP POINT";
+            if (In.ReturnHardware)
+                G.Act(new MAct { Verb = Verb.HardwareReturn });
+            else if (valid && (In.UseDown || In.Drop))
+            {
+                Session.SendOwn(Wire);
+                G.Act(new MAct { Verb = Verb.HardwarePlace, A = (short)kind, B = turns, V = at });
+            }
         }
 
         static readonly System.Collections.Generic.IComparer<RaycastHit> HitCmp = Comparer.I;
@@ -378,7 +442,7 @@ namespace SLA.Game
                     break;
                 }
                 case Interactable.K.Terminal:
-                    PromptKey = "E"; Prompt = "TERMINAL: CONTRACTS, SHOP, SAMPLES";
+                    PromptKey = "E"; Prompt = "TERMINAL: CONTRACTS, SHOP, PERFORMANCE";
                     if (In.UseDown) G.OpenTerminal();
                     break;
                 case Interactable.K.BracketHigh:
@@ -404,8 +468,39 @@ namespace SLA.Game
                 {
                     var l = t.transform.parent ? t.transform.parent.GetComponentInChildren<Ladder>() : null;
                     if (l == null || _onLadder) break;
-                    PromptKey = "E"; Prompt = "CLIMB DOWN THE LADDER";
+                    PromptKey = "E"; Prompt = transform.position.y >= W.FloatY - .1f ? "CLIMB DOWN THE DOCK LADDER" : "CLIMB THE DOCK LADDER";
                     if (In.UseDown) Mount(l);
+                    break;
+                }
+                case Interactable.K.Hardware:
+                {
+                    var kind = (HardwareKind)t.Index;
+                    var item = W.Hardware[t.Index];
+                    string name = DataCenter.Name(kind);
+                    if (item.State is not (HardwareState.Delivered or HardwareState.Placed)) break;
+                    if (kind == HardwareKind.Computer && item.State == HardwareState.Placed)
+                    {
+                        Prompt = W.WorkstationLinked ? (DataCenter.Online(G.T, W) ? "WORKSTATION LINKED · PUBLIC SERVICE ONLINE" : "WORKSTATION LINKED · WAITING FOR COOLING")
+                            : W.Racks[1].Installed ? "CONNECT WORKSTATION TO THE SERVER RACK" : "FIT A SERVER MODULE IN THE RACK FIRST";
+                        if (!W.WorkstationLinked && W.Racks[1].Installed)
+                        {
+                            PromptKey = "E";
+                            if (In.UseDown) G.Act(new MAct { Verb = Verb.HardwareLink });
+                        }
+                        break;
+                    }
+                    var part = DataCenter.MountedPart(kind);
+                    if (item.State == HardwareState.Placed && (part == HardwareKind.Count || DataCenter.Placed(W, part)))
+                    {
+                        Prompt = kind == HardwareKind.Rack ? $"SERVER RACK · {W.Racks[1].Temp:0} °C" : name;
+                        break;
+                    }
+                    Prompt = held >= 0 ? "HANDS FULL" : "PICK UP " + name;
+                    if (held < 0)
+                    {
+                        PromptKey = "E";
+                        if (In.UseDown) G.Act(new MAct { Verb = Verb.HardwareGrab, A = (short)kind });
+                    }
                     break;
                 }
                 case Interactable.K.CraneControls:

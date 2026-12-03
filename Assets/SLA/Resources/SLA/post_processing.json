@@ -1,0 +1,14 @@
+{
+  "antialiasing": "SubpixelMorphologicalAntiAliasing",
+  "antialiasingQuality": "High",
+  "colorDithering": true,
+  "shadowDitherStrength": 0.045,
+  "postExposure": 0.25,
+  "contrast": 10,
+  "saturation": 14,
+  "temperature": 6,
+  "tint": 2,
+  "bloomIntensity": 0.3,
+  "bloomThreshold": 1.1,
+  "vignetteIntensity": 0.2
+}
