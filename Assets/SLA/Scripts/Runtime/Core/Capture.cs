@@ -40,8 +40,36 @@ namespace SLA
             return ok;
         }
 
-        public static void RenderOffscreen(Camera cam, RenderTexture rt)
+        /// <summary>True while URP is drawing a frame. In a window, IMGUI (OnGUI) runs inside the frame, and a render
+        /// request submitted there throws "UniversalCameraData has already been created". A hidden batch player never
+        /// draws a frame, so only visible runs and real play hit it (found 2026-12-03 by the first visible capture).</summary>
+        public static bool InFrame => _frameDepth > 0 && _frameAt == Time.frameCount;   // (a frame that threw never ends: not stuck past it)
+        static int _frameDepth, _frameAt = -1;
+        static bool _warnedInFrame;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void TrackFrames()
         {
+            _frameDepth = 0;
+            RenderPipelineManager.beginContextRendering -= Begin; RenderPipelineManager.beginContextRendering += Begin;
+            RenderPipelineManager.endContextRendering -= End; RenderPipelineManager.endContextRendering += End;
+        }
+        static void Begin(ScriptableRenderContext c, System.Collections.Generic.List<Camera> cams)
+        {
+            if (_frameAt != Time.frameCount) { _frameAt = Time.frameCount; _frameDepth = 0; }
+            _frameDepth++;
+        }
+        static void End(ScriptableRenderContext c, System.Collections.Generic.List<Camera> cams) => _frameDepth = Mathf.Max(0, _frameDepth - 1);
+
+        /// <summary>Render the camera into rt now. Returns false (and renders nothing) when called inside a frame:
+        /// render from Update/LateUpdate or a coroutine instead, never from OnGUI.</summary>
+        public static bool RenderOffscreen(Camera cam, RenderTexture rt)
+        {
+            if (InFrame)
+            {
+                if (!_warnedInFrame) { _warnedInFrame = true; Debug.LogWarning("[SLA] offscreen render asked for inside a frame (OnGUI?): skipped; render from Update instead\n" + Environment.StackTrace); }
+                return false;
+            }
             var request = new UniversalRenderPipeline.SingleCameraRequest { destination = rt };
             var stack = new RenderPipeline.StandardRequest { destination = rt };
             bool whole = RenderPipeline.SupportsRenderRequest(cam, stack);
@@ -61,6 +89,7 @@ namespace SLA
             }
             if (whole) RenderPipeline.SubmitRenderRequest(cam, stack);
             else RenderPipeline.SubmitRenderRequest(cam, request);
+            return true;
         }
 
         /// <summary>Render the camera offscreen at w x h and save a PNG; returns the mean luminance (0..1) for the report.</summary>

@@ -356,7 +356,18 @@ namespace SLA.Dev
             float sea0 = G.W.Sea; double t0 = G.W.SimTime;
             yield return new WaitForSecondsRealtime(3f);
             Check("flow_restored", G.W.Primed && G.W.Air == 0 && G.W.Flow > 0.6f, $"air {G.W.Air} flow {G.W.Flow:0.00} | pump {G.Pump.Describe()} | {G.V.DescribeHose(0)}");
-            yield return WaitFor(() => G.W.Sea < sea0 - 0.02f, 20);
+            // the job can also end DURING the wait (a visible run's timing, 2026-12-03): take the next one then too
+            float next = 0;
+            yield return WaitFor(() =>
+            {
+                if (G.W.Contract < 0 && G.W.Board != null && G.W.Board.Length > 0 && Time.realtimeSinceStartup > next)
+                {
+                    next = Time.realtimeSinceStartup + 1f;
+                    G.Accept(G.W.Board[0]);
+                    Log("INFO the job ended during the fix: took the next one to see the drain");
+                }
+                return G.W.Sea < sea0 - 0.02f;
+            }, 20);
             Check("draining_again", G.W.Sea < sea0 - 0.02f, $"sea {sea0:0.000} -> {G.W.Sea:0.000} in {G.W.SimTime - t0:0} harbour s; inlet {G.W.Items[0].Pos.y:0.00}, submersion {G.W.Sea - G.W.Items[0].Pos.y:0.00} m");
             Log($"INFO {who} fix done " + State());
         }

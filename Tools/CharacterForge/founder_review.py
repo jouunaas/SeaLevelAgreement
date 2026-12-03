@@ -2,7 +2,10 @@
 Workbench frames + labelled sheets (founder_sheet.py). The donor's checks (MokkiWeekend Creator head_jawcheck /
 head_lidcheck / body_bendcheck: the control at several weights, rendered) in one script.
 
-    blender --factory-startup -b -P Tools/CharacterForge/founder_review.py -- <Founder.blend> <out dir> [face|pose|all]
+    blender --factory-startup -b -P Tools/CharacterForge/founder_review.py -- <Founder.blend> <out dir> [face|pose|all] [arm] [body]
+
+[arm] [body]: the armature and the skinned mesh by name (default Founder, FounderBody). The Character Creator's body
+(CharacterWork/Profiles/bodies/<n>/build/body.blend) is `pose Rig Skin`: the same joint names, so the same poses.
 
 Poses are set the way the game sets them (world-axis turns about each joint, parents first); the same numbers live in
 Assets/SLA/Scripts/Runtime/Game/FounderActor.cs.
@@ -20,9 +23,9 @@ MODE = argv[2] if len(argv) > 2 else "all"
 os.makedirs(OUT, exist_ok=True)
 bpy.ops.wm.open_mainfile(filepath=BLEND)
 sc = bpy.context.scene
-arm = bpy.data.objects["Founder"]
-body = bpy.data.objects["FounderBody"]
-keys = body.data.shape_keys.key_blocks
+arm = bpy.data.objects[argv[3] if len(argv) > 3 else "Founder"]
+body = bpy.data.objects[argv[4] if len(argv) > 4 else "FounderBody"]
+keys = body.data.shape_keys.key_blocks if body.data.shape_keys else [None]   # (a body without face shapes: pose mode only)
 sc.render.engine = "BLENDER_WORKBENCH"
 sc.display.shading.light = "STUDIO"
 sc.display.shading.color_type = "MATERIAL"

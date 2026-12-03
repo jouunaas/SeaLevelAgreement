@@ -15,6 +15,7 @@ namespace SLA.UI
     {
         const int Layer = 3, Size = 256;
         static readonly Dictionary<long, (Texture[] tex, string[] captions)> Cache = new();
+        static readonly List<(int contract, int seed)> Wanted = new();
 
         static readonly string[][] Captions =
         {
@@ -49,6 +50,9 @@ namespace SLA.UI
             _ => new Theme { fur = new Color(.82f, .6f, .35f), fur2 = new Color(.97f, .92f, .85f), glasses = new Color(.06f, .06f, .07f), back = new Color(.45f, .7f, .72f), accent = new Color(.98f, .42f, .1f), prop = 0 },
         };
 
+        /// <summary>The six portraits and captions. Asked for from OnGUI: in a window that runs inside URP's frame, where
+        /// nothing can be rendered (Capture.InFrame), so the portraits are queued for <see cref="Pump"/> (Hud.Update) and
+        /// the captions show without pictures for that one frame. A hidden batch replay renders at once, as before.</summary>
         public static (Texture[] tex, string[] captions) Samples(int contract, int seed)
         {
             long key = (long)contract << 32 | (uint)seed;
@@ -57,11 +61,24 @@ namespace SLA.UI
             var rng = new System.Random(seed);
             var order = new List<string>(caps);
             for (int i = order.Count - 1; i > 0; i--) { int j = rng.Next(i + 1); (order[i], order[j]) = (order[j], order[i]); }
+            if (Capture.InFrame)
+            {
+                if (!Wanted.Contains((contract, seed))) Wanted.Add((contract, seed));
+                return (null, order.ToArray());
+            }
             Texture[] tex = null;
             try { tex = Render(contract, seed); } catch (System.Exception e) { Debug.LogWarning("[SLA] dog studio: " + e.Message); }
             var r = (tex, order.ToArray());
             Cache[key] = r;
             return r;
+        }
+
+        /// <summary>Render what OnGUI asked for (call from Update: outside the frame).</summary>
+        public static void Pump()
+        {
+            if (Wanted.Count == 0 || Capture.InFrame) return;
+            var w = Wanted[0]; Wanted.RemoveAt(0);
+            Samples(w.contract, w.seed);
         }
 
         static Texture[] Render(int contract, int seed)

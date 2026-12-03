@@ -5,6 +5,11 @@
 Each role runs as its own hidden process (Tools/run_hidden.py) with -batchmode, its own capture folder
 <outdir>/<role>/ and a distinct -slaName / -slaPid. Roles write <role>-result.txt; this script compares them and
 writes <outdir>/summary.txt (PASS/FAIL lines). Exit code 1 on any FAIL.
+
+SLA_VISIBLE=1 in the environment (sla.sh --visible) opens each role in a real, muted 640x360 window the owner can watch,
+tiled by role and never activated (Tools/run_visible.py), with no -batchmode. Frames are rendered offscreen at
+1920x1080 either way, so the evidence is the same. The game's saved window size/position is put back after every
+test, hidden or visible (players write it on exit).
 """
 import os
 import subprocess
@@ -12,12 +17,33 @@ import sys
 import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+VISIBLE = os.environ.get("SLA_VISIBLE") == "1"
+SLOTS = {"host": 0, "guest": 1, "late": 2, "guest2": 2, "bogus": 2, "rejoin": 3, "guest3": 3, "solo": 4, "load": 4}
+
+
+def without_size(args):
+    """args minus any -screen-width/-screen-height pair (the player takes the first it sees)."""
+    out, skip = [], False
+    for a in args:
+        if skip:
+            skip = False
+        elif a in ("-screen-width", "-screen-height"):
+            skip = True
+        else:
+            out.append(a)
+    return out
 
 
 def launch(exe, out, role, args, delay=0.0, pid=None):
     d = os.path.join(out, role)
     os.makedirs(d, exist_ok=True)
-    cmd = [sys.executable, os.path.join(HERE, "run_hidden.py"), exe, "-batchmode", "-slaCapture=" + d, "-slaRole=" + role,
+    if VISIBLE:   # owner-requested: a muted window that does not take focus, tiled by role; no -batchmode
+        run = [sys.executable, os.path.join(HERE, "run_visible.py"), "--slot", str(SLOTS.get(role, 5)), "--", exe,
+               "-slaMute", "-screen-fullscreen", "0"]
+        args = without_size(args) + ["-screen-width", "640", "-screen-height", "360"]
+    else:
+        run = [sys.executable, os.path.join(HERE, "run_hidden.py"), exe, "-batchmode"]
+    cmd = run + ["-slaCapture=" + d, "-slaRole=" + role,
            "-slaName=" + role.capitalize(), "-slaPid=" + (pid or "pid-" + role)] +           ([] if "-screen-width" in args else ["-screen-width", "1280", "-screen-height", "720"]) +           ["-logFile", os.path.join(d, "player.log")] + list(args)   # the player takes the first -screen-width it sees
     if delay:
         time.sleep(delay)
@@ -256,7 +282,7 @@ def founder(exe, out, extra):
 def bench(exe, out, extra):
     """The busy-moment bench. Hidden + batchmode by default: those numbers are NOT acceptance (TOOL_GUIDE). With
     --visible it opens a real, muted 1920x1080 window: run that only with the owner's go-ahead, at their desk."""
-    visible = "--visible" in extra
+    visible = "--visible" in extra or VISIBLE
     extra = [a for a in extra if a != "--visible"]
     args = ["-slaTest=bench", "-slaSolo", "-slaSpeed=8", "-slaFps=-1", "-slaTimeout=240"] + extra
     if visible:
@@ -281,11 +307,19 @@ def main():
     extra = sys.argv[4:]
     os.makedirs(out, exist_ok=True)
     t0 = time.time()
-    checks = {"probe-net": probe_net, "first": first, "first-solo": first_solo, "slice": slice_solo,
+    # every player writes its window size/position into the game's registry key on exit, hidden ones included:
+    # put the owner's values back after any test (Tools/run_visible.py)
+    sys.path.insert(0, HERE)
+    import run_visible
+    snap = run_visible.window_prefs_snapshot()
+    try:
+        checks = {"probe-net": probe_net, "first": first, "first-solo": first_solo, "slice": slice_solo,
               "coop": coop, "drop": drop, "coopfour": coopfour, "save": save, "bench": bench, "founder": founder,
               "datacenter": datacenter}[scenario](exe, out, extra)
+    finally:
+        run_visible.window_prefs_restore(snap)
     lines = [("PASS " if ok else "FAIL ") + text for ok, text in checks]
-    lines.append(f"INFO {scenario} took {time.time() - t0:.0f} s")
+    lines.append(f"INFO {scenario} took {time.time() - t0:.0f} s" + (" (visible windows)" if VISIBLE else ""))
     open(os.path.join(out, "summary.txt"), "w", encoding="utf-8").write("\n".join(lines) + "\n")
     print("\n".join(lines))
     sys.exit(0 if all(ok for ok, _ in checks) else 1)

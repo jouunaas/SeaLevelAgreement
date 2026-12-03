@@ -64,6 +64,22 @@ namespace SLA.Game
             return a;
         }
 
+        /// <summary>(Character Creator, 2026-12-03) Pose a model built elsewhere (a Creator body loaded from its .castmesh) the
+        /// way the game poses the founder. standIns: joints the model lacks (its face, gear and grips: a body has none yet)
+        /// become empty transforms on the joint that would carry them, so the body's joints move exactly as in the game.
+        /// The trunk and limb joints must exist.</summary>
+        public static FounderActor Attach(GameObject model, int seed, bool standIns)
+        {
+            var a = model.AddComponent<FounderActor>();
+            a._standIns = standIns;
+            a.Init(seed);
+            return a;
+        }
+        bool _standIns;
+        /// <summary>(Creator) Hold the locomotion cycle at this phase (radians; -1 = run free).</summary>
+        public float PhaseHold = -1f;
+        public string[] StandIns { get; private set; } = Array.Empty<string>();
+
         // ================================================================ joints
         enum J
         {
@@ -108,10 +124,22 @@ namespace SLA.Game
             var byName = new Dictionary<string, Transform>();
             foreach (var t in all) byName[t.name] = t;
             _ok = true;
+            var made = new List<string>();
             for (int i = 0; i < N; i++)
             {
-                if (!byName.TryGetValue(JName[i], out _t[i])) { Debug.LogWarning("[SLA] founder: no joint " + JName[i]); _ok = false; }
+                if (byName.TryGetValue(JName[i], out _t[i])) continue;
+                var host = _standIns ? StandInHost((J)i) : J.Count;
+                if (host != J.Count && _t[(int)host])
+                {
+                    _t[i] = new GameObject(JName[i]).transform;
+                    _t[i].SetParent(_t[(int)host], false);
+                    _t[i].localPosition = StandInOffset((J)i);
+                    made.Add(JName[i]);
+                    continue;
+                }
+                Debug.LogWarning("[SLA] founder: no joint " + JName[i]); _ok = false;
             }
+            StandIns = made.ToArray();
             if (!_ok) return;
             var inv = Quaternion.Inverse(transform.rotation);
             for (int i = 0; i < N; i++)
@@ -119,7 +147,11 @@ namespace SLA.Game
                 _rest[i] = inv * _t[i].rotation;
                 _restPos[i] = transform.InverseTransformPoint(_t[i].position);
                 if ((J)i == J.Badge) _badgeLocal = _t[i].localPosition;
-                _parent[i] = Array.IndexOf(_t, _t[i].parent);
+                // the nearest driven joint above (the forge's rig: the transform parent; a Creator rig has joints the game does
+                // not drive in between, such as Shoulder between Chest and UpperArm, which follow their parents)
+                int p = -1;
+                for (var up = _t[i].parent; up && p < 0; up = up.parent) p = Array.IndexOf(_t, up);
+                _parent[i] = p;
             }
             for (int i = 0; i < N; i++)
             {
@@ -173,6 +205,28 @@ namespace SLA.Game
             _cord.enabled = false;
             Tick(0.02f, true);
         }
+
+        /// <summary>The joint a missing joint's stand-in hangs on (J.Count: none; the joint is required).</summary>
+        static J StandInHost(J j) => j switch
+        {
+            J.EyeR or J.LidUpR or J.LidLoR or J.EyeL or J.LidUpL or J.LidLoL or J.Jaw or J.Mouth or J.EyeLine or J.Headband or J.Hat => J.Head,
+            J.Tongue => J.Jaw,
+            J.GripR => J.HandR,
+            J.GripL => J.HandL,
+            J.BadgeReel => J.Hips,
+            J.Badge => J.BadgeReel,
+            _ => J.Count,
+        };
+        /// <summary>Where a stand-in sits on its host (model axes, metres): near enough for the look and the badge maths.</summary>
+        static Vector3 StandInOffset(J j) => j switch
+        {
+            J.EyeR => new Vector3(0.05f, 0.1f, 0.12f), J.EyeL => new Vector3(-0.05f, 0.1f, 0.12f),
+            J.EyeLine => new Vector3(0, 0.1f, 0.12f), J.Mouth => new Vector3(0, -0.02f, 0.14f),
+            J.Hat => new Vector3(0, 0.3f, 0), J.Headband => new Vector3(0, 0.22f, 0),
+            J.GripR or J.GripL => new Vector3(0, -0.06f, 0.02f),
+            J.BadgeReel => new Vector3(-0.14f, -0.05f, 0.25f), J.Badge => new Vector3(0, -0.03f, 0),
+            _ => Vector3.zero,
+        };
 
         public bool Ok => _ok;
         public Transform Joint(string name) { int i = Array.IndexOf(JName, name); return i >= 0 && _ok ? _t[i] : null; }
@@ -271,6 +325,7 @@ namespace SLA.Game
             _runW = Ease(_runW, Mathf.Clamp01((speed - 3.6f) / 1.2f), 5f, snap ? 1 : dt);
             float stride = 1.25f + 0.16f * speed;
             _phase += dt * (speed > 0.05f ? Mathf.PI * 2f * speed / stride : 0) + dt * (swim ? 3.2f : climb ? 4f : 0);
+            if (PhaseHold >= 0) _phase = PhaseHold;
             float s = Mathf.Sin(_phase), c = Mathf.Cos(_phase), a = _amp * ground;
             float thighA = (26f + 10f * _runW) * a, knee = (38f + 32f * _runW) * a;
             float tR = -thighA * s, tL = thighA * s;

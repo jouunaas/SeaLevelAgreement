@@ -21,8 +21,11 @@
 #   Tools/sla.sh forge <script|all>    headless Blender: Tools/PropForge/forge_<script>.py (FBX + .blend + preview sheet)
 #   Tools/sla.sh roundtrip <Name>      reopen ArtSource/Blender/<Name>.blend, nudge, re-export (then check-props)
 #   Tools/sla.sh check-props           batch Unity: import forged props, compare sockets/materials/colliders (Logs/props-check.txt)
-# Rules (Docs/TECHNICAL_DESIGN.md "Verification"): one Unity at a time on this project; agent runs are hidden and
-# muted; look at the frames, not only the report. Capture folders are replaced, so copy keepers elsewhere first.
+# --visible (anywhere after the command; or SLA_VISIBLE=1): the player runs (capture, probe-ocean, every coop.py test,
+#   bench) open in real windows the owner can watch, still muted, never activated, tiled by role, saved window
+#   size/position restored afterwards (Tools/run_visible.py). Owner's standing go-ahead for this, 2026-12-03.
+# Rules (Docs/TECHNICAL_DESIGN.md "Verification"): one Unity at a time on this project; agent runs are muted and
+# hidden unless --visible; look at the frames, not only the report. Capture folders are replaced, so copy keepers first.
 set -u
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"; cd "$ROOT"
 UNITY="${UNITY:-/c/Program Files/Unity/Hub/Editor/6000.5.3f1/Editor/Unity.exe}"
@@ -51,6 +54,13 @@ batch() { # method logname
 fresh() { local d="${1}"; rm -rf "$d"; mkdir -p "$d"; }
 
 cmd="${1:-help}"; shift || true
+args=(); for a in "$@"; do if [ "$a" = --visible ]; then export SLA_VISIBLE=1; else args+=("$a"); fi; done
+set -- "${args[@]+"${args[@]}"}"
+if [ "${SLA_VISIBLE:-}" = 1 ]; then   # a muted window, tiled, not activated; frames are rendered offscreen either way
+  RUNP() { py -3.11 Tools/run_visible.py --slot 0 --keep-window-prefs -- "$@" -slaMute -screen-fullscreen 0 -screen-width 960 -screen-height 540; }
+else
+  RUNP() { py -3.11 Tools/run_visible.py --hidden --keep-window-prefs -- "$1" -batchmode -screen-width 1920 -screen-height 1080 "${@:2}"; }   # the old hidden command, window prefs kept
+fi
 case "$cmd" in
   setup) batch SLA.EditorTools.ProjectSetup.Run setup ;;
   build) batch SLA.EditorTools.ProjectSetup.Build build
@@ -61,11 +71,11 @@ case "$cmd" in
   play) "$EXE" "$@" & ;;
   probe-ocean)
     d="${1:-Captures/probe-ocean}"; fresh "$d"
-    $HID "$EXE" -batchmode -slaProbe=ocean -slaCapture="$(W "$ROOT/$d")" -screen-width 1920 -screen-height 1080 -logFile "$(W "$ROOT/$d/player.log")"
+    RUNP "$EXE" -slaProbe=ocean -slaCapture="$(W "$ROOT/$d")" -logFile "$(W "$ROOT/$d/player.log")"
     cat "$d/report.txt" ;;
   capture)
     d="${1:-Captures/latest}"; shift || true; fresh "$d"
-    $HID "$EXE" -batchmode -slaCapture="$(W "$ROOT/$d")" -slaTour -slaSolo -slaSpeed=8 -slaTimeout=900 -screen-width 1920 -screen-height 1080 -logFile "$(W "$ROOT/$d/player.log")" "$@"
+    RUNP "$EXE" -slaCapture="$(W "$ROOT/$d")" -slaTour -slaSolo -slaSpeed=8 -slaTimeout=900 -logFile "$(W "$ROOT/$d/player.log")" "$@"
     cat "$d/report.txt"; grep -a "Exception" "$d/player.log" | head -5 ;;
   probe-net|coop|coopfour|drop|first|first-solo|slice|save|founder|datacenter)
     d="${1:-Captures/$cmd}"; fresh "$d"

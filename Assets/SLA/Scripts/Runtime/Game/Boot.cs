@@ -17,11 +17,14 @@ namespace SLA.Game
             QualitySettings.vSyncCount = Args.Automated ? 0 : 1;
             if (Args.Automated) AudioListener.volume = 0f;   // owner rule: every agent-launched run is muted
             // automated runs always end: a hung probe or test quits itself (exit 3) instead of waiting for a kill
-            if (Args.Automated) StartCoroutine(Watchdog(Args.Float("-slaTimeout", 420f)));
+            // (not the owner's Creator, which -Mute alone makes "automated": only its scripted check has a deadline)
+            if (Args.Automated && (!Args.Has("-slaCreator") || Args.Has("-slaCreatorCheck"))) StartCoroutine(Watchdog(Args.Float("-slaTimeout", 420f)));
             string probe = Args.Get("-slaProbe");
             if (probe == "ocean") { gameObject.AddComponent<Dev.ProbeOcean>(); return; }
             if (probe == "net") { gameObject.AddComponent<Dev.ProbeNet>(); return; }
             if (Args.Get("-slaTest") == "sim") { gameObject.AddComponent<Dev.SimParity>(); return; }
+            // the Character Creator (Character Creator.cmd -> Tools/creator.ps1): no game, no network, no Steam, no saves
+            if (Args.Has("-slaCreator")) { gameObject.AddComponent<Creator.CreatorMode>(); return; }
             gameObject.AddComponent<SlaGame>();
         }
 

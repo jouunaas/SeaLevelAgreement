@@ -42,3 +42,7 @@
 *.bundle filter=lfs diff=lfs merge=lfs -text
 # Generated terrain / mesh assets are written binary, not YAML.
 Assets/SLA/Generated/**/*.asset filter=lfs diff=lfs merge=lfs -text
+# Character Creator files (CharacterWork/): step models, arrays, paint points
+*.castmesh filter=lfs diff=lfs merge=lfs -text
+*.npz filter=lfs diff=lfs merge=lfs -text
+CharacterWork/Profiles/**/paint/*.bin filter=lfs diff=lfs merge=lfs -text

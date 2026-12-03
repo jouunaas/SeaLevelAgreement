@@ -18,6 +18,10 @@ A co-op harbour-draining game (Unity 6000.5.3f1, URP 17.5, Mirror/Telepathy). Re
   or send keys to the owner's windows. Kill only processes you started (check the command line first).
 - A visible run (`Tools/sla.sh bench --visible`, `play`) needs the owner's go-ahead. Hidden or batchmode frame times are
   never the acceptance figure.
+- `--visible` on any player run (`capture`, `probe-ocean`, every `coop.py` test) opens muted windows the owner can watch.
+  They are shown without activation, tiled one per role, and the game's saved window size and position are put back
+  afterwards (`Tools/run_visible.py`). Frames are rendered offscreen at 1920x1080 either way. On 2026-12-03 the owner
+  asked to watch the runs: use `--visible` while they ask for it, and stay hidden otherwise.
 - 3D art comes from `Tools/PropForge/forge_*.py` in headless Blender, checked with `Tools/sla.sh check-props`. No AI-made
   textures, models or audio; reference images are direction only. Audio is synthesised (`Audio/Synth.cs`).
   **Exception (owner, 2026-12-03):** the founder character is the owner's own Tripo export, `Founder_Character.fbx`,
@@ -39,7 +43,21 @@ bash Tools/sla.sh check-props    # every forged model against its contract (and 
 bash Tools/sla.sh founder        # the founder: host + guest + late joiner, a rejoin, a solo run with a scene change (~5 min)
 bash Tools/sla.sh forge hat_cap  # one forged model (headless Blender); the founder's rig: see Docs/FOUNDER.md
 bash Tools/sla.sh bench          # hidden frame-time bench (not acceptance); --visible with the owner's OK
+bash Tools/cscheck.sh            # compile the runtime C# with Unity's Roslyn, no Unity (safe with the Editor open)
+cd CharacterWork/Creator && bash creator.sh body founder_body <import|points|rig|game [install]>   # the Creator's body steps
 ```
+
+The Character Creator (port of MokkiWeekend's, plan and state in `Docs/CREATOR_PORT.md`) is the owner's tool:
+`Character Creator.cmd` -> `Tools/creator.ps1` -> the player with `-slaCreator body/founder_body`, run from its own copy
+`Build/CharacterCreator`. Its scripted check for agents: `powershell -NoProfile -ExecutionPolicy Bypass -File
+Tools/creator.ps1 -Check <absolute dir> [-Post] -Width 1600 -Height 900` (a muted window that never takes focus, through
+`Tools/run_visible.py`; it photographs the screen; `<dir>/creator_check.txt` ends in RESULT). Without `-Post` it never
+saves. `-Post` runs the owner's loop for real (a dab saved, rig, the dab removed, Post to game: rig, install, build; a few
+minutes, the Unity Editor closed) and is skipped if the profile has the owner's saved weights. `creator.sh body <n> game
+install` replaces the game's `Founder.fbx` and manifests (the ones before go to the profile's `build/game/previous_*`):
+build, then `check-props` and `founder`. Re-running the forge (`forge_founder.py`) rewrites `Founder.fbx` and drops the
+graft: run `creator.sh body founder_body game install` again after it. The paid Voxel Heat Diffuse `vhd.exe` is called
+where the owner installed it and is never copied.
 
 Gotchas found while building it: bash heredocs with apostrophes in the body break (`unexpected EOF`): write edit
 scripts to a file and run them with `py -3.11`. `python` is not on PATH; use `py -3.11`. Vertex colours must be
@@ -54,4 +72,9 @@ shadows: a folded surface that reads smooth there can throw jagged shadows in ga
 sun, or at the game frame), and so does a T-pose: review in the game's arms-down pose too (bone heat had dragged the
 collar down with the arms). Batch captures replay the IMGUI HUD once per shot (`HudRecorder`): anything eased inside
 `OnGUI` never moves there, so ease HUD state in `Update` (the first-person badge card stayed down in captures until
-it did).
+it did). The reverse trap: in a real window `OnGUI` runs inside URP's frame, so an offscreen render started from it
+(`Capture.RenderOffscreen`, `BadgePrinter.Print`, `DogStudio`) throws "UniversalCameraData has already been created".
+Hidden batch runs never draw a frame, so they pass. Render from `Update`/`LateUpdate`; `RenderOffscreen` now refuses
+inside a frame and logs "inside a frame" once with the caller's stack. Grep visible logs for it. Found by the first
+`--visible` capture (2026-12-03): the terminal's SAMPLES portraits and the first-person badge card failed in windowed
+play.

@@ -6,6 +6,11 @@ hats in a wardrobe on the title screen and in the pause menu, and a badge (HOLD 
 terminal. Its own handoff, with controls, paths, tests, what is not verified and how to add a hat or a palette:
 **[FOUNDER.md](FOUNDER.md)**. Wire protocol `sla-3` (the founder merged with the raft expansion below): older builds cannot join.
 
+**2026-12-03, later: the Character Creator.** `Character Creator.cmd` opens the sauna game's Character Creator, ported
+and set up for the founder: its bones, weights (the Voxel Heat Diffuse plugin and the brush), the game's poses, a
+Blender view and a first-person view, and **Post to game**. The game's founder now bends with the Creator's voxel
+weights. Face, animations and materials are the next slices. See [Character Creator](#character-creator-2026-12-03) below.
+
 ## Raft expansion, 2026-12-03
 
 - The existing monitor’s Shop orders an empty cabinet, server module, table and PC kit. Receive them on the marked
@@ -28,6 +33,55 @@ terminal. Its own handoff, with controls, paths, tests, what is not verified and
   - The host now refreshes a player's state from the avatar before applying that player's act (`SlaGame.OnAct`).
     The badge flag was set after `Interact()`, where the scan act is sent, so a host or solo player's badge scan
     read "badge away" and did nothing. `Player.cs` now sets `Presenting` and the flag before `Interact()`.
+
+## Character Creator (2026-12-03)
+
+The owner asked for MokkiWeekend's Character Creator here, launched like the sauna one, with the founder taken from the
+original FBX through rig, auto weights and (later) the face and animations. They also asked for the bones and weights
+first: the forge's founders bent badly. The plan, the donor map and every change are in
+**[CREATOR_PORT.md](CREATOR_PORT.md)**.
+
+- **Launch:** double-click `Character Creator.cmd` (project root). It mirrors `Build\SeaLevelAgreement` into
+  `Build\CharacterCreator` and opens the founder's body profile (`CharacterWork\Profiles\bodies\founder_body`) in a
+  window. The game's saved window size is put back when it closes. It needs a built player: `powershell
+  -ExecutionPolicy Bypass -File Tools\creator.ps1 -Build` builds one, with the Unity Editor closed.
+- **Body tab:** the steps import, points, rig + weights and "into the game", each with its state and a Run button (they
+  run `CharacterWork\Creator\creator.sh` in Git bash, one at a time, logged in the footer). **Points**: place the
+  skeleton's landmarks on the model by hand, left mirrored to right, then "Rig with these points".
+- **Weights tab:** the sauna Creator's brush, unchanged maths. Easy: Claim, Blend, Restore, Spread. All tools: Add,
+  Take away, Smooth, Restore, Blend, Spread with falloffs. Mirror, grow, shrink, soften border, the heat map, undo
+  (Ctrl+Z / Ctrl+Y), save (Ctrl+S). Alt+click picks the joint under the mouse. The joints offered are the rig's
+  deforming ones. Paint in any of the game's poses, held mid-step.
+- **Preview tab:** the game's own poses, driven by `FounderActor` as in play: T-pose, idle, walk, run, carry, point,
+  badge, swim, climb; held or moving; look up/down; head turn.
+- **Views:** the Blender view (right mouse orbits, middle pans, wheel zooms, F focuses, Face/Front/Side/Back, B bones)
+  and First person (the game's eye height 1.62 m and 74 degree field of view, WASD, right mouse looks).
+- **Post to game:** saves the weights, rigs again with them, grafts the result into the game's founder, installs it and
+  builds the player (a few minutes). Then **Play the game**. It refuses while the Unity Editor has the project open or a
+  game from `Build\` is running.
+- **For an agent** (the owner can ask an agent to do the bulk, then touch up by hand): `cd CharacterWork/Creator && bash
+  creator.sh body founder_body <import|points|rig|game [install]>`, then `bash Tools/sla.sh build`. The Creator's scripted
+  check: `Tools/creator.ps1 -Check <dir> [-Post]` (AGENTS.md).
+- **Verified 2026-12-03 through `Tools/creator.ps1 -Check <dir> -Post`** (the mirror into `Build/CharacterCreator` and the
+  Creator itself; the owner's double-click path, `Character Creator.cmd` with its window-values watcher, has not been run,
+  because it opens a window that takes focus). RESULT PASS: a dab saved, rigged with voxel weights from
+  inside the Creator, the painted weights back in the mesh exactly, a point saved by hand and read back, then Post to game
+  (rig, install, build: 49 s). On the build Post made: `check-props` 249/0 and `founder` 70/0 (visible, 0 exceptions). That
+  run first found every step started from the Creator falling back to bone heat without saying so (no stdin for the
+  step: WinError 6), now fixed and caught by the check; see CREATOR_PORT.md. Not yet driven by the owner's mouse.
+- **The game's founder is the grafted one now (uncommitted).** `creator.sh body founder_body game install` gave the
+  forge's founder (face, eyes, mouth shapes, headset, badge) the Creator body's voxel weights and joint places (3800 of
+  15396 vertices; hips and thighs moved about 14 cm). The sleeves follow the arm (a sleeve rule moves the shoulder's
+  share to the upper arm). Installed: `Assets\SLA\Art\Characters\Founder.fbx`, `Founder.rig.json` and
+  `Assets\SLA\Resources\SLA\Characters\Founder.rig.json`; the build regenerates `Founder.prefab` from them. **To go
+  back:** copy the three files from `CharacterWork\Profiles\bodies\founder_body\build\game\previous_20261203-155720\`
+  (named by their path; they match HEAD) or `git checkout --` them, then rebuild. Re-running the forge
+  (`forge_founder.py`) also rewrites `Founder.fbx` and drops the graft: run `creator.sh body founder_body game install`
+  after it. Evidence: `Docs\evidence\creator\` (pose sheets 0-4:
+  forge, voxel, graft, sleeves; Creator frames 5-9).
+- **Not yet:** the face (markers, auto face rig, expressions: slice 3), the Animation tab with the game's clips and
+  hold poses (slice 4), Materials, Paint and Shape (slice 5). Topology (adding or removing faces) goes through Blender:
+  the Creator re-imports the edited mesh and re-applies saved weights by nearest point.
 
 ## The vertical slice (2026-12-02)
 
@@ -146,9 +200,11 @@ coughing 7 times a second, gain 0.78).
 
 ## Tests
 
-All run hidden and muted from Git Bash, `bash Tools/sla.sh <name>` (`Tools/coop.py` launches the players). Everything
-below ran on the merged founder + raft build (2026-12-03 14:36), one suite: build, check-props, every test (log:
-`Docs\evidence\merge-2026-12-03\suite.txt`). The standalone proof
+All run muted from Git Bash, `bash Tools/sla.sh <name>` (`Tools/coop.py` launches the players). They run hidden by
+default. Add `--visible` (or set `SLA_VISIBLE=1`) to watch them in real windows: muted, never activated, tiled one
+per role, with the game's saved window size put back afterwards (`Tools/run_visible.py`). Frames are rendered
+offscreen at 1920×1080 either way. Everything below ran on the merged founder + raft build (2026-12-03 14:36), one
+suite: build, check-props, every test (log: `Docs\evidence\merge-2026-12-03\suite.txt`). The standalone proof
 below is from the founder build before the merge (13:44); the bench figures further down are from the 2026-12-02
 build.
 
@@ -165,6 +221,36 @@ build.
 | `check-props` | every forged model against its contract | PASS, 249/0 (the founder, two hats and the six raft models) |
 | `founder` (2026-12-03) | the founder: see [FOUNDER.md](FOUNDER.md#tests-and-what-they-used) | PASS, 70 checks, 83 s (also from the standalone copy, before the merge) |
 | `datacenter` (2026-12-03) | no dev verbs: earn, order the table, PC, rack and servers, place (off-deck refused), rotate, assemble, link the PC, serve a public request | PASS, 41 checks, 129 s |
+
+**Re-run on the build with the grafted founder (2026-12-03 15:57-16:11, one pass, every test visible and muted):** the
+build (81 s), `check-props` 249/0 (the founder's 34 bones match its new manifest), `founder` 70/0 (105 s), `coop` 37/0
+(66 s), `slice` 49/0 (205 s), `datacenter` 41/0 (134 s), `capture` 49 checks RESULT PASS (209 s); no offscreen render
+refused "inside a frame" and no exception in any player log. `first-solo`, `first`, `coopfour`, `drop` and `save` were not re-run on it (they passed
+on the 14:36 build; the graft changes only the founder's mesh weights and joint places). The current build (16:53,
+made by the Creator's Post to game) adds the Creator's own code, one `Boot` condition (the watchdog skips the owner's
+Creator) and `run_visible.py`'s absolute exe path; on it `check-props` 249/0 and `founder` 70/0 passed again. The Creator's own check
+(`-slaCreatorCheck`) passes: see [CREATOR_PORT.md](CREATOR_PORT.md#slice-1-finish-and-slice-2-2026-12-03).
+
+### Visible runs (2026-12-03)
+
+The owner asked to watch the runs. `--visible` shows each player in its own muted window, never activated. The first
+visible runs found three faults that hidden batch players can never hit, because those never draw a frame:
+
+- **An offscreen render asked for from `OnGUI`** runs inside URP's frame in a window and throws ("UniversalCameraData
+  has already been created"). `Capture.RenderOffscreen` now refuses inside a frame (`Capture.InFrame`) and logs "inside a
+  frame" once with the caller's stack.
+- **The terminal's SAMPLES portraits** (`DogStudio`) were asked for from `OnGUI`: they are now queued and rendered from
+  `Hud.Update`.
+- **`capture`'s bot** could miss the drain when a job ended during its 20 s wait (a window's timing): it now takes the
+  next job then.
+
+Also found: every hidden test had been leaving the game's saved window at 1280x720 (Unity writes its "Screenmanager"
+registry values on exit). `run_visible.py --keep-window-prefs` and `coop.py` now put them back after a test.
+
+Two things to know about the earlier visible runs: one visible `coop` (13:25) failed `host_sees_two_avatars` with "1
+avatars" (36/1); it did not come back in the final pass and is not explained (a window's slower start may leave the
+late joiner's avatar unspawned when the host counts, 10 s after the join). And an earlier visible `capture` re-run
+logged 6 exceptions in its player log; the final pass above logged none.
 
 Dev commands appear only in `coop`, `coopfour`, `drop`, `save` and `bench`, where the test is about the network, the
 save file or frame time, and they are named in each log.
@@ -263,9 +349,19 @@ version.
   (The white stripe across the crane post is the old-waterline salt mark: the crane stood in the sea up to there.)
 - **The founder**: see [FOUNDER.md](FOUNDER.md#not-verified-and-known-defects) (live Steam, real microphones and
   two PCs are not verified; a small dent at one mouth corner).
+- **The Character Creator** has the body, weights, points, poses and views; not yet the face, the Animation tab with
+  the game's clips and hold poses, Materials, Paint or Shape (CREATOR_PORT slices 3-5). The grafted founder keeps the
+  forge's face. The Creator was driven by its scripted check, not yet by the owner's mouse.
+- **One unexplained visible `coop` failure** (`host_sees_two_avatars`, once; see [Visible runs](#visible-runs-2026-12-03)).
 - Not built (paper only): stages 3-5, gamepad, Steam lobbies and invites, more than one save slot.
 
 ## Tooling notes updated in the parent folder
+
+2026-12-03 (the Character Creator): `..\TOOL_GUIDE.md` now describes the ported Creator (launch, tabs, graft, the
+scripted check) with its lessons (weight the joints the game turns, graft rather than replace a working rig, a URP
+overlay camera keeps its own projection), plus three gotchas (never edit a running bash script, relative exe paths in
+`Popen`, `cscheck.sh`). `..\TOOL_CATALOG.md`: the Creator row rewritten and a `cscheck.sh` row added.
+`py -3.11 Tooling/update_inventory.py` was re-run. MokkiWeekend was read, never written or launched.
 
 2026-12-03 (the founder): `..\TOOL_GUIDE.md` gained the founder character forge, fitted hats, the `founder` test and
 voice chat, with this build's lessons (Unity's four bones a vertex, Workbench renders hide self-shadow folds,

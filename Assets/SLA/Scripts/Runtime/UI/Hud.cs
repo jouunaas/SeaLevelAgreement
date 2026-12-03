@@ -49,6 +49,14 @@ namespace SLA.UI
             // eased here, not in OnGUI: batch captures replay the HUD once per shot, so a draw-time ease would never rise
             var me = G != null ? G.Player : null;
             _present = Mathf.MoveTowards(_present, me != null && me.Presenting ? 1 : 0, Time.unscaledDeltaTime * 5f);
+            DogStudio.Pump();   // the terminal's sample portraits OnGUI asked for: rendered here, outside the frame
+            if (me != null && _present > 0.001f)   // the card in your hand, printed here: OnGUI runs inside the frame in a window
+            {
+                var o = Session.LocalLook;
+                var card = Identity.For(G.Me);
+                string key = card.Key + "|" + o;
+                if (key != _myCardKey || !_myCard) { _myCardKey = key; _myCard = BadgePrinter.Print(card, o.Body, o.Polo, G.Me, _myCard); }
+            }
             if (G == null || !G.Playing || G.W.Racks == null) return;
             int m = G.W.Money;
             if (_lastMoney == int.MinValue) { _lastMoney = m; _countFrom = _countTo = m; }
@@ -85,11 +93,7 @@ namespace SLA.UI
         /// <summary>Holding B: your own printed card comes up into view, the way the crew sees it on your founder.</summary>
         void MyBadge()
         {
-            if (G.Player == null || _present <= 0.001f) return;
-            var o = Session.LocalLook;
-            var card = Identity.For(G.Me);
-            string key = card.Key + "|" + o;
-            if (key != _myCardKey || !_myCard) { _myCardKey = key; _myCard = BadgePrinter.Print(card, o.Body, o.Polo, G.Me, _myCard); }
+            if (G.Player == null || _present <= 0.001f || !_myCard) return;   // (printed in Update)
             float s = S, W = HudScreen.W, H = HudScreen.H;
             float e = 1 - (1 - _present) * (1 - _present);
             float cw = 200 * s, ch = cw * BadgePrinter.H / BadgePrinter.W;

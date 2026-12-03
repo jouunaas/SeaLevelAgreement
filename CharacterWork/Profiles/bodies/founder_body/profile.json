@@ -1,0 +1,494 @@
+{
+ "kind": "body",
+ "name": "founder_body",
+ "created": "2026-12-03T15:17:14",
+ "steps": {
+  "import": {
+   "status": "done",
+   "at": "2026-12-03T15:17:23",
+   "verts": 4025,
+   "quads": 0.0,
+   "height": 1.850097548942595
+  },
+  "points": {
+   "status": "done",
+   "at": "2026-12-03T15:17:32",
+   "guessed": 33,
+   "warn": ""
+  },
+  "rig": {
+   "status": "done",
+   "at": "2026-12-03T16:52:38",
+   "bones": 43,
+   "unweighted_fixed": 0,
+   "warn": "",
+   "weights_layer": "",
+   "check": "5 of 5",
+   "engine": "voxel"
+  },
+  "game": {
+   "status": "done",
+   "at": "2026-12-03T16:52:44",
+   "installed": true,
+   "blend": "ArtSource/Blender/Founder_Creator.blend"
+  }
+ },
+ "source": "source/Founder_Character.fbx",
+ "saved": "2026-12-03T16:52:44",
+ "scale": 1.90402,
+ "center": [
+  0.0,
+  0.0
+ ],
+ "budget": 0,
+ "weight_engine": "voxel",
+ "note": "The founder (Founder_Character.fbx, the owner's Tripo export): skin and clothes welded into one body; headset and badge rigid; eyes and mouth go to the head steps. scale = the forge's (Founder.rig.json), so hats and the card keep fitting.",
+ "whole_parts": {
+  "skin": [
+   "tripo_part_2",
+   "tripo_part_11",
+   "tripo_part_12",
+   "tripo_part_6",
+   "tripo_part_13",
+   "tripo_part_38",
+   "tripo_part_28",
+   "tripo_part_36",
+   "tripo_part_42"
+  ],
+  "roles": {
+   "tripo_part_38": "polo",
+   "tripo_part_28": "shorts",
+   "tripo_part_36": "clog",
+   "tripo_part_42": "clog"
+  },
+  "rigid": {
+   "tripo_part_3": "Headband",
+   "tripo_part_14": "Head",
+   "tripo_part_17": "Head",
+   "tripo_part_18": "Head",
+   "tripo_part_22": "BadgeReel",
+   "tripo_part_23": "Badge",
+   "tripo_part_31": "Badge",
+   "tripo_part_32": "Badge"
+  },
+  "split": {
+   "tripo_part_28": {
+    "drop_above": 0.7
+   }
+  }
+ },
+ "points": {
+  "hip.L": [
+   0.08507,
+   -0.05207,
+   0.6055
+  ],
+  "pelvis": [
+   0.0,
+   -0.05207,
+   0.64925
+  ],
+  "ankle.L": [
+   0.18672,
+   0.08542,
+   0.1225
+  ],
+  "toe.L": [
+   0.26357,
+   -0.23267,
+   0.035
+  ],
+  "knee.L": [
+   0.17703,
+   0.01668,
+   0.364
+  ],
+  "shoulder.L": [
+   0.28655,
+   0.02929,
+   1.23836
+  ],
+  "elbow.L": [
+   0.5053,
+   0.05903,
+   1.24765
+  ],
+  "wrist.L": [
+   0.72405,
+   0.00604,
+   1.2788
+  ],
+  "neck": [
+   0.0,
+   -0.05207,
+   1.32586
+  ],
+  "head": [
+   0.0,
+   -0.05207,
+   1.39586
+  ],
+  "head_top": [
+   0.0,
+   -0.05207,
+   1.8501
+  ],
+  "chest": [
+   0.0,
+   -0.00117,
+   1.06875
+  ],
+  "spine": [
+   0.0,
+   -0.02744,
+   0.85223
+  ],
+  "eye.L": [
+   0.07,
+   -0.16473,
+   1.61419
+  ],
+  "nose": [
+   0.0,
+   -0.23473,
+   1.49495
+  ],
+  "mouth": [
+   0.0,
+   -0.22637,
+   1.42495
+  ],
+  "jaw": [
+   0.0,
+   -0.05207,
+   1.54419
+  ],
+  "knuckles.L": [
+   0.84601,
+   -0.0235,
+   1.29616
+  ],
+  "fingertip.L": [
+   0.94876,
+   -0.0516,
+   1.28298
+  ],
+  "thumb_base.L": [
+   0.76797,
+   -0.04039,
+   1.26104
+  ],
+  "thumb_tip.L": [
+   0.84091,
+   -0.1018,
+   1.24208
+  ],
+  "hip.R": [
+   -0.08507,
+   -0.05207,
+   0.6055
+  ],
+  "ankle.R": [
+   -0.18672,
+   0.08542,
+   0.1225
+  ],
+  "toe.R": [
+   -0.26357,
+   -0.23267,
+   0.035
+  ],
+  "knee.R": [
+   -0.17703,
+   0.01668,
+   0.364
+  ],
+  "shoulder.R": [
+   -0.28655,
+   0.02929,
+   1.23836
+  ],
+  "elbow.R": [
+   -0.5053,
+   0.05903,
+   1.24765
+  ],
+  "wrist.R": [
+   -0.72405,
+   0.00604,
+   1.2788
+  ],
+  "eye.R": [
+   -0.07,
+   -0.16473,
+   1.61419
+  ],
+  "knuckles.R": [
+   -0.84601,
+   -0.0235,
+   1.29616
+  ],
+  "fingertip.R": [
+   -0.94876,
+   -0.0516,
+   1.28298
+  ],
+  "thumb_base.R": [
+   -0.76797,
+   -0.04039,
+   1.26104
+  ],
+  "thumb_tip.R": [
+   -0.84091,
+   -0.1018,
+   1.24208
+  ]
+ },
+ "points_auto": {
+  "hip.L": [
+   0.08507,
+   -0.05207,
+   0.6055
+  ],
+  "pelvis": [
+   0.0,
+   -0.05207,
+   0.64925
+  ],
+  "ankle.L": [
+   0.18672,
+   0.08542,
+   0.1225
+  ],
+  "toe.L": [
+   0.26357,
+   -0.23267,
+   0.035
+  ],
+  "knee.L": [
+   0.17703,
+   0.01668,
+   0.364
+  ],
+  "shoulder.L": [
+   0.28655,
+   0.02929,
+   1.23836
+  ],
+  "elbow.L": [
+   0.5053,
+   0.05903,
+   1.24765
+  ],
+  "wrist.L": [
+   0.72405,
+   0.00604,
+   1.2788
+  ],
+  "neck": [
+   0.0,
+   -0.05207,
+   1.32586
+  ],
+  "head": [
+   0.0,
+   -0.05207,
+   1.39586
+  ],
+  "head_top": [
+   0.0,
+   -0.05207,
+   1.8501
+  ],
+  "chest": [
+   0.0,
+   -0.00117,
+   1.06875
+  ],
+  "spine": [
+   0.0,
+   -0.02744,
+   0.85223
+  ],
+  "eye.L": [
+   0.07,
+   -0.16473,
+   1.61419
+  ],
+  "nose": [
+   0.0,
+   -0.23473,
+   1.49495
+  ],
+  "mouth": [
+   0.0,
+   -0.22637,
+   1.42495
+  ],
+  "jaw": [
+   0.0,
+   -0.05207,
+   1.54419
+  ],
+  "knuckles.L": [
+   0.84601,
+   -0.0235,
+   1.29616
+  ],
+  "fingertip.L": [
+   0.94876,
+   -0.0516,
+   1.28298
+  ],
+  "thumb_base.L": [
+   0.76797,
+   -0.04039,
+   1.26104
+  ],
+  "thumb_tip.L": [
+   0.84091,
+   -0.1018,
+   1.24208
+  ],
+  "hip.R": [
+   -0.08507,
+   -0.05207,
+   0.6055
+  ],
+  "ankle.R": [
+   -0.18672,
+   0.08542,
+   0.1225
+  ],
+  "toe.R": [
+   -0.26357,
+   -0.23267,
+   0.035
+  ],
+  "knee.R": [
+   -0.17703,
+   0.01668,
+   0.364
+  ],
+  "shoulder.R": [
+   -0.28655,
+   0.02929,
+   1.23836
+  ],
+  "elbow.R": [
+   -0.5053,
+   0.05903,
+   1.24765
+  ],
+  "wrist.R": [
+   -0.72405,
+   0.00604,
+   1.2788
+  ],
+  "eye.R": [
+   -0.07,
+   -0.16473,
+   1.61419
+  ],
+  "knuckles.R": [
+   -0.84601,
+   -0.0235,
+   1.29616
+  ],
+  "fingertip.R": [
+   -0.94876,
+   -0.0516,
+   1.28298
+  ],
+  "thumb_base.R": [
+   -0.76797,
+   -0.04039,
+   1.26104
+  ],
+  "thumb_tip.R": [
+   -0.84091,
+   -0.1018,
+   1.24208
+  ]
+ },
+ "leg_capsule": [
+  0.1189,
+  0.0515,
+  0.12,
+  0.1106
+ ],
+ "leg_capsule_auto": true,
+ "arm_capsule": [
+  0.0741,
+  0.0588,
+  0.0451
+ ],
+ "arm_capsule_auto": true,
+ "extra_bones": [
+  {
+   "name": "Headband",
+   "head": [
+    -0.0131,
+    0.03384,
+    1.75517
+   ],
+   "tail": [
+    -0.0131,
+    0.03384,
+    1.81517
+   ],
+   "parent": "Head",
+   "deform": true
+  },
+  {
+   "name": "Hat",
+   "head": [
+    0.0,
+    -0.02856,
+    1.84248
+   ],
+   "tail": [
+    0.0,
+    -0.02856,
+    2.00242
+   ],
+   "parent": "Head",
+   "deform": false
+  },
+  {
+   "name": "BadgeReel",
+   "head": [
+    0.13993,
+    -0.25538,
+    0.83383
+   ],
+   "tail": [
+    0.13993,
+    -0.20538,
+    0.83383
+   ],
+   "parent": "Hips",
+   "deform": true
+  },
+  {
+   "name": "Badge",
+   "head": [
+    0.13997,
+    -0.25822,
+    0.80047
+   ],
+   "tail": [
+    0.13997,
+    -0.25822,
+    0.65358
+   ],
+   "parent": "BadgeReel",
+   "deform": true
+  }
+ ],
+ "designed": false,
+ "sleeves": {
+  "from": 0.85,
+  "to": 1.05
+ }
+}
