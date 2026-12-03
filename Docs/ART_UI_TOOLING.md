@@ -52,6 +52,11 @@ partially shadowed pixels on `SLA/Stylized`. Zero disables it. The SSAO renderer
 `Assets/SLA/Settings/Renderer.asset` exposes the ambient occlusion settings in the Unity Inspector. Setup keeps
 edits to the existing feature.
 
+Enter the harbour and aim the camera at the area you want to grade. Press **F8** or choose **Live Post Processing**
+from Pause. The controls sit alongside the live player view and apply edits immediately. Bypass Post gives a
+comparison for the grade, camera AA and dither. Save Locally stores a per-device override. Copy JSON exports the
+values for the project's `post_processing.json`. SSAO still uses the URP Renderer feature in the Inspector.
+
 ## Water and its marks
 
 - The ocean is Thalassophobia's FFT sea with a calm harbour state (see `TECHNICAL_DESIGN.md`) and 3× the water

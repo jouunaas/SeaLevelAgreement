@@ -271,7 +271,7 @@ namespace SLA.Game
             for (int i = 0; i < Slot.Count; i++)
             {
                 var it = W.Items[i]; var t = _item[i];
-                bool on = it.State != ItemState.Gone;
+                bool on = it.State is not (ItemState.Gone or ItemState.Stowed);
                 if (t.gameObject.activeSelf != on) { t.gameObject.SetActive(on); _itemShown[i] = it.Pos; _itemRot[i] = it.Rot; }
                 if (!on) continue;
                 Vector3 pos; Quaternion rot;

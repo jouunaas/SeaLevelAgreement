@@ -33,6 +33,7 @@
   "rackThrottleFullC": 90,
   "rackTripC": 95,
   "rackResumeC": 60,
+  "deliveryWaitSeconds": 20,
   "publicService": { "requestSeconds": 8, "launchSubscribers": 1, "requestsPerSubscriber": 3, "maxSubscribers": 24, "payPerRequest": 2, "uplinkMbps": 100, "idleRackLoad": 0.25, "extraServerCapacity": 0.25 },
   "contracts": [
     {"id": "dog200",   "title": "SUNGLASSES DOG x200",          "dogs": 200,  "work": 75,  "pay": 120,  "rush": 0,   "oc": false, "tier": 0, "flavour": "A dog. Sunglasses. Two hundred of them. The client was very clear."},

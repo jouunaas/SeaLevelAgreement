@@ -90,12 +90,18 @@ waterline receding across the sloped bed through the whole −4 m sweep. The off
 
 ## Simulation (host only)
 
-Hardware is part of the host-owned `WorldWire` snapshot and save. Protocol `sla-3` includes the order state, flight
-clock, owner, deck coordinates, rotation and public service counters. Orders are queued in purchase order.
+Hardware is part of the host-owned `WorldWire` snapshot and save. Protocol `sla-4` includes the order state, flight
+clock, owner, deck coordinates, rotation and public service counters. The first queued order starts the configurable
+delivery window. At takeoff, the host puts every queued item into one parcel and reveals them together at impact.
+Orders placed after takeoff start the next window.
 The raft moves with independent deck coordinates, and the host checks reach, the complete footprint, obstruction,
 other equipment and operators before committing a pose. The PC and server snap to their installed supports.
 Held items return to their marked delivery spots on disconnect or continue. Earlier saves keep their existing rack
 and acquire empty order slots on load.
+
+The host replicates hotbar slot and selection for equipment and the intake crate. Selecting an occupied slot
+arms it for placement or physical carrying. A stowed crate is hidden until selected and still uses the existing
+deployment throw. Tethered intake tools retain their physical hand and hose interactions.
 
 The second rack enters the existing cooling and contract simulation when its module is mounted. A linked PC runs a
 lower-load public service when the contract board is idle. Host-selected prompt strings and impact effects are
@@ -141,7 +147,7 @@ player only.
 Topology: one host (listen server), up to three guests, LAN or direct IP over **Telepathy (TCP 7788)**. No relay
 and no Steam lobby (a paper design only, see `GAME_DESIGN.md` Slice boundaries). Steam is used only to say who a
 player is (auth ticket, persona name, avatar; see [The founder](#the-founder-avatar-voice-identity-badge)). Wire
-protocol `sla-3` since 2026-12-03 (the founder: outfits, identity, voice, badge scans; and the data center: hardware, deliveries); `sla-1` and both `sla-2` builds are refused. The host's pause menu shows
+protocol `sla-4` (Founder outfits, identity, voice and badge scans, plus the data centre hotbar and batched deliveries). The host's pause menu shows
 what a friend types into JOIN (`Hud.LocalAddresses`): up to two IPv4 addresses of interfaces that are up, adapters
 with an IPv4 gateway first (Windows can list an unreachable Hyper-V "Default Switch" first), 169.254 skipped. Shown
 on screen only; never sent anywhere. The `coop` host checks it and saves `host_pause_invite.png`.

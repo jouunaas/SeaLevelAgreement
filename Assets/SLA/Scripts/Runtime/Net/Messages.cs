@@ -61,7 +61,7 @@ namespace SLA.Net
     public struct MOwn : NetworkMessage { public PlayerWire P; }
 
     public enum ItemKind : byte { IntakeHead = 0, FloatIntake = 1, Crate = 2, HeavyPump = 3 }
-    public enum ItemState : byte { Free = 0, Held = 1, Latched = 2, Floating = 3, Hooked = 4, Coupled = 5, Resting = 6, Gone = 7 }
+    public enum ItemState : byte { Free = 0, Held = 1, Latched = 2, Floating = 3, Hooked = 4, Coupled = 5, Resting = 6, Gone = 7, Stowed = 8 }
 
     [System.Flags]
     public enum HarbourFlags
@@ -117,7 +117,8 @@ namespace SLA.Net
         public string OperatorName;       // their name as the host printed it ("" none; old saves have none)
         public HardwareWire[] Hardware;
         public bool WorkstationLinked;
-        public int HardwareOrders, PublicRequests, Subscribers, PublicEarned;
+        public int PublicRequests, Subscribers, PublicEarned;
+        public float DeliveryWait, DeliveryFlight;
         public float PublicRequestTime;
     }
 
@@ -128,7 +129,7 @@ namespace SLA.Net
     {
         Grab, Drop, Throw, Latch, Hold, Accept, Buy, Overclock, CraneEnter, CraneInput, CraneLatch, CraneLeave, Ping, Winch, Dev,
         Badge,   // a badge scan at the contract terminal (the host checks reach, the presenting flag, the order)
-        HardwareGrab, HardwarePlace, HardwareReturn, HardwareLink
+        HardwareGrab, HardwarePlace, HardwareSelect, HardwareLink
     }
 
     /// <summary>Guest (or host) -> host: something I did. Hold-type verbs repeat at 10 Hz while held.</summary>

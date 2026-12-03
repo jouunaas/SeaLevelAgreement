@@ -116,10 +116,13 @@ jobs and come back. Standard contracts cannot fail; thermal trips only slow them
 Money is held in whole dollars by the host and never goes below zero. Purchases are atomic on the host: two people
 pressing BUY together get one purchase, and the second sees "ALREADY ORDERED BY <name>".
 
-Hardware orders share a delivery drone. It drops a parcel at a marked spot on the raft, where dust and
+The first hardware order starts a 20-second window. Orders placed during that window share one parcel. The shop
+shows **In delivery** until the parcel lands. The drone drops it at a marked spot on the raft, where dust and
 fragments reveal the equipment. Pick it up with E. Use Q to rotate a table or rack in ninety-degree steps. Green
-shows a valid placement and red gives the reason it is blocked. E or left-click confirms and G sends a carried item
-back to its marked delivery spot. The table and rack can be repositioned until their PC or server is assembled.
+shows a valid placement and red gives the reason it is blocked. E or left-click confirms. The five-slot hotbar
+holds this equipment and the floating-intake crate. Keys 1–5 select slots. Press the selected key again to empty
+your hand. Pickups fill the first empty slot. If every slot is full, picking up swaps the selected item out.
+The table and rack can be repositioned until their PC or server is assembled.
 The cabinet connects to the existing tower with seawater supply and return lines.
 
 After linking the PC with E, cooling and rack performance govern the public service. The monitor’s Performance tab
@@ -251,7 +254,9 @@ As built (2026-12-03; the HUD's bottom line repeats the essentials):
 | Shift | run |
 | Space | jump |
 | E | grab, latch or interact; HOLD E to prime the pump or pay out hose; E mounts the dock ladder |
-| E / left-click, Q, G while carrying hardware | place or assemble, rotate, return to its delivery spot |
+| E / left-click, Q while carrying hardware | place or assemble, rotate |
+| 1–5 | select a hotbar slot, or press it again to empty your hand |
+| F8 | edit post processing over the live raft view |
 | Q (HOLD) at a reel | reel hose in |
 | G or LMB | drop what you hold |
 | RMB | throw what you hold (the float crate goes over the side this way) |

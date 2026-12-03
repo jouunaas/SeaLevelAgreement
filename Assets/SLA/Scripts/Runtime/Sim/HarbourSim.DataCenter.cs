@@ -13,31 +13,7 @@ namespace SLA.Sim
 
         void StepDataCenter(float dt)
         {
-            int flying = -1, queued = -1;
-            for (int i = 0; i < W.Hardware.Length; i++)
-            {
-                var item = W.Hardware[i];
-                if (item.Flight > 0) flying = i;
-                if (item.State == HardwareState.Queued && (queued < 0 || item.Order < W.Hardware[queued].Order)) queued = i;
-            }
-
-            if (flying >= 0)
-            {
-                ref var item = ref W.Hardware[flying];
-                item.Flight += dt;
-                if (item.State == HardwareState.Delivering && item.Flight >= DataCenter.DeliveryImpact)
-                {
-                    item.State = HardwareState.Delivered;
-                    var kind = (HardwareKind)flying;
-                    Ev(EventKind.DeliveryImpact, -1, flying, DataCenter.Position(L, W, kind), DataCenter.Name(kind) + " DELIVERED TO THE RAFT");
-                }
-                if (item.Flight >= DataCenter.DeliveryEnd) item.Flight = 0;
-            }
-            else if (queued >= 0)
-            {
-                W.Hardware[queued].State = HardwareState.Delivering;
-                W.Hardware[queued].Flight = dt;
-            }
+            StepDelivery(dt);
 
             if (!DataCenter.Online(T, W) || Busy()) return;
             W.PublicRequestTime += dt * Mathf.Clamp(DataCenter.Rating(T, W), .25f, 1f) * DataCenter.ExpansionCapacity(T, W);
@@ -57,17 +33,104 @@ namespace SLA.Sim
             Ev(EventKind.PublicPrompt, -1, pay, DataCenter.Position(L, W, HardwareKind.Computer), PublicPrompts[next]);
         }
 
+        void QueueHardware(int index)
+        {
+            if (!HasQueuedHardware()) W.DeliveryWait = T.deliveryWaitSeconds;
+            W.Hardware[index] = new HardwareWire { State = HardwareState.Queued, Holder = -1 };
+        }
+
+        bool HasQueuedHardware()
+        {
+            foreach (var item in W.Hardware)
+                if (item.State == HardwareState.Queued) return true;
+            return false;
+        }
+
+        void StepDelivery(float dt)
+        {
+            float waitAtStart = W.DeliveryWait;
+            if (W.DeliveryWait > 0) W.DeliveryWait = Mathf.Max(0, W.DeliveryWait - dt);
+            if (W.DeliveryFlight > 0)
+            {
+                W.DeliveryFlight += dt;
+                if (W.DeliveryFlight >= DataCenter.DeliveryImpact)
+                {
+                    int delivered = 0;
+                    for (int i = 0; i < W.Hardware.Length; i++)
+                    {
+                        if (W.Hardware[i].State != HardwareState.Delivering) continue;
+                        W.Hardware[i].State = HardwareState.Delivered;
+                        delivered++;
+                    }
+                    if (delivered > 0)
+                        Ev(EventKind.DeliveryImpact, -1, delivered, L.OnFloat(L.DronePad, W.FloatY),
+                            delivered == 1 ? "1 ITEM DELIVERED TO THE RAFT" : $"{delivered} ITEMS DELIVERED TO THE RAFT");
+                }
+                if (W.DeliveryFlight >= DataCenter.DeliveryEnd) W.DeliveryFlight = 0;
+                return;
+            }
+            if (W.DeliveryWait > 0 || !HasQueuedHardware()) return;
+
+            for (int i = 0; i < W.Hardware.Length; i++)
+                if (W.Hardware[i].State == HardwareState.Queued) W.Hardware[i].State = HardwareState.Delivering;
+            W.DeliveryFlight = Mathf.Max(.0001f, dt - waitAtStart);
+        }
+
         void GrabHardware(sbyte p, int i)
         {
-            if (Busy() || i < 0 || i >= DataCenter.Count || HeldBy(p) >= 0 || DataCenter.Held(W, p) >= 0) return;
+            if (Busy() || i < 0 || i >= W.Hardware.Length) return;
             var kind = (HardwareKind)i;
             ref var item = ref W.Hardware[i];
-            var child = DataCenter.MountedPart(kind);
-            if (item.State != HardwareState.Delivered && (item.State != HardwareState.Placed || child == HardwareKind.Count)) return;
-            if (item.State == HardwareState.Placed && DataCenter.Placed(W, child)) { RefuseOnce(p, "THE ASSEMBLED STATION IS FIXED IN PLACE"); return; }
-            if (!HardwareWithinReach(p, kind, 3.2f)) return;
+            if (!DataCenter.CanPickUp(W, kind) || !HardwareWithinReach(p, kind, 3.2f)) return;
+            if (!TryHotbarPickup(p, DataCenter.Position(L, W, kind), out byte slot, out bool equip)) return;
             item.State = HardwareState.Held;
             item.Holder = p;
+            item.HotbarSlot = slot;
+            item.Selected = equip;
+        }
+
+        bool TryHotbarPickup(sbyte p, Vector3 location, out byte slot, out bool equip)
+        {
+            int hand = HeldBy(p);
+            int active = DataCenter.Held(W, p);
+            slot = 1;
+            equip = hand < 0 && active < 0;
+            if (hand >= 0 && hand != Slot.Crate) { RefuseOnce(p, "YOUR HANDS ARE FULL"); return false; }
+            while (slot <= DataCenter.HotbarSize && DataCenter.InHotbar(W, p, slot) >= 0) slot++;
+            if (slot <= DataCenter.HotbarSize) return true;
+            equip = true;
+            if (hand == Slot.Crate)
+            {
+                ref var crate = ref W.Items[Slot.Crate];
+                slot = (byte)crate.Mount;
+                crate.State = ItemState.Free;
+                crate.Holder = crate.Mount = -1;
+                crate.Pos = location + Vector3.up * .15f;
+                _vel[Slot.Crate] = Vector3.zero;
+                return true;
+            }
+            if (active < 0) { RefuseOnce(p, "SELECT A HOTBAR ITEM TO SWAP"); return false; }
+            ref var outgoing = ref W.Hardware[active];
+            slot = outgoing.HotbarSlot;
+            ReleaseHardware(ref outgoing);
+            outgoing.SetDown = L.OnFloatRect(location, -.75f) && Mathf.Abs(location.y - W.FloatY) < .25f;
+            outgoing.DeckPosition = new Vector2(location.x, location.z);
+            return true;
+        }
+
+        void SelectHardware(sbyte p, int slot)
+        {
+            int hand = HeldBy(p);
+            if (Busy() || slot < 1 || slot > DataCenter.HotbarSize || (hand >= 0 && hand != Slot.Crate)) return;
+            int selected = DataCenter.InHotbar(W, p, slot);
+            int previous = DataCenter.Held(W, p);
+            if (previous >= 0) W.Hardware[previous].Selected = false;
+            if (hand == Slot.Crate) W.Items[Slot.Crate].State = ItemState.Stowed;
+            if (selected == DataCenter.IntakeCrate)
+            {
+                if (hand != Slot.Crate) W.Items[Slot.Crate].State = ItemState.Held;
+            }
+            else if (selected >= 0 && selected != previous) W.Hardware[selected].Selected = true;
         }
 
         void PlaceHardware(sbyte p, MAct action)
@@ -81,6 +144,8 @@ namespace SLA.Sim
             ref var item = ref W.Hardware[i];
             if (support != HardwareKind.Count)
             {
+                if (kind == HardwareKind.ExtraServer && !DataCenter.Placed(W, HardwareKind.Server))
+                { RefuseOnce(p, "FIT THE FIRST SERVER MODULE FIRST"); return; }
                 if (!DataCenter.Placed(W, support) || !HardwareWithinReach(p, support, 3.2f))
                 { RefuseOnce(p, "AIM AT THE INSTALLED " + DataCenter.Name(support)); return; }
                 item.Turns = W.Hardware[(int)support].Turns;
@@ -104,6 +169,8 @@ namespace SLA.Sim
             }
             item.State = HardwareState.Placed;
             item.Holder = -1;
+            item.HotbarSlot = 0;
+            item.Selected = item.SetDown = false;
             if (kind == HardwareKind.Server) InstallExpansionRack();
             Ev(EventKind.Clank, p, 1, DataCenter.Position(L, W, kind));
         }
@@ -147,10 +214,16 @@ namespace SLA.Sim
 
         void ReturnHardware(sbyte p)
         {
-            int i = DataCenter.Held(W, p);
-            if (i < 0) return;
-            W.Hardware[i].State = HardwareState.Delivered;
-            W.Hardware[i].Holder = -1;
+            for (int i = 0; i < W.Hardware.Length; i++)
+                if (W.Hardware[i].State == HardwareState.Held && W.Hardware[i].Holder == p) ReleaseHardware(ref W.Hardware[i]);
+        }
+
+        static void ReleaseHardware(ref HardwareWire item)
+        {
+            item.State = HardwareState.Delivered;
+            item.Holder = -1;
+            item.HotbarSlot = 0;
+            item.Selected = item.SetDown = false;
         }
 
         void LinkHardware(sbyte p)

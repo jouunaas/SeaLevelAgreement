@@ -140,16 +140,9 @@ namespace SLA.Game
         {
             if (!_game || !_game.Playing || _game.W.Hardware == null) return;
             var w = _game.W;
-            float flight = 0;
-            HardwareKind shipment = default;
             for (int i = 0; i < _props.Length; i++)
-            {
-                var kind = (HardwareKind)i;
-                var item = w.Hardware[i];
-                if (item.Flight > 0) { flight = item.Flight; shipment = kind; }
-                UpdateProp(w, kind, item);
-            }
-            UpdateDrone(flight, shipment, w.FloatY);
+                UpdateProp(w, (HardwareKind)i, w.Hardware[i]);
+            UpdateDrone(w.DeliveryFlight, w.FloatY);
             UpdateConnections(w);
         }
 
@@ -164,7 +157,7 @@ namespace SLA.Game
                 int turns = item.State == HardwareState.Placed ? item.Turns : 0;
                 prop.SetPositionAndRotation(DataCenter.Position(_game.L, w, kind), DataCenter.Rotation(turns));
             }
-            else if (item.State == HardwareState.Held && item.Holder != _game.Me)
+            else if (item.State == HardwareState.Held && item.Selected && item.Holder != _game.Me)
             {
                 foreach (var player in w.Players)
                 {
@@ -179,12 +172,12 @@ namespace SLA.Game
             prop.gameObject.SetActive(visible);
         }
 
-        void UpdateDrone(float t, HardwareKind shipment, float deckY)
+        void UpdateDrone(float t, float deckY)
         {
             _drone.gameObject.SetActive(t > 0);
             _crate.gameObject.SetActive(t > 0 && t < DataCenter.DeliveryImpact);
             if (t <= 0) return;
-            var land = _game.L.OnFloat(DataCenter.DropSpot(_game.L, shipment), deckY);
+            var land = _game.L.OnFloat(_game.L.DronePad, deckY);
             var hover = land + Vector3.up * 3.65f;
             float flightIn = Mathf.SmoothStep(0, 1, t / DataCenter.DeliveryRelease);
             float flightOut = Mathf.SmoothStep(0, 1, (t - DataCenter.DeliveryRelease) / (DataCenter.DeliveryEnd - DataCenter.DeliveryRelease));

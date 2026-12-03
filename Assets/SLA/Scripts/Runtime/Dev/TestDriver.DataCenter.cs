@@ -28,7 +28,8 @@ namespace SLA.Dev
 
         IEnumerator GrabHardware(HardwareKind kind)
         {
-            yield return WaitFor(() => HardwareStatus(kind) == HardwareState.Delivered, 25);
+            yield return WaitFor(() => HardwareStatus(kind) == HardwareState.Delivered,
+                G.T.deliveryWaitSeconds + DataCenter.DeliveryEnd + 5);
             if (!Check("delivery_" + kind, HardwareStatus(kind) == HardwareState.Delivered, HardwareStatus(kind).ToString())) yield break;
             var at = HardwarePosition(kind);
             var approach = at + Vector3.right * (at.x > 0 ? 1f : -1f);
@@ -83,11 +84,31 @@ namespace SLA.Dev
             if (!Check("equipment_budget", G.W.Money >= budget, State())) yield break;
             yield return OrderHardware(HardwareKind.Table, HardwareKind.Computer, HardwareKind.Rack, HardwareKind.Server);
             if (_failed) yield break;
+            if (!Check("orders_waiting_for_drone", G.W.DeliveryWait > 0 && G.W.DeliveryFlight == 0 &&
+                HardwareStatus(HardwareKind.Table) == HardwareState.Queued &&
+                HardwareStatus(HardwareKind.Server) == HardwareState.Queued)) yield break;
             Face(G.L.OnFloat(G.L.DronePad, G.W.FloatY) + Vector3.up * 3f);
+            yield return WaitFor(() => G.W.DeliveryFlight > 0, G.T.deliveryWaitSeconds + 3);
+            if (!Check("one_shared_flight", G.W.DeliveryFlight > 0 &&
+                HardwareStatus(HardwareKind.Table) == HardwareState.Delivering &&
+                HardwareStatus(HardwareKind.Computer) == HardwareState.Delivering &&
+                HardwareStatus(HardwareKind.Rack) == HardwareState.Delivering &&
+                HardwareStatus(HardwareKind.Server) == HardwareState.Delivering)) yield break;
             yield return new WaitForSecondsRealtime(1.7f);
             Shot("drone_approach", true);
             yield return GrabHardware(HardwareKind.Table);
             if (_failed) yield break;
+            if (!Check("one_shared_drop", HardwareStatus(HardwareKind.Computer) == HardwareState.Delivered &&
+                HardwareStatus(HardwareKind.Rack) == HardwareState.Delivered &&
+                HardwareStatus(HardwareKind.Server) == HardwareState.Delivered)) yield break;
+            int tableSlot = G.W.Hardware[(int)HardwareKind.Table].HotbarSlot;
+            yield return Press(p => { p.HotbarKey = (byte)tableSlot; return p; });
+            yield return WaitFor(() => DataCenter.Held(G.W, G.Me) < 0, 2);
+            if (!Check("table_stowed", DataCenter.Held(G.W, G.Me) < 0 &&
+                DataCenter.InHotbar(G.W, G.Me, tableSlot) == (int)HardwareKind.Table, "same key empties the hand")) yield break;
+            yield return Press(p => { p.HotbarKey = (byte)tableSlot; return p; });
+            yield return WaitFor(() => DataCenter.Held(G.W, G.Me) == (int)HardwareKind.Table, 2);
+            if (!Check("table_reselected", DataCenter.Held(G.W, G.Me) == (int)HardwareKind.Table)) yield break;
             G.Act(new MAct { Verb = Verb.HardwarePlace, A = (short)HardwareKind.Table, V = new Vector3(-3.3f, G.W.FloatY, .5f) });
             yield return null;
             Check("outside_deck_rejected", HardwareStatus(HardwareKind.Table) == HardwareState.Held);

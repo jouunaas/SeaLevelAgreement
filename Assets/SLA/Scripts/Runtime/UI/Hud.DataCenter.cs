@@ -1,12 +1,105 @@
 using System.Collections.Generic;
 using SLA.Net;
 using SLA.Sim;
+using SLA.World;
 using UnityEngine;
+using UnityEngine.Rendering.Universal;
 
 namespace SLA.UI
 {
     public sealed partial class Hud
     {
+        static readonly string[] HotbarNumbers = { "1", "2", "3", "4", "5" };
+        string _postStatus;
+
+        void Hotbar()
+        {
+            float s = S;
+            float width = Mathf.Min(126 * s, HudScreen.W / DataCenter.HotbarSize - 8 * s);
+            float stride = width + 5 * s;
+            float x = (HudScreen.W - stride * DataCenter.HotbarSize + 5 * s) * .5f;
+            for (int i = 0; i < DataCenter.HotbarSize; i++)
+            {
+                var cell = new Rect(x + i * stride, HudScreen.H - 62 * s, width, 48 * s);
+                int item = DataCenter.InHotbar(G.W, G.Me, i + 1);
+                bool selected = item == DataCenter.IntakeCrate ? G.W.Items[Slot.Crate].State == ItemState.Held :
+                    item >= 0 && G.W.Hardware[item].Selected;
+                LabUi.Panel(cell, s, false, LabUi.PanelBg, selected ? LabUi.Gold : LabUi.Line);
+                LabUi.Text(new Rect(cell.x + 8 * s, cell.y + 2 * s, 32 * s, 20 * s), HotbarNumbers[i], 15 * s, selected ? LabUi.Gold : LabUi.Dim);
+                if (item >= 0)
+                    LabUi.Text(new Rect(cell.x + 4 * s, cell.y + 17 * s, width - 8 * s, 27 * s),
+                        item == DataCenter.IntakeCrate ? "INTAKE CRATE" : DataCenter.Name((HardwareKind)item),
+                        16 * s, LabUi.White, TextAnchor.MiddleCenter, true);
+            }
+        }
+
+        void PostPreview()
+        {
+            var look = Look.I;
+            var post = look.Post;
+            var camera = G.Player.Cam;
+            float s = S;
+            float width = Mathf.Min(390 * s, HudScreen.W * .43f);
+            var p = new Rect(HudScreen.W - width - 18 * s, 18 * s, width, 645 * s);
+            LabUi.Panel(p, s, true);
+            float x = p.x + 16 * s;
+            float w = p.width - 32 * s;
+            float y = p.y + 10 * s;
+            bool changed = false;
+            LabUi.Text(new Rect(x, y, w, 34 * s), "LIVE POST PROCESSING", 24 * s, LabUi.White);
+            y += 42 * s;
+            Slider("Exposure", ref post.postExposure, -4, 4);
+            Slider("Contrast", ref post.contrast, -100, 100);
+            Slider("Saturation", ref post.saturation, -100, 100);
+            Slider("Temperature", ref post.temperature, -100, 100);
+            Slider("Tint", ref post.tint, -100, 100);
+            Slider("Bloom intensity", ref post.bloomIntensity, 0, 3);
+            Slider("Bloom threshold", ref post.bloomThreshold, 0, 3);
+            Slider("Vignette", ref post.vignetteIntensity, 0, 1);
+            Slider("Shadow dither", ref post.shadowDitherStrength, 0, .2f);
+
+            var aa = System.Enum.TryParse(post.antialiasing, out AntialiasingMode mode) ? mode : AntialiasingMode.None;
+            string aaLabel = aa == AntialiasingMode.SubpixelMorphologicalAntiAliasing ? "SMAA" :
+                aa == AntialiasingMode.FastApproximateAntialiasing ? "FXAA" : aa.ToString().ToUpperInvariant();
+            if (Button(0, "AA  " + aaLabel))
+            {
+                post.antialiasing = (aa switch
+                {
+                    AntialiasingMode.None => AntialiasingMode.FastApproximateAntialiasing,
+                    AntialiasingMode.FastApproximateAntialiasing => AntialiasingMode.SubpixelMorphologicalAntiAliasing,
+                    _ => AntialiasingMode.None,
+                }).ToString();
+                changed = true;
+            }
+            if (Button(1, post.colorDithering ? "COLOUR DITHER ON" : "COLOUR DITHER OFF"))
+            { post.colorDithering = !post.colorDithering; changed = true; }
+            y += 34 * s;
+            if (Button(0, look.PreviewPost ? "BYPASS POST" : "ENABLE POST")) look.SetPreview(!look.PreviewPost, camera);
+            if (Button(1, "PROJECT DEFAULTS")) { look.ResetPost(camera); _postStatus = "Project defaults restored"; }
+            y += 34 * s;
+            if (Button(0, "SAVE LOCALLY")) _postStatus = look.SavePost();
+            if (Button(1, "COPY JSON"))
+            {
+                GUIUtility.systemCopyBuffer = JsonUtility.ToJson(look.Post, true);
+                _postStatus = "Copied settings JSON";
+            }
+            y += 34 * s;
+            if (Button(0, "CLOSE [F8]")) G.TogglePostTuning();
+            LabUi.Text(new Rect(x + w * .5f, y, w * .5f, 27 * s), _postStatus ?? "", 15 * s, LabUi.Dim, TextAnchor.MiddleRight);
+            if (changed) look.ApplyPost(camera);
+
+            bool Button(int col, string label) =>
+                LabUi.Button(new Rect(x + col * w * .5f, y, w * .5f - 4 * s, 29 * s), label, 15 * s, s, LabUi.Line, LabUi.PanelBg, true, LabUi.White);
+
+            void Slider(string label, ref float value, float min, float max)
+            {
+                LabUi.Text(new Rect(x, y, w, 21 * s), $"{label}  {value:0.000}", 16 * s, LabUi.White);
+                float next = GUI.HorizontalSlider(new Rect(x, y + 22 * s, w, 17 * s), value, min, max);
+                if (next != value) { value = next; changed = true; }
+                y += 45 * s;
+            }
+        }
+
         readonly List<(string text, float at)> _publicPrompts = new();
         static readonly string[] TerminalTabs = { "CONTRACTS", "SHOP", "SAMPLES", "CREW", "PERFORMANCE" };
 
@@ -58,8 +151,7 @@ namespace SLA.UI
                 if (slot >= 0)
                     state = w.Hardware[slot].State switch
                     {
-                        HardwareState.Queued => "QUEUED",
-                        HardwareState.Delivering => "IN FLIGHT",
+                        HardwareState.Queued or HardwareState.Delivering => "IN DELIVERY",
                         HardwareState.Delivered => "ON RAFT",
                         HardwareState.Held => "CARRIED",
                         HardwareState.Placed => slot == (int)HardwareKind.ExtraServer ? "2/2 INSTALLED" : "INSTALLED",
@@ -68,7 +160,7 @@ namespace SLA.UI
                     };
                 const float button = 152;
                 LabUi.Panel(r, s, false, LabUi.ScreenPanel, state == null ? LabUi.ScreenLine : new Color(.45f, 1f, .45f, .4f));
-                string title = slot == (int)HardwareKind.ExtraServer ? "SERVER MODULE · 1/2 FITTED" : item.title;
+                string title = slot == (int)HardwareKind.ExtraServer ? "SECOND SERVER MODULE" : item.title;
                 if (slot == (int)HardwareKind.ExtraServer && state == "2/2 INSTALLED") title = item.title;
                 LabUi.Text(new Rect(r.x + 17 * s, r.y + 6 * s, r.width - (button + 42) * s, 31 * s), title, 24 * s, LabUi.ScreenText, TextAnchor.MiddleLeft, true);
                 LabUi.Text(new Rect(r.x + 17 * s, r.y + 39 * s, r.width - (button + 44) * s, h - 42 * s), item.flavour, 17 * s,
