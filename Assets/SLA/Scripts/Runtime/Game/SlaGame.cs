@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using SLA.Audio;
 using SLA.Net;
 using SLA.Sim;
@@ -26,9 +27,9 @@ namespace SLA.Game
         public sbyte Me;
         public bool Playing;
         public string Status;
-        public bool TerminalOpen, Paused, FinaleCamera, PostTuning;
+        public bool TerminalOpen, LaptopOpen, Paused, FinaleCamera, PostTuning;
         public float FinaleT;
-        public bool UiOpen => TerminalOpen || Paused || PostTuning || (Hud && Hud.ResultShowing);
+        public bool UiOpen => TerminalOpen || LaptopOpen || Paused || PostTuning || (Hud && Hud.ResultShowing);
         public bool IsHostSide => Sim != null;
         public float Speed = 1;
 
@@ -119,10 +120,14 @@ namespace SLA.Game
             SaveName(); Status = null;
             Sim = new HarbourSim(T, L)
             {
-                Cast = WorldCast, NameOf = NameOf, PublicPrompts = ReadPublicPrompts(),
-                HardwareBlocked = DataViews.PlacementBlocked, HardwareOccluded = DataViews.PlacementOccluded,
+                Cast = WorldCast, NameOf = NameOf,
+                PublicPrompts = ReadLines("public_prompts.txt", 200),
+                SubscriberNames = ReadLines("subscriber_names.txt", 40).Distinct(System.StringComparer.OrdinalIgnoreCase).ToArray(),
+                SubscriberPrompts = ReadLines("subscriber_prompts.txt", 110),
+                HardwareBlocked = DataViews.PlacementBlocked, HardwareOccluded = DataViews.PlacementOccluded, BedAt = H.Ground,
             };
             if (load && SaveGame.Load(out var w)) { Sim.W = w; Sim.AfterLoad(); Hud?.Toast("HARBOUR LOADED"); }
+            else if (!Args.Has("-slaTour") && (!Args.Has("-slaTest") || Args.Get("-slaTest") == "startup")) Sim.StartBusiness();
             Me = Session.Online ? Session.Self : (sbyte)0;
             if (Me < 0) Me = 0;
             W = Sim.W;
@@ -131,19 +136,21 @@ namespace SLA.Game
             return true;
         }
 
-        static string[] ReadPublicPrompts()
+        static string[] ReadLines(string file, int maxLength)
         {
             var prompts = new List<string>();
             try
             {
-                foreach (string line in File.ReadLines(Path.Combine(Application.streamingAssetsPath, "public_prompts.txt")))
+                foreach (string line in File.ReadLines(Path.Combine(Application.streamingAssetsPath, file)))
                 {
                     string clean = line.Trim();
-                    if (clean.Length > 0) prompts.Add(clean.Length > 200 ? clean.Substring(0, 197) + "…" : clean);
+                    if (clean.Length == 0) continue;
+                    if (clean.Length > maxLength) clean = clean.Substring(0, maxLength - 1) + "…";
+                    prompts.Add(clean);
                 }
             }
-            catch (IOException e) { Debug.LogWarning("[SLA] public prompts could not be read: " + e.Message); }
-            catch (System.UnauthorizedAccessException e) { Debug.LogWarning("[SLA] public prompts could not be read: " + e.Message); }
+            catch (IOException e) { Debug.LogWarning("[SLA] Could not read " + file + ": " + e.Message); }
+            catch (System.UnauthorizedAccessException e) { Debug.LogWarning("[SLA] Could not read " + file + ": " + e.Message); }
             return prompts.ToArray();
         }
 
@@ -227,11 +234,12 @@ namespace SLA.Game
             if (Sim != null) HostStep();
             else if (_buf.Count > 0 && _buf.Sample(NetClock.RenderTime, out var s)) W = s;
 
-            if (!Args.Automated && !FinaleCamera && !TerminalOpen && !Hud.ResultShowing && Input.GetKeyDown(KeyCode.F8))
+            if (!Args.Automated && !FinaleCamera && !TerminalOpen && !LaptopOpen && !Hud.ResultShowing && Input.GetKeyDown(KeyCode.F8))
                 TogglePostTuning();
             if (!Args.Automated && Input.GetKeyDown(KeyCode.Escape))
             {
                 if (PostTuning) TogglePostTuning();
+                else if (LaptopOpen) LaptopOpen = false;
                 else if (TerminalOpen) CloseTerminal();
                 else if (Hud.ResultShowing) Hud.DismissResult();
                 else Paused = !Paused;
@@ -317,6 +325,13 @@ namespace SLA.Game
             }
             if (a.DeliveryFlight > 0 && b.DeliveryFlight >= a.DeliveryFlight)
                 w.DeliveryFlight = Mathf.Lerp(a.DeliveryFlight, b.DeliveryFlight, t);
+            if (a.Startup.Drift != null && b.Startup.Drift != null && a.Startup.Drift.Length == b.Startup.Drift.Length)
+            {
+                w.Startup.Drift = (DriftWire[])b.Startup.Drift.Clone();
+                for (int i = 0; i < w.Startup.Drift.Length; i++)
+                    if (a.Startup.Drift[i].Id == b.Startup.Drift[i].Id && a.Startup.Drift[i].Kind == b.Startup.Drift[i].Kind)
+                        w.Startup.Drift[i].Position = Vector2.Lerp(a.Startup.Drift[i].Position, b.Startup.Drift[i].Position, t);
+            }
             return w;
         }
 
@@ -346,7 +361,7 @@ namespace SLA.Game
             switch (e.Kind)
             {
                 case EventKind.Toast: Hud.Toast(e.Text); break;
-                case EventKind.Payout: Hud.Money(e.A, "JOB PAID"); Synth.Play("chime", null, 0.7f); break;
+                case EventKind.Payout: Hud.Money(e.A, string.IsNullOrEmpty(e.Text) ? "JOB PAID" : "LAPTOP PROMPT PAID"); Synth.Play("chime", null, 0.7f); break;
                 case EventKind.Purchase: Hud.Money(e.A, "PURCHASE"); Hud.Toast(e.Text, LabUi.Gold); Synth.Play("chime", null, 0.4f, 0.8f); break;
                 case EventKind.Refused: Hud.Toast(e.Text, LabUi.Red); Synth.Play("fail", null, 0.4f); break;
                 case EventKind.PrimeCaught: Hud.Toast("PRIMED: THE PUMP CAUGHT", LabUi.Green); Synth.Play("cough", e.Pos, 1f); break;
@@ -368,14 +383,27 @@ namespace SLA.Game
                     break;
                 case EventKind.DeliveryImpact: DataViews.Impact(e.Pos); Hud.Toast(e.Text, LabUi.Gold); Synth.Play("clank2", e.Pos, .65f); break;
                 case EventKind.PublicPrompt: Hud.PublicPrompt(e.Text); break;
+                case EventKind.SubscriberFailed: Hud.SubscriberFailed(e.Text, e.A); Synth.Play("fail", null, 0.3f); break;
             }
         }
 
         public void Toast(string t) => Hud?.Toast(t);
 
         // ---- UI verbs (the terminal and the test bots use the same ones) ----
-        public void OpenTerminal() { TerminalOpen = true; Synth.Play("click", null, 0.5f); }
+        public void OpenTerminal()
+        {
+            if (W.Startup.Enabled && !DataCenter.Ready(W)) Hud.Tab = 1;
+            TerminalOpen = true;
+            Synth.Play("click", null, 0.5f);
+        }
         public void CloseTerminal() { TerminalOpen = false; }
+
+        public void OpenLaptop()
+        {
+            Session.SendOwn(Player.Wire);
+            Act(new MAct { Verb = Verb.OpenLaptop });
+            LaptopOpen = true;
+        }
         public void Accept(int contract) => Act(new MAct { Verb = Verb.Accept, A = (short)contract });
         public void Buy(int shopItem)
         {

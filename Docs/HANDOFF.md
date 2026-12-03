@@ -1,10 +1,25 @@
 # Sea Level Agreement: handoff
 
+Fresh harbours start with a $50 desk-and-laptop order and a guided first subscriber prompt. Earnings unlock the PC
+and server shop. Planks and tape collected from drifting salvage buy usable side decks at the yellow rail brackets.
+GPU salvage improves render speed. The ladder moves through the character controller and preserves the camera angle.
+Space detaches, and swimming follows the local water surface.
+
+The raft's hotbar, balance and salvage panels use continuous fills and outlines. Laptop rows retain their input
+slots as requests arrive. Wrong and missed prompts show a sad-face notification, and the subscriber leaves after
+three failures. Subscriber names and manual requests are editable in the two `subscriber_*.txt` files in StreamingAssets.
+Cooling space is checked when the first server is fitted, and a furnished desk or rack can be moved to clear it.
+
+Runtime and Editor C# compiled against cached Unity references. A managed smoke check passed 60 assertions,
+including the starter delivery, failures and cancellation, desk relocation, cooled automation and deck expansion.
+The Blender models were exported and reviewed in the [prop sheet](evidence/startup/props.png).
+The hidden Unity startup playtest (`Tools/sla.sh startup`) and Unity prop checks are pending while the project is open in the Editor.
+
 **2026-12-03: the founder.** Every player is now the owner's founder character (`Founder_Character.fbx`): rigged,
 with a voice-driven mouth (crew voice chat, push to talk on V), gaze and blinks, four expressions (Alt+1–4), colours and
 hats in a wardrobe on the title screen and in the pause menu, and a badge (HOLD B) that clocks you in at the
 terminal. Its own handoff, with controls, paths, tests, what is not verified and how to add a hat or a palette:
-**[FOUNDER.md](FOUNDER.md)**. Wire protocol `sla-4` supports the founder, hotbar and batched deliveries.
+**[FOUNDER.md](FOUNDER.md)**. Wire protocol `sla-6` supports the founder, hotbar, batched deliveries and laptop startup.
 
 **2026-12-03, later: the Character Creator.** `Character Creator.cmd` opens the sauna game's Character Creator, ported
 and set up for the founder: its bones, weights (the Voxel Heat Diffuse plugin and the brush), the game's poses, a

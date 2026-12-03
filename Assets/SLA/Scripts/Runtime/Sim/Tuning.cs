@@ -23,6 +23,8 @@ namespace SLA.Sim
         public Contract[] contracts;
         public ShopItem[] shop;
         public float deliveryWaitSeconds;
+        public float promptSeconds, renderSeconds, nextPromptSeconds, firstDriftSeconds, driftMinSeconds, driftMaxSeconds, driftSpeed, gpuSpeedPerUnit;
+        public int manualPay, planksPerPickup, planksPerDeck, tapePerDeck, maxGpus;
 
         static Tuning _i;
         public static Tuning I => _i ??= Load(Resources.Load<TextAsset>("SLA/tuning").text);
@@ -48,6 +50,20 @@ namespace SLA.Sim
             var b = j.Arr("basin");
             var service = j.Obj("publicService");
             t.deliveryWaitSeconds = Mathf.Max(0, j.F("deliveryWaitSeconds", 20));
+            var start = j.Obj("startup");
+            t.promptSeconds = start.F("promptSeconds", 75);
+            t.renderSeconds = start.F("renderSeconds", 9);
+            t.nextPromptSeconds = start.F("nextPromptSeconds", 7);
+            t.manualPay = start.I("manualPay", 65);
+            t.firstDriftSeconds = start.F("firstDriftSeconds", 28);
+            t.driftMinSeconds = start.F("driftMinSeconds", 19);
+            t.driftMaxSeconds = start.F("driftMaxSeconds", 34);
+            t.driftSpeed = start.F("driftSpeed", .62f);
+            t.planksPerPickup = start.I("planksPerPickup", 2);
+            t.planksPerDeck = start.I("planksPerDeck", 4);
+            t.tapePerDeck = start.I("tapePerDeck", 2);
+            t.maxGpus = start.I("maxGpus", 3);
+            t.gpuSpeedPerUnit = start.F("gpuSpeedPerUnit", .18f);
             t.publicRequestSeconds = service.F("requestSeconds");
             t.publicRackLoad = service.F("idleRackLoad");
             t.extraServerCapacity = service.F("extraServerCapacity");

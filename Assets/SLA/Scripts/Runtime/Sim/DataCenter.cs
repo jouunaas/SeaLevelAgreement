@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace SLA.Net
 {
-    public enum HardwareKind : byte { Table, Computer, Rack, Server, ExtraServer, Count }
+    public enum HardwareKind : byte { Table, Computer, Rack, Server, ExtraServer, Laptop, Count }
     public enum HardwareState : byte { Unordered, Queued, Delivering, Delivered, Held, Placed }
 
     [System.Serializable]
@@ -30,8 +30,8 @@ namespace SLA.Sim
         public const float DeliveryRelease = 3f, DeliveryImpact = 4f, DeliveryEnd = 6f, PlacementReach = 4.5f;
         public const float RackCoolingReach = 3.25f;
 
-        static readonly string[] ShopIds = { "table", "pc", "rack2", "server" };
-        public static string ShopId(HardwareKind kind) => ShopIds[(int)(kind == HardwareKind.ExtraServer ? HardwareKind.Server : kind)];
+        static readonly string[] ShopIds = { "table", "pc", "rack2", "server", "server", "laptop" };
+        public static string ShopId(HardwareKind kind) => ShopIds[(int)kind];
         public static int ShopSlot(string id) => System.Array.IndexOf(ShopIds, id);
         public static int OrderSlot(in WorldWire w, int slot) =>
             slot == (int)HardwareKind.Server && (w.Hardware[slot].State >= HardwareState.Held ||
@@ -47,6 +47,7 @@ namespace SLA.Sim
         {
             HardwareKind.Table => "WORK TABLE",
             HardwareKind.Computer => "PC KIT",
+            HardwareKind.Laptop => "STARTER LAPTOP",
             HardwareKind.Rack => "SERVER RACK",
             _ => "SERVER MODULE",
         };
@@ -55,19 +56,21 @@ namespace SLA.Sim
         {
             HardwareKind.Table => new(1.42f, .86f, .76f),
             HardwareKind.Computer => new(.90f, .47f, .52f),
+            HardwareKind.Laptop => new(.40f, .29f, .32f),
             HardwareKind.Rack => new(.78f, 1.62f, .96f),
             _ => new(.64f, .24f, .68f),
         };
 
         public static HardwareKind Support(HardwareKind kind) =>
-            kind == HardwareKind.Computer ? HardwareKind.Table : IsServer(kind) ? HardwareKind.Rack : HardwareKind.Count;
+            kind is HardwareKind.Computer or HardwareKind.Laptop ? HardwareKind.Table : IsServer(kind) ? HardwareKind.Rack : HardwareKind.Count;
 
         public static HardwareKind MountedPart(HardwareKind kind) =>
             kind == HardwareKind.Table ? HardwareKind.Computer : kind == HardwareKind.Rack ? HardwareKind.Server : HardwareKind.Count;
 
-        public static Vector3 MountOffset(HardwareKind kind) => kind switch
+        public static Vector3 MountOffset(HardwareKind kind, in WorldWire w) => kind switch
         {
-            HardwareKind.Computer => new(0, .86f, 0),
+            HardwareKind.Computer => new(w.Startup.Enabled ? .22f : 0, .86f, 0),
+            HardwareKind.Laptop => new(-.46f, .86f, 0),
             HardwareKind.ExtraServer => new(0, .96f, .077f),
             _ => new(0, .65f, .077f),
         };
@@ -75,6 +78,7 @@ namespace SLA.Sim
         public static Vector2 DropSpot(Layout l, HardwareKind kind)
         {
             if (kind == HardwareKind.ExtraServer) return l.DronePad + new Vector2(0, .59f);
+            if (kind == HardwareKind.Laptop) return l.DronePad;
             int slot = (int)kind;
             return l.DronePad + new Vector2(slot % 2 == 0 ? -.76f : .76f, slot < 2 ? -.59f : .59f);
         }
@@ -102,7 +106,9 @@ namespace SLA.Sim
         {
             var state = w.Hardware[(int)kind].State;
             var child = MountedPart(kind);
-            return state == HardwareState.Delivered || (state == HardwareState.Placed && child != HardwareKind.Count && !Placed(w, child));
+            return state == HardwareState.Delivered || (state == HardwareState.Placed && child != HardwareKind.Count &&
+                ((w.Startup.Enabled && !Startup.Plant(w)) ||
+                    (!Placed(w, child) && (kind != HardwareKind.Table || !Placed(w, HardwareKind.Laptop)))));
         }
 
         public static Vector3 Position(Layout l, in WorldWire w, HardwareKind kind)
@@ -112,7 +118,7 @@ namespace SLA.Sim
             var support = Support(kind);
             if (support == HardwareKind.Count) return l.OnFloat(item.DeckPosition, w.FloatY);
             var parent = w.Hardware[(int)support];
-            return l.OnFloat(parent.DeckPosition, w.FloatY) + Rotation(parent.Turns) * MountOffset(kind);
+            return l.OnFloat(parent.DeckPosition, w.FloatY) + Rotation(parent.Turns) * MountOffset(kind, w);
         }
 
         public static Quaternion Rotation(int turns) => (turns & 3) switch
@@ -130,7 +136,7 @@ namespace SLA.Sim
         }
 
         public static bool Ready(in WorldWire w) =>
-            w.WorkstationLinked && Placed(w, HardwareKind.Computer) && w.Racks[1].Installed;
+            w.WorkstationLinked && Placed(w, HardwareKind.Computer) && w.Racks[1].Installed && Startup.Plant(w);
 
         public static bool Online(Tuning t, in WorldWire w) =>
             Ready(w) && w.Cooling >= t.rackHeat * .35f && w.Racks[1].State != 3;
@@ -160,22 +166,53 @@ namespace SLA.Sim
             return Mathf.Clamp01(Mathf.Min(CoolingHealth(t, w), compute));
         }
 
-        public static string DeckRule(Layout l, HardwareKind kind, Vector2 xz, int turns)
+        public static string DeckRule(Layout l, HardwareKind kind, Vector2 xz, int turns, in WorldWire w)
         {
             var half = HalfFootprint(kind, turns);
-            if (Mathf.Abs(xz.x) + half.x > l.FloatHalfX - .16f || Mathf.Abs(xz.y) + half.y > l.FloatHalfZ - .12f)
+            bool wing = Mathf.Abs(xz.y) + half.y < l.ExpansionHalfLength - .14f;
+            float left = l.FloatHalfX + (wing && Startup.HasWing(w, 0) ? l.ExpansionWidth : 0);
+            float right = l.FloatHalfX + (wing && Startup.HasWing(w, 1) ? l.ExpansionWidth : 0);
+            if (xz.x - half.x < -left + .16f || xz.x + half.x > right - .16f || Mathf.Abs(xz.y) + half.y > l.FloatHalfZ - .12f)
                 return "KEEP THE WHOLE ITEM ON THE RAFT";
-            if (kind == HardwareKind.Rack && Vector2.Distance(xz, l.Tower) > RackCoolingReach)
+            if (kind == HardwareKind.Rack && (Startup.Plant(w) || w.Racks[1].Installed) && Vector2.Distance(xz, l.Tower) > RackCoolingReach)
                 return "PLACE THE RACK WITHIN REACH OF THE COOLING TOWER";
             if (Overlaps(l.DronePad, new Vector2(1.16f, 1.08f)) ||
                 Overlaps(new Vector2(l.DockLadder.x, l.FloatHalfZ - .65f), new Vector2(.64f, .66f)) ||
                 Overlaps(new Vector2(0, l.GangwayFloatZ + .42f), new Vector2(l.GangwayWidth * .5f, .75f)) ||
                 Overlaps(l.PumpPad, new Vector2(.82f, .82f)))
                 return "KEEP ACCESS AND LANDING PADS CLEAR";
+            if (w.Startup.Enabled && w.Racks[1].Installed && !Startup.Plant(w) && OverlapsPlant(l, xz, half))
+                return "THE COOLING EQUIPMENT NEEDS THIS SPACE";
             return null;
 
             bool Overlaps(Vector2 center, Vector2 extents) =>
                 Mathf.Abs(xz.x - center.x) < half.x + extents.x && Mathf.Abs(xz.y - center.y) < half.y + extents.y;
+        }
+
+        public static string CoolingSetupProblem(Layout l, in WorldWire w)
+        {
+            if (!Placed(w, HardwareKind.Table) || !Placed(w, HardwareKind.Rack))
+                return "SET THE TABLE AND RACK DOWN TO INSTALL COOLING.";
+            var table = w.Hardware[(int)HardwareKind.Table];
+            var rack = w.Hardware[(int)HardwareKind.Rack];
+            if (Vector2.Distance(rack.DeckPosition, l.Tower) > RackCoolingReach)
+                return "MOVE THE RACK WITHIN REACH OF THE COOLING TOWER AT THE SOUTH END.";
+            if (OverlapsPlant(l, table.DeckPosition, HalfFootprint(HardwareKind.Table, table.Turns)))
+                return "MOVE THE WORK TABLE TO CLEAR SPACE FOR THE COOLING EQUIPMENT.";
+            if (OverlapsPlant(l, rack.DeckPosition, HalfFootprint(HardwareKind.Rack, rack.Turns)))
+                return "MOVE THE SERVER RACK TO CLEAR SPACE FOR THE COOLING EQUIPMENT.";
+            return null;
+
+        }
+
+        static bool OverlapsPlant(Layout l, Vector2 at, Vector2 half)
+        {
+            return Overlaps(l.Tower, new Vector2(.9f, .91f)) || Overlaps(l.Pump, new Vector2(.66f, .72f)) ||
+                Overlaps(l.Racks[0], new Vector2(.53f, .44f)) || Overlaps(l.Reels[0], new Vector2(.57f, .52f)) ||
+                Overlaps(l.Reels[1], new Vector2(.57f, .52f));
+
+            bool Overlaps(Vector2 center, Vector2 extents) =>
+                Mathf.Abs(at.x - center.x) < half.x + extents.x && Mathf.Abs(at.y - center.y) < half.y + extents.y;
         }
     }
 }

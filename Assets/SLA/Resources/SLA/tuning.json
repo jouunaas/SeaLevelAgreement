@@ -34,6 +34,11 @@
   "rackTripC": 95,
   "rackResumeC": 60,
   "deliveryWaitSeconds": 20,
+  "startup": {
+    "promptSeconds": 75, "renderSeconds": 9, "nextPromptSeconds": 7, "manualPay": 65,
+    "firstDriftSeconds": 28, "driftMinSeconds": 19, "driftMaxSeconds": 34, "driftSpeed": 0.62,
+    "planksPerPickup": 2, "planksPerDeck": 4, "tapePerDeck": 2, "maxGpus": 3, "gpuSpeedPerUnit": 0.18
+  },
   "publicService": { "requestSeconds": 8, "launchSubscribers": 1, "requestsPerSubscriber": 3, "maxSubscribers": 24, "payPerRequest": 2, "uplinkMbps": 100, "idleRackLoad": 0.25, "extraServerCapacity": 0.25 },
   "contracts": [
     {"id": "dog200",   "title": "SUNGLASSES DOG x200",          "dogs": 200,  "work": 75,  "pay": 120,  "rush": 0,   "oc": false, "tier": 0, "flavour": "A dog. Sunglasses. Two hundred of them. The client was very clear."},
@@ -49,7 +54,8 @@
     {"id": "salvage", "title": "SALVAGE CALL-OUT", "price": 40,  "flavour": "Lost something heavy in the mud? A man with a boat hook brings it back to the pad."},
     {"id": "table",   "title": "WORK TABLE",      "price": 20,  "flavour": "Place it on the raft to build a workstation."},
     {"id": "pc",      "title": "PC KIT",          "price": 30,  "flavour": "Build the PC on the work table, then link it to a populated rack."},
-    {"id": "server",  "title": "SERVER MODULE",   "price": 70,  "flavour": "Install one to activate the cabinet. A second module increases its compute and heat."}
+    {"id": "server",  "title": "SERVER MODULE",   "price": 70,  "flavour": "Install one to activate the cabinet. A second module increases its compute and heat."},
+    {"id": "laptop",  "title": "STARTER LAPTOP",  "price": 30,  "flavour": "Set it on the work table. Accept subscription requests and type prompts to start earning."}
   ],
   "finalUnlockNeedsHeavyPump": true,
   "boatDeckY": -2.2,

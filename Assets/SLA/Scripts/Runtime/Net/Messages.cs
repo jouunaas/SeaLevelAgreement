@@ -119,6 +119,7 @@ namespace SLA.Net
         public bool WorkstationLinked;
         public int PublicRequests, Subscribers, PublicEarned;
         public float DeliveryWait, DeliveryFlight;
+        public StartupWire Startup;
         public float PublicRequestTime;
     }
 
@@ -129,17 +130,17 @@ namespace SLA.Net
     {
         Grab, Drop, Throw, Latch, Hold, Accept, Buy, Overclock, CraneEnter, CraneInput, CraneLatch, CraneLeave, Ping, Winch, Dev,
         Badge,   // a badge scan at the contract terminal (the host checks reach, the presenting flag, the order)
-        HardwareGrab, HardwarePlace, HardwareSelect, HardwareLink
+        HardwareGrab, HardwarePlace, HardwareSelect, HardwareLink, OpenLaptop, AcceptSubscriber, SubmitPrompt, CollectDrift, ExpandDeck
     }
 
     /// <summary>Guest (or host) -> host: something I did. Hold-type verbs repeat at 10 Hz while held.</summary>
-    public struct MAct : NetworkMessage { public Verb Verb; public short A; public short B; public float F; public Vector3 V; public Vector3 W; }
+    public struct MAct : NetworkMessage { public Verb Verb; public short A; public short B; public float F; public Vector3 V; public Vector3 W; public string Text; }
 
     public enum EventKind : byte
     {
         Toast, Payout, Purchase, Refused, PrimeCaught, PrimeLost, Splutter, Clank, Splash, Yank, Couple, JobDone, RushFailed, Ping, Trip, Reveal, Finale,
         ClockIn,   // a badge scan made someone the order's operator (A = 1 new, 0 already)
-        DeliveryImpact, PublicPrompt
+        DeliveryImpact, PublicPrompt, SubscriberFailed
     }
 
     /// <summary>Host -> all (or one): cosmetic one-shots. Nothing persistent travels here.</summary>

@@ -22,7 +22,7 @@ namespace SLA.Game
             public int Emote;         // 1-4 pressed this frame (keys 1-4), 0 none
         }
 
-        public const float Eye = 1.62f, Walk = 3.2f, RunSpeed = 5.4f, JumpSpeed = 4.2f, Gravity = 18f, Swim = 1.6f, Climb = 2.2f;
+        public const float Eye = 1.62f, Walk = 3.2f, RunSpeed = 5.4f, JumpSpeed = 5.15f, Gravity = 18f, Swim = 1.65f, Climb = 2.2f;
         public const float VestEye = 0.35f;   // the life vest holds the eye this far above the mean surface
 
         public Pad In;
@@ -47,6 +47,8 @@ namespace SLA.Game
         CharacterController _cc;
         Vector3 _vel;
         Ladder _ladder; bool _onLadder;
+        bool _aligningLadder, _steppingOff, _swimming;
+        float _ladderMountY, _ladderReattachAt;
         int _placing = -1;
         short _placementTurns;
         float _winchT = -1; Vector3 _winchFrom, _winchTo;
@@ -76,13 +78,15 @@ namespace SLA.Game
             return p;
         }
 
-        /// <summary>E on a ladder: hold on at the current height (clamped to the ladder), facing the rungs.</summary>
+        /// <summary>Approach the rungs without changing the player's view.</summary>
         public void Mount(Ladder l)
         {
-            var c = l.transform.position;
-            float y = Mathf.Clamp(transform.position.y, l.Bottom, Mathf.Max(l.Bottom, (l.ToFloat ? G.W.FloatY - 0.2f : l.Top - 0.5f)));
-            Teleport(new Vector3(c.x, y, c.z), Mathf.Atan2(l.Facing.x, l.Facing.z) * Mathf.Rad2Deg);
+            if (Time.time < _ladderReattachAt) return;
+            _ladderMountY = Mathf.Clamp(transform.position.y, l.Bottom, Mathf.Max(l.Bottom, l.ToFloat ? G.W.FloatY - .15f : l.Top - .5f));
+            _vel = Vector3.zero;
             _ladder = l; _onLadder = true;
+            _aligningLadder = true;
+            _steppingOff = _swimming = false;
         }
 
         public bool OnLadder => _onLadder;
@@ -92,6 +96,8 @@ namespace SLA.Game
         {
             _cc.enabled = false; transform.position = feet; _cc.enabled = true;
             Yaw = yaw; Pitch = 8f; _vel = Vector3.zero; _onLadder = false; _winchT = -1;
+            _ladder = null;
+            _aligningLadder = _steppingOff = _swimming = false;
         }
 
         public PlayerWire Wire => new PlayerWire { Id = G ? G.Me : (sbyte)0, Pos = transform.position, Yaw = Yaw, Pitch = Pitch, Flags = Flags, Aim = AimPoint, Emote = Emote };
@@ -115,6 +121,7 @@ namespace SLA.Game
             if (Winching) StepWinch(dt);
             else if (crane) { Flags = PFlags.Crane | PFlags.Grounded; Gravityonly(dt); CraneControls(); }
             else Move(locked ? default : In, dt);
+            if (!locked && !crane && !Winching) RecoverWithWinch(dt);
 
             if (In.Emote >= 1 && In.Emote <= 4) Emote = (byte)(In.Emote - 1);
             // carrying anything (an item or data-center hardware), climbing, swimming, the crane and the winch put the badge away.
@@ -199,50 +206,25 @@ namespace SLA.Game
             var wish = yawQ * new Vector3(i.Move.x, 0, i.Move.y);
             if (wish.sqrMagnitude > 1) wish.Normalize();
             Flags = PFlags.None;
-            _ladder = FindLadder();
-            if (_ladder == null) _onLadder = false;
-            else if (!_onLadder)
+            if (!_onLadder && Time.time >= _ladderReattachAt && i.Move.y > .1f)
             {
-                var fwd = yawQ * Vector3.forward;
-                bool toward = Vector3.Dot(fwd, _ladder.Facing) > 0.3f && i.Move.y > 0.1f;
-                bool fromAbove = p.y > _ladder.Top - 0.6f && Vector3.Dot(fwd, _ladder.Facing) < -0.3f && i.Move.y > 0.1f && Pitch > 25f;
-                if (toward || fromAbove || (p.y < sea - 0.6f && i.Move.sqrMagnitude > 0.01f)) _onLadder = true;
+                var nearby = FindLadder();
+                if (nearby != null && Vector3.Dot(wish, nearby.Facing) > .3f && p.y < G.W.FloatY - .3f) Mount(nearby);
             }
 
             if (_onLadder)
             {
-                Flags |= PFlags.Climbing;
-                var fwd = yawQ * Vector3.forward;
-                float up = i.Move.y * (Vector3.Dot(fwd, _ladder.Facing) < -0.3f && p.y > _ladder.Top - 0.6f ? -1f : 1f) * Climb;
-                if (_ladder.ToFloat && up > 0 && p.y >= G.W.FloatY - 0.1f)
-                {
-                    // Clear the curved handholds and step out onto the deck.
-                    var exit = new Vector3(_ladder.Exit.x, G.W.FloatY + 0.05f, _ladder.Exit.y);
-                    Teleport(exit, Mathf.Atan2(_ladder.Facing.x, _ladder.Facing.z) * Mathf.Rad2Deg);
-                    return;
-                }
-                // hug the rungs: drift toward the ladder's centre line
-                var c = _ladder.transform.position;
-                var toLine = new Vector3(c.x - p.x, 0, c.z - p.z);
-                _vel = new Vector3(toLine.x * 3f, up, toLine.z * 3f) + Vector3.Cross(Vector3.up, _ladder.Facing) * i.Move.x * 0.6f;
-                if (p.y >= _ladder.Top - 0.05f && up > 0)
-                {
-                    // over the top: step onto the deck
-                    _vel = _ladder.Facing * 2.2f + Vector3.up * 3.5f;
-                    _onLadder = false;
-                }
-                if (i.Jump) { _onLadder = false; _vel = -_ladder.Facing * 2.5f + Vector3.up * 2f; }
-                if (_cc.isGrounded && up < 0) _onLadder = false;
-                _cc.Move(_vel * dt);
+                MoveOnLadder(i, dt);
                 return;
             }
 
-            bool swimming = p.y < sea - 0.95f;
-            if (swimming)
+            float surface = Look.I && Look.I.Ocean ? Look.I.Ocean.HeightAt(p.x, p.z) : sea;
+            float swimFeet = surface + VestEye - Eye;
+            _swimming = p.y < sea - .82f || (_swimming && !_cc.isGrounded && p.y < sea - .48f);
+            if (_swimming)
             {
                 Flags |= PFlags.Swimming;
-                float target = sea + VestEye - Eye;
-                float vy = Mathf.Clamp((target - p.y) * 3f, -2f, 1.6f);
+                float vy = Mathf.Clamp((swimFeet - p.y) * 8f, -2.2f, 4f);
                 var h = wish * Swim * (i.Run ? 1.35f : 1f);
                 _vel = new Vector3(Mathf.Lerp(_vel.x, h.x, dt * 4f), vy, Mathf.Lerp(_vel.z, h.z, dt * 4f));
                 _cc.Move(_vel * dt);
@@ -264,18 +246,65 @@ namespace SLA.Game
             if (wading) _vel.y = Mathf.Max(_vel.y, -3f);
             _cc.Move(_vel * dt);
 
-            // HOLD R: the recovery winch (always available, from anywhere)
-            if (i.Winch && G.W.CraneOperator != G.Me)
+        }
+
+        void MoveOnLadder(Pad input, float dt)
+        {
+            if (input.Jump)
             {
-                WinchHeld += dt / 3f;
-                if (WinchHeld >= 1f) StartWinch();
+                _vel = -_ladder.Facing * 3.2f + Vector3.up * (JumpSpeed * .75f);
+                LeaveLadder();
+                _cc.Move(_vel * dt);
+                return;
             }
-            else WinchHeld = 0;
+            Flags |= PFlags.Climbing;
+            var feet = transform.position;
+            var line = _ladder.transform.position;
+            if (_aligningLadder)
+            {
+                var target = new Vector3(line.x, feet.y, line.z);
+                if ((target - feet).sqrMagnitude < .0064f) target.y = _ladderMountY;
+                _cc.Move(Vector3.MoveTowards(feet, target, 4f * dt) - feet);
+                if ((transform.position - new Vector3(line.x, _ladderMountY, line.z)).sqrMagnitude < .0064f)
+                    _aligningLadder = false;
+                return;
+            }
+
+            float climb = input.Move.y * Climb;
+            float lip = _ladder.ToFloat ? G.W.FloatY + .07f : _ladder.Top;
+            if (_steppingOff || (climb > 0 && feet.y >= lip - .06f))
+            {
+                _steppingOff = true;
+                var exit = new Vector3(_ladder.Exit.x, lip, _ladder.Exit.y);
+                _cc.Move(Vector3.MoveTowards(feet, exit, Walk * dt) - feet);
+                var delta = exit - transform.position;
+                if (delta.x * delta.x + delta.z * delta.z < .0144f) LeaveLadder();
+                return;
+            }
+            if (climb < 0 && (_cc.isGrounded || feet.y <= _ladder.Bottom)) { LeaveLadder(); return; }
+            var centering = Vector3.ClampMagnitude(new Vector3(line.x - feet.x, 0, line.z - feet.z) * 8f, 3f);
+            float rise = Mathf.Clamp(climb * dt, Mathf.Min(0, _ladder.Bottom - feet.y), Mathf.Max(0, lip - feet.y));
+            _cc.Move(centering * dt + Vector3.up * rise);
+        }
+
+        void LeaveLadder()
+        {
+            _onLadder = _aligningLadder = _steppingOff = false;
+            _ladder = null;
+            _ladderReattachAt = Time.time + .6f;
+            Flags &= ~PFlags.Climbing;
+        }
+
+        void RecoverWithWinch(float dt)
+        {
+            WinchHeld = In.Winch ? WinchHeld + dt / 3f : 0f;
+            if (WinchHeld >= 1f) StartWinch();
         }
 
         void StartWinch()
         {
             WinchHeld = 0;
+            LeaveLadder();
             G.DropHeld(transform.position);
             _winchFrom = transform.position;
             var post = G.H.Winch.position;
@@ -350,8 +379,8 @@ namespace SLA.Game
             }
             var W = G.W;
             int hardware = DataCenter.Held(W, G.Me);
-            bool pickingUp = Target && CanPickUp(Target, hardware, W);
-            if (hardware >= 0 && !pickingUp) PlaceHardware((HardwareKind)hardware, ray);
+            bool useTarget = Target && (CanPickUp(Target, hardware, W) || Target.Kind is Interactable.K.Drift or Interactable.K.Ladder);
+            if (hardware >= 0 && !_onLadder && !useTarget) PlaceHardware((HardwareKind)hardware, ray);
             else
             {
                 if (hardware < 0) _placing = -1;
@@ -366,6 +395,7 @@ namespace SLA.Game
                 if (In.Drop) G.Act(new MAct { Verb = Verb.Drop, V = G.HeldPose(held), W = _vel });
                 else if (In.Throw) G.Act(new MAct { Verb = Verb.Throw, V = G.HeldPose(held), W = _vel + Cam.transform.forward * 6.5f + Vector3.up * 1.5f });
             }
+            if (_onLadder) Hint = "W / S CLIMB   SPACE LET GO";
             if (In.Ping) { _pingUntil = Time.unscaledTimeAsDouble + 1.2; G.Act(new MAct { Verb = Verb.Ping, V = AimPoint }); }
         }
 
@@ -401,13 +431,13 @@ namespace SLA.Game
                 if (aimed && ready)
                 {
                     turns = G.W.Hardware[(int)support].Turns;
-                    at = DataCenter.Position(G.L, G.W, support) + DataCenter.Rotation(turns) * DataCenter.MountOffset(kind);
+                    at = DataCenter.Position(G.L, G.W, support) + DataCenter.Rotation(turns) * DataCenter.MountOffset(kind, G.W);
                 }
             }
             else
             {
-                problem = hit && surface.collider == G.H.Deck && surface.normal.y > .99f
-                    ? DataCenter.DeckRule(G.L, kind, new Vector2(at.x, at.z), turns)
+                problem = hit && G.H.IsDeck(surface.collider) && surface.normal.y > .99f
+                    ? DataCenter.DeckRule(G.L, kind, new Vector2(at.x, at.z), turns, G.W)
                     : "AIM AT THE RAFT DECK";
                 if (problem == null && (G.DataViews.PlacementBlocked(kind, at, turns) || HarbourSim.InFootprint(kind, at, turns, Wire)))
                     problem = "THERE'S SOMETHING IN THE WAY";
@@ -494,7 +524,8 @@ namespace SLA.Game
                         if (_scanHeld > 0.35f && Time.unscaledTimeAsDouble >= _nextScan) { _nextScan = Time.unscaledTimeAsDouble + 1.0; G.Act(new MAct { Verb = Verb.Badge }); }
                         break;
                     }
-                    PromptKey = "E"; Prompt = "TERMINAL: CONTRACTS, SHOP, PERFORMANCE" + (W.Contract >= 0 && W.Operator < 0 ? "   (HOLD B: SCAN YOUR BADGE)" : "");
+                    PromptKey = "E"; Prompt = W.Startup.Enabled && !DataCenter.Ready(W) ? "OPEN SUPPLY SHOP" :
+                        "TERMINAL: CONTRACTS, SHOP, PERFORMANCE" + (W.Contract >= 0 && W.Operator < 0 ? "   (HOLD B: SCAN YOUR BADGE)" : "");
                     if (In.UseDown) G.OpenTerminal();
                     break;
                 case Interactable.K.BracketHigh:
@@ -524,12 +555,40 @@ namespace SLA.Game
                     if (In.UseDown) Mount(l);
                     break;
                 }
+                case Interactable.K.Drift:
+                {
+                    var item = W.Startup.Drift[t.Index];
+                    if (item.Kind == DriftKind.None) break;
+                    PromptKey = "E"; Prompt = "SALVAGE " + Startup.DriftName(item.Kind);
+                    if (In.UseDown)
+                    {
+                        Session.SendOwn(Wire);
+                        G.Act(new MAct { Verb = Verb.CollectDrift, A = (short)t.Index, B = item.Id });
+                    }
+                    break;
+                }
+                case Interactable.K.Expansion:
+                    PromptKey = "E";
+                    Prompt = $"BUILD DECK   PLANKS {W.Startup.Planks}/{G.T.planksPerDeck}   TAPE {W.Startup.Tape}/{G.T.tapePerDeck}";
+                    if (In.UseDown)
+                    {
+                        Session.SendOwn(Wire);
+                        G.Act(new MAct { Verb = Verb.ExpandDeck, A = (short)t.Index });
+                    }
+                    break;
                 case Interactable.K.Hardware:
                 {
                     var kind = (HardwareKind)t.Index;
                     var item = W.Hardware[t.Index];
                     string name = DataCenter.Name(kind);
                     if (item.State is not (HardwareState.Delivered or HardwareState.Placed)) break;
+                    if (kind == HardwareKind.Laptop && item.State == HardwareState.Placed)
+                    {
+                        PromptKey = "E";
+                        Prompt = "OPEN LAPTOP";
+                        if (In.UseDown) G.OpenLaptop();
+                        break;
+                    }
                     if (kind == HardwareKind.Computer && item.State == HardwareState.Placed)
                     {
                         Prompt = W.WorkstationLinked ? (DataCenter.Online(G.T, W) ? "WORKSTATION LINKED · PUBLIC SERVICE ONLINE" : "WORKSTATION LINKED · WAITING FOR COOLING")
@@ -541,14 +600,13 @@ namespace SLA.Game
                         }
                         break;
                     }
-                    var part = DataCenter.MountedPart(kind);
-                    if (item.State == HardwareState.Placed && (part == HardwareKind.Count || DataCenter.Placed(W, part)))
+                    if (item.State == HardwareState.Placed && !DataCenter.CanPickUp(W, kind))
                     {
                         Prompt = kind == HardwareKind.Rack ? $"SERVER RACK · {W.Racks[1].Temp:0} °C" : name;
                         break;
                     }
                     bool handsFree = held < 0 || held == Slot.Crate;
-                    Prompt = handsFree ? "PICK UP " + name : "HANDS FULL";
+                    Prompt = handsFree ? (item.State == HardwareState.Placed ? "MOVE " : "PICK UP ") + name : "HANDS FULL";
                     if (handsFree)
                     {
                         PromptKey = "E";

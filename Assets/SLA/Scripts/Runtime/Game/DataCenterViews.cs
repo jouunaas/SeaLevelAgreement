@@ -9,13 +9,16 @@ namespace SLA.Game
     [DefaultExecutionOrder(30)]
     public sealed class DataCenterViews : MonoBehaviour
     {
-        static readonly string[] Models = { "Workbench", "Workstation", "ServerCabinet", "ServerModule", "ServerModule" };
+        static readonly string[] Models = { "Workbench", "Workstation", "ServerCabinet", "ServerModule", "ServerModule", "StarterLaptop" };
+        static readonly string[] DriftModels = { "DriftPlanks", "DriftTape", "DriftGpu" };
         static readonly int Tint = Shader.PropertyToID("_Tint");
         readonly Transform[] _props = new Transform[DataCenter.Count], _ghosts = new Transform[DataCenter.Count];
         readonly Collider[][] _solids = new Collider[DataCenter.Count][];
         readonly Transform[] _rotors = new Transform[4];
         readonly LineRenderer[] _coolant = new LineRenderer[2];
         readonly Collider[] _overlaps = new Collider[16];
+        readonly Transform[] _drift = new Transform[Startup.DriftSlots];
+        readonly GameObject[,] _driftModels = new GameObject[Startup.DriftSlots, DriftModels.Length];
         SlaGame _game;
         Transform _drone, _crate, _promptSource, _pcNetwork, _rackNetwork, _rackCoolant;
         LineRenderer _network;
@@ -65,6 +68,26 @@ namespace SLA.Game
             _coolant[1] = Cable("Hot return", Pal.Get(Pal.Red), .055f);
             _network = Cable("Workstation network cable", Pal.Get(Pal.Rubber), .027f);
             BuildImpact();
+            BuildDrift();
+        }
+
+        void BuildDrift()
+        {
+            for (int i = 0; i < _drift.Length; i++)
+            {
+                var root = new GameObject("Floating salvage").transform;
+                root.SetParent(transform, false);
+                _drift[i] = root;
+                for (int j = 0; j < DriftModels.Length; j++)
+                {
+                    var model = HarbourBuilder.Prop(DriftModels[j], root, Vector3.zero, 0, g =>
+                        HarbourBuilder.Box(g, "Salvage float", Vector3.up * .10f, new Vector3(.68f, .20f, .47f), Pal.Interact, false, null, true));
+                    foreach (var collider in model.GetComponentsInChildren<Collider>()) collider.enabled = false;
+                    _driftModels[i, j] = model.gameObject;
+                }
+                HarbourBuilder.MakeInteract(root, Interactable.K.Drift, i, Vector3.up * .1f, new Vector3(.9f, .45f, .62f));
+                root.gameObject.SetActive(false);
+            }
         }
 
         static Transform Make(HardwareKind kind, Transform parent)
@@ -129,12 +152,12 @@ namespace SLA.Game
             int count = Physics.OverlapBoxNonAlloc(at + Vector3.up * (size.y * .5f + .035f), size * .5f,
                 _overlaps, DataCenter.Rotation(turns), ~(1 << 2), QueryTriggerInteraction.Ignore);
             for (int i = 0; i < count; i++)
-                if (_overlaps[i] != _game.H.Deck) return true;
+                if (!_game.H.IsDeck(_overlaps[i])) return true;
             return false;
         }
 
         public bool PlacementOccluded(Vector3 eye, Vector3 end) =>
-            Physics.Linecast(eye, end, out var hit, ~(1 << 2), QueryTriggerInteraction.Ignore) && hit.collider != _game.H.Deck;
+            Physics.Linecast(eye, end, out var hit, ~(1 << 2), QueryTriggerInteraction.Ignore) && !_game.H.IsDeck(hit.collider);
 
         void LateUpdate()
         {
@@ -144,17 +167,43 @@ namespace SLA.Game
                 UpdateProp(w, (HardwareKind)i, w.Hardware[i]);
             UpdateDrone(w.DeliveryFlight, w.FloatY);
             UpdateConnections(w);
+            UpdateDrift(w);
+            for (int i = 0; i < _game.H.Wings.Length; i++)
+            {
+                bool expanded = Startup.HasWing(w, i);
+                _game.H.Wings[i].gameObject.SetActive(expanded);
+                _game.H.WingGates[i].gameObject.SetActive(!expanded);
+                _game.H.WingLatches[i].gameObject.SetActive(w.Startup.Enabled && !expanded);
+            }
+        }
+
+        void UpdateDrift(in WorldWire w)
+        {
+            for (int i = 0; i < _drift.Length; i++)
+            {
+                var item = w.Startup.Enabled ? w.Startup.Drift[i] : default;
+                _drift[i].gameObject.SetActive(item.Kind != DriftKind.None);
+                if (item.Kind == DriftKind.None) continue;
+                for (int model = 0; model < DriftModels.Length; model++)
+                    _driftModels[i, model].SetActive(model + 1 == (int)item.Kind);
+                var p = item.Position;
+                float height = Look.I && Look.I.Ocean ? Look.I.Ocean.HeightAt(p.x, p.y) : w.Sea;
+                _drift[i].SetPositionAndRotation(new Vector3(p.x, height - .04f, p.y),
+                    Quaternion.Euler(0, item.Id * 31f + Time.time * 8f, Mathf.Sin(Time.time * 2f + i) * 5f));
+            }
         }
 
         void UpdateProp(in WorldWire w, HardwareKind kind, HardwareWire item)
         {
             int i = (int)kind;
             var prop = _props[i];
-            bool solid = item.State == HardwareState.Delivered || item.State == HardwareState.Placed;
+            var support = DataCenter.Support(kind);
+            bool installed = item.State == HardwareState.Placed && (support == HardwareKind.Count || DataCenter.Placed(w, support));
+            bool solid = item.State == HardwareState.Delivered || installed;
             bool visible = solid;
             if (solid)
             {
-                int turns = item.State == HardwareState.Placed ? item.Turns : 0;
+                int turns = installed ? (support == HardwareKind.Count ? item.Turns : w.Hardware[(int)support].Turns) : 0;
                 prop.SetPositionAndRotation(DataCenter.Position(_game.L, w, kind), DataCenter.Rotation(turns));
             }
             else if (item.State == HardwareState.Held && item.Selected && item.Holder != _game.Me)
@@ -200,9 +249,9 @@ namespace SLA.Game
         void UpdateConnections(in WorldWire w)
         {
             bool rackPlaced = DataCenter.Placed(w, HardwareKind.Rack);
-            foreach (var hose in _coolant) hose.enabled = rackPlaced;
+            foreach (var hose in _coolant) hose.enabled = rackPlaced && Startup.Plant(w);
             var cabinet = rackPlaced ? _props[(int)HardwareKind.Rack] : _game.H.Racks[1];
-            if (rackPlaced)
+            if (rackPlaced && Startup.Plant(w))
             {
                 var at = _rackCoolant ? _rackCoolant.position : cabinet.position + Vector3.up * .32f;
                 for (int i = 0; i < _coolant.Length; i++)
@@ -211,8 +260,8 @@ namespace SLA.Game
                     SetCable(_coolant[i], valve, at + cabinet.right * (i == 0 ? -.19f : .19f), w.FloatY + .04f + i * .035f);
                 }
             }
-            _network.enabled = w.WorkstationLinked;
-            if (!w.WorkstationLinked) return;
+            _network.enabled = DataCenter.Ready(w);
+            if (!_network.enabled) return;
             var pc = _props[(int)HardwareKind.Computer];
             SetCable(_network, _pcNetwork ? _pcNetwork.position : pc.position,
                 rackPlaced && _rackNetwork ? _rackNetwork.position : cabinet.position + Vector3.up * .22f, w.FloatY + .025f);

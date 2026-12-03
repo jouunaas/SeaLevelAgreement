@@ -142,11 +142,14 @@ namespace SLA.UI
             int columns = body.width >= 900 * s ? 2 : 1;
             float gap = 16 * s, width = (body.width - (columns - 1) * gap) / columns;
             float h = columns == 1 ? 80 * s : 124 * s;
+            int visible = 0;
             for (int i = 0; i < t.shop.Length; i++)
             {
                 var item = t.shop[i];
+                if (!Startup.ShopVisible(w, item.id)) continue;
+                int cell = visible++;
                 int slot = DataCenter.OrderSlot(w, DataCenter.ShopSlot(item.id));
-                var r = new Rect(body.x + i % columns * (width + gap), body.y + i / columns * (h + 9 * s), width, h);
+                var r = new Rect(body.x + cell % columns * (width + gap), body.y + cell / columns * (h + 9 * s), width, h);
                 string state = item.id == "float" && (w.Flags & (int)HarbourFlags.FloatBought) != 0 ? "OWNED" : null;
                 if (slot >= 0)
                     state = w.Hardware[slot].State switch
@@ -165,9 +168,10 @@ namespace SLA.UI
                 LabUi.Text(new Rect(r.x + 17 * s, r.y + 6 * s, r.width - (button + 42) * s, 31 * s), title, 24 * s, LabUi.ScreenText, TextAnchor.MiddleLeft, true);
                 LabUi.Text(new Rect(r.x + 17 * s, r.y + 39 * s, r.width - (button + 44) * s, h - 42 * s), item.flavour, 17 * s,
                     new Color(.75f, .95f, .75f), TextAnchor.UpperLeft, false, 0, true);
-                bool can = state == null && w.Money >= item.price && w.Phase != 1;
+                bool unlocked = Startup.CanBuy(w, item.id);
+                bool can = unlocked && state == null && w.Money >= item.price && w.Phase != 1;
                 string currency = "$" + item.price.ToString("N0");
-                string label = state ?? (slot >= 0 ? "ORDER " + currency : "BUY " + currency);
+                string label = state ?? (!unlocked ? "NEEDS COOLING PLANT" : slot >= 0 ? "ORDER " + currency : "BUY " + currency);
                 if (LabUi.Button(new Rect(r.xMax - (button + 16) * s, r.center.y - 22 * s, button * s, 44 * s), label, 19 * s, s,
                     LabUi.ScreenLine, new Color(0, 0, 0, .3f), can)) G.Buy(i);
             }

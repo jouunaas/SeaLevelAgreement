@@ -77,6 +77,9 @@ matching railings. `forge_datacenter.py` exports the ladder, workbench, workstat
 drone. The placement shader uses the exact equipment mesh with a translucent tint. Drone impact uses wood fragments
 and soft dust. The PC has an authored point for the rising prompt bubbles.
 
+`forge_startup.py` exports the starter laptop and the orange floats for a GPU, a plank bundle, and duct tape.
+The laptop uses the terminal's UI palette with tabs for subscriptions and queued prompts.
+
 Shape language: chunky, bevelled 1-4 cm (handles and pipes rounder), overscaled fittings, a slightly heavy toy
 proportion like a premium diorama. The human scale reference in every preview is a 1.75 m figure.
 
@@ -171,8 +174,9 @@ and technique, never logos, lettering or layouts. MoneyBin's own HUD frame
 - **Colours**: white F7F7F2, dim at 60 %, panel 050809 at 62 % (84 % as built: outdoors, blended in Linear), line at 90 %, gold FFD14D (money), green 6BFF80 (good,
   income), red FF4D52 (bad, cost), blue 389EFF (info). Terminal: screen 0A2917, panel 0F3D1F at 92 %, line 73FF73,
   text E0FFDB.
-- **Panels**: procedural rounded rectangles (radius 12, 2.6 px outline), nine-sliced; the "tab" variant has its
-  top-right corner clipped. Key caps: a white rounded box with a dark letter. Bars are segmented.
+- **Panels**: rounded rectangles (radius 12, 2.6 px outline) drawn as single IMGUI shapes for live fill and outline.
+  The clipped-corner tab uses device-aligned slices, and offscreen captures use the recorder's texture slices.
+  Key caps are white rounded boxes with dark letters. Bars are segmented.
 - **HUD layout** (scaled by height / 1080):
   - top-left **work order** (420 × 168): contract name, dogs, a segmented progress bar, rush timer in red;
   - top centre **BALANCE**: counts up over 0.55 s, green for income and red for costs, with a +$ pop;

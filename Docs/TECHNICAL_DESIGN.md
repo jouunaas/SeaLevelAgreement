@@ -91,7 +91,14 @@ waterline receding across the sloped bed through the whole −4 m sweep. The off
 
 ## Simulation (host only)
 
-Hardware is part of the host-owned `WorldWire` snapshot and save. Protocol `sla-4` includes the order state, flight
+New harbours use the shared startup state in wire protocol `sla-6`. It includes subscriber names, strikes, request
+text, identifiers and timers, resources, drifting items, and the two deck attachments. The host reads manually typed
+request templates and applicant names from the subscriber text files in StreamingAssets. It checks nearby laptop
+use and validates the typed prompt with case, punctuation, and extra whitespace normalized. Timers use real seconds.
+The host installs cooling once the first server is fitted and the table and rack clear the equipment footprint.
+The legacy contract loop remains available to older saves and its existing regression scenarios.
+
+Hardware is part of the host-owned `WorldWire` snapshot and save. The snapshot includes the order state, flight
 clock, owner, deck coordinates, rotation and public service counters. The first queued order starts the configurable
 delivery window. At takeoff, the host puts every queued item into one parcel and reveals them together at impact.
 Orders placed after takeoff start the next window.
@@ -148,7 +155,7 @@ player only.
 Topology: one host (listen server), up to three guests, LAN or direct IP over **Telepathy (TCP 7788)**. No relay
 and no Steam lobby (a paper design only, see `GAME_DESIGN.md` Slice boundaries). Steam is used only to say who a
 player is (auth ticket, persona name, avatar; see [The founder](#the-founder-avatar-voice-identity-badge)). Wire
-protocol `sla-4` (Founder outfits, identity, voice and badge scans, plus the data centre hotbar and batched deliveries). The host's pause menu shows
+protocol `sla-6` (Founder outfits, identity, voice and badge scans, plus the data centre hotbar, batched deliveries and startup state). The host's pause menu shows
 what a friend types into JOIN (`Hud.LocalAddresses`): up to two IPv4 addresses of interfaces that are up, adapters
 with an IPv4 gateway first (Windows can list an unreachable Hyper-V "Default Switch" first), 169.254 skipped. Shown
 on screen only; never sent anywhere. The `coop` host checks it and saves `host_pause_invite.png`.
@@ -189,12 +196,10 @@ refused with "That harbour runs a different version (sla-0-old here, sla-1 there
 
 ## Players and presence
 
-- **Local player**: first-person `CharacterController` (walk 3.2 m/s, run 5.4, jump 4.2 m/s, gravity 18), mouse look,
-  eye height 1.62 m, FOV 74. The dock ladder is an interactable in the middle of the north end: E mounts it (snapped to the
-  rungs, facing them), W/S climbs (2.2 m/s); climbing up past the deck teleports you onto the float at the ladder's
-  `Exit`, and climbing down past the foot steps you off onto the spit or the bed (`Ladder.ToFloat`, `Exit`).
-  Water: below `Sea + 0.1` with the feet the life vest holds the eye 0.35 m above the mean surface; swim at 1.6 m/s;
-  ladders still work. The camera never goes under water (`Look.UnderwaterTint` is a safety veil).
+- **Local player**: first-person `CharacterController` (walk 3.2 m/s, run 5.4, jump 5.15 m/s, gravity 18), mouse
+  look, eye height 1.62 m, FOV 74. E approaches the ladder rungs via controller movement. W/S climbs at 2.2 m/s.
+  At the top, the controller steps onto the deck and preserves look direction. Space pushes the player away and
+  briefly suppresses reattachment. The swimmer tracks a point 0.35 m above the local surface with no dive input.
 - **Recovery winch**: HOLD R for 3 s from anywhere: a cable line from the float's winch post reels the player along a
   straight arc back onto the deck (2.5 s), with collisions off. Always available.
 - **Remote players**: the founder since 2026-12-03 (next section and `Docs/FOUNDER.md`). The fallback, used only

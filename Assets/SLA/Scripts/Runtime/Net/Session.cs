@@ -16,7 +16,7 @@ namespace SLA.Net
     /// </summary>
     public sealed class Session : NetworkManager
     {
-        public const string Protocol = "sla-4";   // Founder and data centre wire format, with hotbar and batched deliveries.
+        public const string Protocol = "sla-6";
         public const ushort DefaultPort = 7788;
         public const int MaxPlayers = 4;
 

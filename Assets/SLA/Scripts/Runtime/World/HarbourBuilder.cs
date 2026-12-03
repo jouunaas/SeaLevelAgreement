@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using SLA.Sim;
 using UnityEngine;
 
 namespace SLA.World
@@ -9,6 +10,9 @@ namespace SLA.World
         public Transform Root, Float, Gangway, Boat, CraneTurret, CraneJib, CraneHook, CraneControls;
         public Transform Pump, Tower, Terminal, BracketHigh, BracketLow, PumpPad, Winch;
         public Collider Deck;
+        public readonly Collider[] WingDecks = new Collider[2];
+        public readonly Transform[] Wings = new Transform[2], WingGates = new Transform[2], WingLatches = new Transform[2];
+        public bool IsDeck(Collider collider) => collider == Deck || collider == WingDecks[0] || collider == WingDecks[1];
         public Transform[] Racks = new Transform[2], Reels = new Transform[2];
         public LineRenderer CraneCable;
         public System.Func<float, float, float> Ground;   // analytic bed height (x, z), no structures
@@ -18,7 +22,7 @@ namespace SLA.World
     /// <summary>Marks a collider the player can use (Game.Player's interaction ray reads it).</summary>
     public sealed class Interactable : MonoBehaviour
     {
-        public enum K : byte { Item, Primer, Reel, Terminal, BracketHigh, BracketLow, CraneControls, Ladder, Hardware }
+        public enum K : byte { Item, Primer, Reel, Terminal, BracketHigh, BracketLow, CraneControls, Ladder, Hardware, Drift, Expansion }
         public K Kind; public int Index;
         public Renderer[] Glow;
     }
@@ -454,13 +458,7 @@ namespace SLA.World
             {
                 Box(f, "Strake", new Vector3(s * (hx + 0.04f), -0.16f, 0), new Vector3(0.1f, 0.14f, hz * 2), Pal.Rubber, false, null, true);
                 Box(f, "Strake", new Vector3(0, -0.16f, s * (hz + 0.04f)), new Vector3(hx * 2, 0.14f, 0.1f), Pal.Rubber, false, null, true);
-                // a toe kerb along each long side
-                Box(f, "Kerb", new Vector3(s * (hx - 0.05f), 0.06f, 0), new Vector3(0.08f, 0.12f, hz * 2 - 0.2f), Pal.Hazard, true, null, true);
-                float rx = s * (hx - .08f);
-                for (float z = -hz + .4f; z <= hz - .3f; z += 1.6f)
-                    Box(f, "Stanchion", new Vector3(rx, .50f, z), new Vector3(.05f, 1f, .05f), Pal.Galv, false, null, true);
-                Box(f, "Rail", new Vector3(rx, 1f, 0), new Vector3(.06f, .06f, hz * 2 - .6f), Pal.Interact, true, null, true);
-                Box(f, "Rail mid", new Vector3(rx, .55f, 0), new Vector3(.04f, .04f, hz * 2 - .6f), Pal.Galv, true, null, true);
+                BuildWing(h, s < 0 ? 0 : 1, s);
             }
             foreach (var p in L.Pilings)
             {
@@ -544,6 +542,56 @@ namespace SLA.World
             var w = new Vector3(L.Winch.x, 0, L.Winch.y);
             h.Winch = Box(f, "Winch post", w + new Vector3(0, 0.6f, 0), new Vector3(0.25f, 1.2f, 0.25f), Pal.Interact, true, null, true).transform;
             Box(f, "Winch drum", w + new Vector3(0, 1.0f, 0.2f), new Vector3(0.4f, 0.25f, 0.25f), Pal.SteelDark, false, null, true);
+        }
+
+        static void BuildWing(Harbour h, int index, int side)
+        {
+            float hx = L.FloatHalfX, z = L.ExpansionHalfLength, width = L.ExpansionWidth;
+            float inside = side * (hx - .08f);
+            Rail(h.Float, inside, -L.FloatHalfZ + .3f, -z);
+            Rail(h.Float, inside, z, L.FloatHalfZ - .3f);
+
+            var gate = new GameObject("Removable rail").transform;
+            gate.SetParent(h.Float, false);
+            h.WingGates[index] = gate;
+            Rail(gate, inside, -z, z);
+            var latch = new GameObject("Deck expansion bracket").transform;
+            latch.SetParent(h.Float, false);
+            latch.localPosition = Startup.WingLatch(L, 0, index);
+            Box(latch, "Expansion bracket", Vector3.zero, new Vector3(.16f, .28f, .16f), Pal.Hazard, false, null, true);
+            MakeInteract(latch, Interactable.K.Expansion, index, Vector3.zero, new Vector3(.36f, .40f, .36f));
+            h.WingLatches[index] = latch;
+            latch.gameObject.SetActive(false);
+
+            var wing = new GameObject("Raft extension").transform;
+            wing.SetParent(h.Float, false);
+            h.Wings[index] = wing;
+            float center = side * (hx + width * .5f - .04f);
+            float outer = side * (hx + width - .10f);
+            h.WingDecks[index] = Box(wing, "Extension deck", new Vector3(center, -.05f, 0),
+                new Vector3(width + .05f, .10f, z * 2), Pal.Timber, true, null, true).GetComponent<Collider>();
+            for (float offset = .27f; offset < width; offset += .27f)
+                Box(wing, "Deck seam", new Vector3(side * (hx + offset), .002f, 0),
+                    new Vector3(.015f, .004f, z * 2), Pal.TimberDark, false, null, true);
+            foreach (int end in new[] { -1, 1 })
+            {
+                Box(wing, "Buoyancy tank", new Vector3(center, -.31f, end * (z - .5f)), new Vector3(width, .43f, .78f), Pal.Teal, true, null, true);
+                Box(wing, "End rail", new Vector3(center, 1, end * (z - .06f)), new Vector3(width + .08f, .07f, .06f), Pal.Interact, true, null, true);
+                Box(wing, "End mid rail", new Vector3(center, .55f, end * (z - .06f)), new Vector3(width + .08f, .05f, .05f), Pal.Galv, true, null, true);
+            }
+            Rail(wing, outer, -z, z);
+            wing.gameObject.SetActive(false);
+        }
+
+        static void Rail(Transform parent, float x, float start, float end)
+        {
+            float midpoint = (start + end) * .5f, length = end - start;
+            Box(parent, "Kerb", new Vector3(x, .06f, midpoint), new Vector3(.08f, .12f, length), Pal.Hazard, true, null, true);
+            Box(parent, "Rail", new Vector3(x, 1f, midpoint), new Vector3(.06f, .06f, length), Pal.Interact, true, null, true);
+            Box(parent, "Rail mid", new Vector3(x, .55f, midpoint), new Vector3(.04f, .04f, length), Pal.Galv, true, null, true);
+            int posts = Mathf.CeilToInt(length / 1.6f);
+            for (int i = 0; i <= posts; i++)
+                Box(parent, "Stanchion", new Vector3(x, .5f, Mathf.Lerp(start, end, i / (float)posts)), new Vector3(.05f, 1, .05f), Pal.Galv, false, null, true);
         }
 
         // ================================================================ gangway

@@ -19,6 +19,10 @@ polish (custom shader tuning, set dressing, more props).
 
 ### Risk order inside M1-M3
 
+The laptop opening is covered by `sla.sh startup`, which exercises the first order, table placement, failure and
+cancellation, manual payment, ladder step-off, jump release, and swimming in a hidden player. `Tools/pacing.py --startup` reports the opening
+budget and the manual work needed for automation.
+
 1. Host item physics and the hose length rule (yank, hang): greybox first, tuned in the tour.
 2. Held-item presentation across peers (in hands, not snapshot-lagged).
 3. Crane on the keyboard (slew A/D, reach W/S, hoist R/F). Fallback: a snap-to-pad assist within 1.5 m.

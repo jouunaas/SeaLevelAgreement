@@ -16,11 +16,11 @@ namespace SLA.Sim
             StepDelivery(dt);
 
             if (!DataCenter.Online(T, W) || Busy()) return;
-            W.PublicRequestTime += dt * Mathf.Clamp(DataCenter.Rating(T, W), .25f, 1f) * DataCenter.ExpansionCapacity(T, W);
+            W.PublicRequestTime += dt * Mathf.Clamp(DataCenter.Rating(T, W), .25f, 1f) * DataCenter.ExpansionCapacity(T, W) * Startup.GpuSpeed(T, W);
             if (W.PublicRequestTime < T.publicRequestSeconds) return;
             W.PublicRequestTime -= T.publicRequestSeconds;
             W.PublicRequests++;
-            W.Subscribers = Mathf.Min(T.maxSubscribers, T.launchSubscribers + W.PublicRequests / T.requestsPerSubscriber);
+            UpdateSubscribers();
             int pay = W.Subscribers * T.payPerRequest;
             W.Money += pay;
             W.Earned += pay;
@@ -159,7 +159,7 @@ namespace SLA.Sim
                 if (Vector3.Distance(at, eye) > DataCenter.PlacementReach + .15f ||
                     HardwareOccluded?.Invoke(eye, at + Vector3.up * .05f) == true)
                 { RefuseOnce(p, "AIM AT A CLEAR SPOT ON THE RAFT"); return; }
-                string problem = DataCenter.DeckRule(L, kind, xz, action.B);
+                string problem = DataCenter.DeckRule(L, kind, xz, action.B, W);
                 if (problem == null && (HardwareBlocked?.Invoke(kind, at, action.B) == true ||
                     SomeoneInFootprint(kind, at, action.B) || HardwareInFootprint(kind, xz, action.B)))
                     problem = "THERE'S SOMETHING IN THE WAY";
@@ -172,6 +172,7 @@ namespace SLA.Sim
             item.HotbarSlot = 0;
             item.Selected = item.SetDown = false;
             if (kind == HardwareKind.Server) InstallExpansionRack();
+            else if (kind is HardwareKind.Table or HardwareKind.Rack) TryInstallCooling();
             Ev(EventKind.Clank, p, 1, DataCenter.Position(L, W, kind));
         }
 
@@ -179,6 +180,7 @@ namespace SLA.Sim
         {
             Set(HarbourFlags.Rack2);
             W.Racks[1] = new RackWire { Installed = true, Temp = T.rackAmbientC, Load = 1 };
+            TryInstallCooling();
             RefreshBoard();
         }
 
@@ -232,7 +234,8 @@ namespace SLA.Sim
                 !HardwareWithinReach(p, HardwareKind.Computer, 3.2f)) return;
             if (!W.Racks[1].Installed) { RefuseOnce(p, "FIT A SERVER MODULE IN THE RACK FIRST"); return; }
             W.WorkstationLinked = true;
-            W.Subscribers = Mathf.Max(W.Subscribers, T.launchSubscribers);
+            RefreshBoard();
+            UpdateSubscribers();
             Ev(EventKind.Toast, p, 0, default, "WORKSTATION LINKED. THE PUBLIC SERVICE NEEDS SEAWATER COOLING.");
         }
     }

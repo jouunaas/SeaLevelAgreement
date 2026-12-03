@@ -78,12 +78,24 @@ namespace SLA.UI
         {
             if (Recording) { HudRecorder.Sliced(r, c, t, Rad + 2, s); return; }
             if (Event.current.type != EventType.Repaint) return;
+            if (t == Fill || t == Outline)
+            {
+                if (c.a > 0)
+                    GUI.DrawTexture(GUIUtility.AlignRectToDevice(r), Texture2D.whiteTexture, ScaleMode.StretchToFill,
+                        true, 0, c, t == Outline ? LineW * s : 0, Rad * s);
+                return;
+            }
             var o = GUI.color; GUI.color = c; Nine(r, t, (Rad + 2) * s); GUI.color = o;
         }
         static void Nine(Rect r, Texture2D t, float b)
         {
-            b = Mathf.Min(b, Mathf.Min(r.width, r.height) * .5f); float u = (Rad + 2) / (float)T;
-            float[] xs = { r.x, r.x + b, r.xMax - b, r.xMax }, ys = { r.y, r.y + b, r.yMax - b, r.yMax };
+            b = Mathf.Min(b, Mathf.Min(r.width, r.height) * .5f);
+            float u = (Rad + 2) / (float)T;
+            // Adjacent quads must use the same device-pixel edge at fractional HUD scales.
+            var outer = GUIUtility.AlignRectToDevice(r);
+            var center = GUIUtility.AlignRectToDevice(new Rect(r.x + b, r.y + b, r.width - 2 * b, r.height - 2 * b));
+            float[] xs = { outer.x, center.x, center.xMax, outer.xMax };
+            float[] ys = { outer.y, center.y, center.yMax, outer.yMax };
             float[] us = { 0, u, 1 - u, 1 }, vs = { 1, 1 - u, u, 0 };
             for (int j = 0; j < 3; j++)
                 for (int i = 0; i < 3; i++)

@@ -151,6 +151,7 @@ namespace SLA.Sim
             Core(dt);
             AfterCore(realDt);
             StepDataCenter(realDt);
+            StepBusiness(realDt);
         }
 
         void UpdatePrimer(float dt)
@@ -528,6 +529,7 @@ namespace SLA.Sim
 
         public bool Unlocked(int i)
         {
+            if (W.Startup.Enabled && !DataCenter.Ready(W)) return false;
             var c = T.contracts[i];
             if (c.id == "final") return !T.finalUnlockNeedsHeavyPump || Has(HarbourFlags.HeavyCoupled);
             if (c.rush > 0) return Has(HarbourFlags.FloatDeployed) && Has(HarbourFlags.Rack2);
@@ -543,6 +545,8 @@ namespace SLA.Sim
         /// <summary>A player's action, validated against the current state (host only).</summary>
         public void Apply(sbyte p, MAct a)
         {
+            if (!Startup.Plant(W) && (a.Verb is Verb.Hold or Verb.Latch or Verb.CraneEnter ||
+                (a.Verb == Verb.Grab && a.A is Slot.Head or Slot.Float or Slot.Heavy))) return;
             switch (a.Verb)
             {
                 case Verb.Hold:
@@ -633,6 +637,7 @@ namespace SLA.Sim
                     int si = a.A;
                     if (si < 0 || si >= T.shop.Length) break;
                     var item = T.shop[si];
+                    if (!Startup.CanBuy(W, item.id)) { RefuseOnce(p, "SET UP THE LAPTOP AND COMPLETE A SUBSCRIBER PROMPT FIRST"); break; }
                     int hardware = DataCenter.OrderSlot(W, DataCenter.ShopSlot(item.id));
                     if (hardware >= 0 && a.B != hardware + 1) { RefuseOnce(p, "THE ORDER HAS CHANGED: CHECK THE SHOP"); break; }
                     bool legacyRack = Has(HarbourFlags.Rack2) && !DataCenter.Placed(W, HardwareKind.Rack);
@@ -729,6 +734,11 @@ namespace SLA.Sim
                 case Verb.HardwarePlace: PlaceHardware(p, a); break;
                 case Verb.HardwareSelect: SelectHardware(p, a.A); break;
                 case Verb.HardwareLink: LinkHardware(p); break;
+                case Verb.OpenLaptop: OpenLaptop(p); break;
+                case Verb.AcceptSubscriber: AcceptSubscriber(p, a.A); break;
+                case Verb.SubmitPrompt: SubmitPrompt(p, a); break;
+                case Verb.CollectDrift: CollectDrift(p, a); break;
+                case Verb.ExpandDeck: ExpandDeck(p, a.A); break;
                 case Verb.Dev:
                     Dev(p, a);
                     break;
@@ -805,6 +815,18 @@ namespace SLA.Sim
         public void AfterLoad()
         {
             Array.Resize(ref W.Hardware, DataCenter.Count);
+            if (W.Startup.Enabled)
+            {
+                Array.Resize(ref W.Startup.Jobs, Startup.Applicants.Length);
+                Array.Resize(ref W.Startup.Drift, Startup.DriftSlots);
+                for (int i = 0; i < W.Startup.Jobs.Length; i++)
+                {
+                    ref var job = ref W.Startup.Jobs[i];
+                    if (string.IsNullOrEmpty(job.Name))
+                        job.Name = i < Names.Length ? Names[i] : Startup.Applicants[i];
+                }
+                W.Startup.NextApplicant = Math.Max(W.Startup.NextApplicant, W.Startup.Jobs.Length);
+            }
             for (int i = 0; i < W.Hardware.Length; i++)
             {
                 if (W.Hardware[i].State == HardwareState.Held)

@@ -82,9 +82,11 @@ namespace SLA.UI
             if (SLA.World.Look.UnderwaterTint > 0.01f) LabUi.Box(new Rect(0, 0, HudScreen.W, HudScreen.H), new Color(0.05f, 0.25f, 0.27f, SLA.World.Look.UnderwaterTint * 0.6f));
             if (Hidden) return;
             if (G.FinaleCamera) { Finale(); return; }
-            if (G.TerminalOpen) { Terminal(); return; }
+            if (G.LaptopOpen) { Laptop(); return; }
+            if (G.TerminalOpen) { Terminal(); SubscriberFeedback(true); return; }
             DrawPublicPrompts();
-            WorkOrder(); Balance(); Tip(); Prompt(); ToolPanel(); Crosshair(); Tags(); Toasts(); Crew(); MyBadge(); Hotbar();
+            if (Startup.Plant(G.W)) WorkOrder();
+            Balance(); Tip(); Prompt(); ToolPanel(); Crosshair(); Tags(); Toasts(); Crew(); MyBadge(); Hotbar(); SalvageStock(); SubscriberFeedback();
             if (G.W.Phase == 2 && !_resultSeen) Result();
             if (G.Paused) Pause();
         }
@@ -225,6 +227,8 @@ namespace SLA.UI
             bool Has(HarbourFlags f) => (W.Flags & (int)f) != 0;
             var head = W.Items[Slot.Head];
             if (W.Phase >= 1) return null;
+            var startup = StartupTip(W);
+            if (startup != null) return startup;
             if (W.Air == 1) return "THE INTAKE IS SUCKING AIR. PAY OUT HOSE AT THE REEL, THEN LATCH THE HEAD ON THE LOW BRACKET BESIDE THE DOCK LADDER.";
             if (W.Air == 2) return "PRIME LOST. GET THE INTAKE UNDER WATER, THEN HOLD E ON THE PUMP'S ORANGE PRIMER LEVER.";
             if (!Has(HarbourFlags.EverPrimed))
@@ -415,16 +419,19 @@ namespace SLA.UI
             for (float y0 = 0; y0 < H; y0 += 4 * s) LabUi.Box(new Rect(0, y0, W, 1.2f * s), new Color(0, 0, 0, .12f));   // scanlines
             var frame = new Rect(80 * s, 60 * s, W - 160 * s, H - 120 * s);
             LabUi.Panel(frame, s, true, new Color(0, 0, 0, .2f), LabUi.ScreenLine);
-            LabUi.Text(new Rect(frame.x + 28 * s, frame.y + 14 * s, 700 * s, 44 * s), "HARBOUR COMPUTE · TERMINAL 1", 34 * s, LabUi.ScreenLine, TextAnchor.MiddleLeft, true);
+            bool supplyOnly = Wd.Startup.Enabled && !DataCenter.Ready(Wd);
+            LabUi.Text(new Rect(frame.x + 28 * s, frame.y + 14 * s, 700 * s, 44 * s), supplyOnly ? "SUPPLY TERMINAL" : "HARBOUR COMPUTE · TERMINAL 1", 34 * s, LabUi.ScreenLine, TextAnchor.MiddleLeft, true);
             LabUi.Text(new Rect(frame.x, frame.y + 14 * s, frame.width - 28 * s, 44 * s), $"BALANCE ${Wd.Money:N0}", 30 * s, LabUi.ScreenText, TextAnchor.MiddleRight, true);
             float tabWidth = Mathf.Min(190 * s, (frame.width - 56 * s) / TerminalTabs.Length);
             for (int i = 0; i < TerminalTabs.Length; i++)
             {
+                if (supplyOnly && i != 1) continue;
                 var r = new Rect(frame.x + 28 * s + i * tabWidth, frame.y + 70 * s, tabWidth - 12 * s, 44 * s);
                 if (LabUi.Button(r, TerminalTabs[i], 21 * s, s, LabUi.ScreenLine, i == Tab ? LabUi.ScreenPanel : new Color(0, 0, 0, .25f))) Tab = i;
             }
             var body = new Rect(frame.x + 28 * s, frame.y + 132 * s, frame.width - 56 * s, frame.height - 200 * s);
-            if (Tab == 0) Contracts(body, s);
+            if (supplyOnly) EquipmentShop(body, s);
+            else if (Tab == 0) Contracts(body, s);
             else if (Tab == 1) EquipmentShop(body, s);
             else if (Tab == 2) Samples(body, s);
             else if (Tab == 3) CrewTab(body, s);

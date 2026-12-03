@@ -318,14 +318,29 @@ def mmss(t):
     return f"{int(t // 60):2d}:{int(t % 60):02d}"
 
 
+def describe_startup(tuning):
+    shop = {entry["id"]: entry["price"] for entry in tuning["shop"]}
+    budget = tuning["startMoney"] - shop["table"] - shop["laptop"]
+    startup = tuning["startup"]
+    automation = shop["pc"] + shop["rack2"] + shop["server"]
+    orders = max(1, (automation - budget + startup["manualPay"] - 1) // startup["manualPay"])
+    print(f"Starter balance after ordering table and laptop: ${budget}")
+    print(f"Manual requests to fund PC, cabinet and first server: {orders} at ${startup['manualPay']} each")
+    print(f"Each request has {startup['promptSeconds']} s to type and a {startup['renderSeconds']} s base render")
+    print(f"Each deck extension costs {startup['planksPerDeck']} planks and {startup['tapePerDeck']} tape")
+
+
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--crew", default="solo", choices=["solo", "duo"])
     ap.add_argument("--table", action="store_true")
     ap.add_argument("--json")
     ap.add_argument("--trace", help="actions + per-second states for the game's sim parity test")
+    ap.add_argument("--startup", action="store_true", help="print the laptop-to-automation budget")
     a = ap.parse_args()
     T, S, beats, rows = run(a.crew, a.table, a.trace)
+    if a.startup:
+        describe_startup(T)
     print(f"crew={a.crew}  start money ${T['startMoney']}  litres/cooling-unit {T['litresPerCooling']:,}")
     for t, d, m, msg in beats:
         print(f"  {mmss(t)}  drop {d:5.2f} m  ${m:5d}  {msg}")

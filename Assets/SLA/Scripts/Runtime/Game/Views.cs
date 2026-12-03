@@ -142,10 +142,14 @@ namespace SLA.Game
                 Run(pipe, reel, pumpIn, 0.07f, Pal.Teal);
             }
             var rackIn = new Vector3(L.Racks[0].x + 0.5f, y, L.Racks[0].y);
-            Run(H.Float, new Vector3(L.Pump.x, y, L.Pump.y - 0.45f), rackIn, 0.06f, Pal.Teal);
-            Run(H.Float, rackIn + Vector3.up * .12f, new Vector3(L.Tower.x, y + .12f, L.Tower.y + .75f), .06f, Pal.Red);
-            if (hoseIn) HarbourBuilder.Cyl(H.Float, "Pump suction riser", new Vector3(pumpIn.x, y, pumpIn.z), hoseIn.position, 0.07f, Pal.Teal, false);
+            _plantPipes = new GameObject("Cooling plant pipes").transform;
+            _plantPipes.SetParent(H.Float, false);
+            Run(_plantPipes, new Vector3(L.Pump.x, y, L.Pump.y - 0.45f), rackIn, 0.06f, Pal.Teal);
+            Run(_plantPipes, rackIn + Vector3.up * .12f, new Vector3(L.Tower.x, y + .12f, L.Tower.y + .75f), .06f, Pal.Red);
+            if (hoseIn) HarbourBuilder.Cyl(_plantPipes, "Pump suction riser", new Vector3(pumpIn.x, y, pumpIn.z), hoseIn.position, 0.07f, Pal.Teal, false);
         }
+
+        Transform _plantPipes;
 
         /// <summary>An L-shaped deck pipe run (x first, then z) with flanges at the joints.</summary>
         static void Run(Transform parent, Vector3 a, Vector3 b, float r, string mat)
@@ -271,7 +275,7 @@ namespace SLA.Game
             for (int i = 0; i < Slot.Count; i++)
             {
                 var it = W.Items[i]; var t = _item[i];
-                bool on = it.State is not (ItemState.Gone or ItemState.Stowed);
+                bool on = it.State is not (ItemState.Gone or ItemState.Stowed) && (i != Slot.Head || Startup.Plant(W));
                 if (t.gameObject.activeSelf != on) { t.gameObject.SetActive(on); _itemShown[i] = it.Pos; _itemRot[i] = it.Rot; }
                 if (!on) continue;
                 Vector3 pos; Quaternion rot;
@@ -319,6 +323,12 @@ namespace SLA.Game
 
         void UpdateMachines(WorldWire W, float dt)
         {
+            bool plant = Startup.Plant(W);
+            H.Pump.gameObject.SetActive(plant);
+            H.Tower.gameObject.SetActive(plant);
+            H.BracketHigh.gameObject.SetActive(plant);
+            H.BracketLow.gameObject.SetActive(plant);
+            _plantPipes.gameObject.SetActive(plant);
             // starter pump: shake with load, needle on flow, primer lever dips with the hold and glows while unprimed
             float load = W.Primed ? W.Flow : 0.1f;
             float t = Time.time;
