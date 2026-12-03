@@ -87,6 +87,12 @@ def slice_solo(exe, out, extra):
     return role_checks(out, "host")
 
 
+def datacenter(exe, out, extra):
+    p = launch(exe, out, "host", ["-slaTest=datacenter", "-slaSolo", "-slaSpeed=8", "-slaTimeout=480"] + extra)
+    p.wait(timeout=540)
+    return role_checks(out, "host")
+
+
 def wait_file(path, seconds, procs=()):
     t0 = time.time()
     while not os.path.exists(path) and time.time() - t0 < seconds:
@@ -111,7 +117,7 @@ def sync_checks(out, a, b, label):
     A, B = syncs(out, a), syncs(out, b)
     if not A or not B:
         return [(False, f"{label}: no SYNC lines ({a} {len(A)}, {b} {len(B)})")]
-    keys = ("contract", "flags", "head", "flt", "crate", "racks", "reels", "jobs")
+    keys = ("contract", "flags", "head", "flt", "crate", "racks", "reels", "jobs", "hardware", "linked", "public")
     pairs, bad = 0, []
     for r in B:
         t = float(r["t"])
@@ -276,7 +282,8 @@ def main():
     os.makedirs(out, exist_ok=True)
     t0 = time.time()
     checks = {"probe-net": probe_net, "first": first, "first-solo": first_solo, "slice": slice_solo,
-              "coop": coop, "drop": drop, "coopfour": coopfour, "save": save, "bench": bench, "founder": founder}[scenario](exe, out, extra)
+              "coop": coop, "drop": drop, "coopfour": coopfour, "save": save, "bench": bench, "founder": founder,
+              "datacenter": datacenter}[scenario](exe, out, extra)
     lines = [("PASS " if ok else "FAIL ") + text for ok, text in checks]
     lines.append(f"INFO {scenario} took {time.time() - t0:.0f} s")
     open(os.path.join(out, "summary.txt"), "w", encoding="utf-8").write("\n".join(lines) + "\n")

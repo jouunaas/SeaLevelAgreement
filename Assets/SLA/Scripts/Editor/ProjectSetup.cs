@@ -89,11 +89,8 @@ namespace SLA.EditorTools
             if (renderer == null) { renderer = ScriptableObject.CreateInstance<UniversalRendererData>(); AssetDatabase.CreateAsset(renderer, rendererPath); }
             var ppd = AssetDatabase.LoadAssetAtPath<PostProcessData>("Packages/com.unity.render-pipelines.universal/Runtime/Data/PostProcessData.asset");
             if (ppd != null) renderer.postProcessData = ppd;
-            foreach (var old in AssetDatabase.LoadAllAssetsAtPath(rendererPath).OfType<ScriptableRendererFeature>().ToArray())
-                AssetDatabase.RemoveObjectFromAsset(old);
-            renderer.rendererFeatures.Clear();
             var ssaoType = typeof(UniversalRendererData).Assembly.GetType("UnityEngine.Rendering.Universal.ScreenSpaceAmbientOcclusion");
-            if (ssaoType != null)
+            if (ssaoType != null && !renderer.rendererFeatures.Any(feature => feature && ssaoType.IsInstanceOfType(feature)))
             {
                 var ssao = (ScriptableRendererFeature)ScriptableObject.CreateInstance(ssaoType);
                 ssao.name = "SSAO";
@@ -110,7 +107,7 @@ namespace SLA.EditorTools
                 var after = st?.FindPropertyRelative("AfterOpaque"); if (after != null) after.boolValue = true;
                 f.ApplyModifiedPropertiesWithoutUndo();
             }
-            else Debug.LogWarning("[SLA] URP SSAO feature not found");
+            else if (ssaoType == null) Debug.LogWarning("[SLA] URP SSAO feature not found");
             var r = new SerializedObject(renderer);
             var map = r.FindProperty("m_RendererFeatureMap");
             map.ClearArray();

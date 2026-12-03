@@ -22,6 +22,25 @@ namespace SLA.World
         public float SeaLevel { get => Ocean ? Ocean.SeaLevel : 0; set { if (Ocean) Ocean.SeaLevel = value; Shader.SetGlobalFloat(SeaLevelId, value); } }
         public static float UnderwaterTint;   // 0..1, the HUD draws a teal veil when the eye dips (should be rare)
 
+        [System.Serializable]
+        sealed class PostSettings
+        {
+            public string antialiasing = "SubpixelMorphologicalAntiAliasing", antialiasingQuality = "High";
+            public bool colorDithering = true;
+            public float shadowDitherStrength = .045f, postExposure = .25f, contrast = 10, saturation = 14, temperature = 6, tint = 2;
+            public float bloomIntensity = .3f, bloomThreshold = 1.1f, vignetteIntensity = .2f;
+        }
+        readonly PostSettings _post = new();
+
+        public void ConfigureCamera(Camera camera)
+        {
+            var data = camera.GetUniversalAdditionalCameraData();
+            data.renderPostProcessing = true;
+            data.dithering = _post.colorDithering;
+            if (System.Enum.TryParse(_post.antialiasing, true, out AntialiasingMode aa)) data.antialiasing = aa;
+            if (System.Enum.TryParse(_post.antialiasingQuality, true, out AntialiasingQuality quality)) data.antialiasingQuality = quality;
+        }
+
         static readonly int SeaLevelId = Shader.PropertyToID("_SLA_SeaLevel");
         static readonly int StartLevelId = Shader.PropertyToID("_SLA_StartLevel");
 
@@ -46,6 +65,9 @@ namespace SLA.World
 
         void Make(float startLevel)
         {
+            var settings = Resources.Load<TextAsset>("SLA/post_processing");
+            if (settings) JsonUtility.FromJsonOverwrite(settings.text, _post);
+            Shader.SetGlobalFloat("_SLA_ShadowDither", Mathf.Clamp01(_post.shadowDitherStrength));
             Shader.SetGlobalFloat(StartLevelId, startLevel);
             // ---- sun: late morning, from behind the arrival camera's left shoulder (the float looks north at the boat)
             var sunGo = new GameObject("Sun");
@@ -77,10 +99,10 @@ namespace SLA.World
             // ---- post: Thalassophobia AboveWater grade (Neutral tonemapping forced at runtime there), warmed for the harbour
             Profile = ScriptableObject.CreateInstance<VolumeProfile>();
             var tm = Profile.Add<Tonemapping>(true); tm.mode.value = TonemappingMode.Neutral;
-            var ca = Profile.Add<ColorAdjustments>(true); ca.postExposure.value = 0.25f; ca.contrast.value = 10f; ca.saturation.value = 14f;
-            var wb = Profile.Add<WhiteBalance>(true); wb.temperature.value = 6f; wb.tint.value = 2f;
-            var bloom = Profile.Add<Bloom>(true); bloom.threshold.value = 1.1f; bloom.intensity.value = 0.3f; bloom.scatter.value = 0.7f;
-            var vig = Profile.Add<Vignette>(true); vig.intensity.value = 0.2f; vig.smoothness.value = 0.45f;
+            var ca = Profile.Add<ColorAdjustments>(true); ca.postExposure.value = _post.postExposure; ca.contrast.value = _post.contrast; ca.saturation.value = _post.saturation;
+            var wb = Profile.Add<WhiteBalance>(true); wb.temperature.value = _post.temperature; wb.tint.value = _post.tint;
+            var bloom = Profile.Add<Bloom>(true); bloom.threshold.value = _post.bloomThreshold; bloom.intensity.value = _post.bloomIntensity; bloom.scatter.value = 0.7f;
+            var vig = Profile.Add<Vignette>(true); vig.intensity.value = _post.vignetteIntensity; vig.smoothness.value = 0.45f;
             var smh = Profile.Add<ShadowsMidtonesHighlights>(true); smh.shadows.value = new Vector4(0.96f, 1.0f, 1.05f, 0f); smh.highlights.value = new Vector4(1.04f, 1.0f, 0.95f, 0f);
             var volGo = new GameObject("Post");
             volGo.transform.SetParent(transform);

@@ -1,0 +1,58 @@
+{
+  "name": "ServerCabinet",
+  "tris": 2908,
+  "sockets": {
+    "Socket_Coolant": {
+      "pos": [
+        -0.0,
+        0.32,
+        -0.47
+      ],
+      "fwd": [
+        -0.0,
+        0.0,
+        1.0
+      ],
+      "up": [
+        -0.0,
+        1.0,
+        -0.0
+      ]
+    },
+    "Socket_Network": {
+      "pos": [
+        -0.0,
+        0.22,
+        -0.43
+      ],
+      "fwd": [
+        -0.0,
+        0.0,
+        1.0
+      ],
+      "up": [
+        -0.0,
+        1.0,
+        -0.0
+      ]
+    },
+    "Socket_Server": {
+      "pos": [
+        -0.0,
+        0.65,
+        0.077
+      ],
+      "fwd": [
+        -0.0,
+        0.0,
+        1.0
+      ],
+      "up": [
+        -0.0,
+        1.0,
+        -0.0
+      ]
+    }
+  },
+  "source": "ArtSource/Blender/ServerCabinet.blend"
+}

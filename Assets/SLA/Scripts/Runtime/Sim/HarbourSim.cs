@@ -24,7 +24,7 @@ namespace SLA.Sim
     /// Tools/pacing.py's Sim.step line for line; -slaTest=sim replays pacing's actions and compares the trace.
     /// <see cref="W"/> is the state, the network snapshot and the save file at once.
     /// </summary>
-    public sealed class HarbourSim
+    public sealed partial class HarbourSim
     {
         public readonly Tuning T;
         public readonly Layout L;
@@ -54,12 +54,13 @@ namespace SLA.Sim
         readonly int[] _reelDir = new int[2];
         Vector3 _craneAxes;
         double _lastRefuse;
-        readonly string[] _boughtBy = new string[8];
+        readonly string[] _boughtBy;
         bool _everSputter;
 
         public HarbourSim(Tuning t, Layout l)
         {
             T = t; L = l;
+            _boughtBy = new string[t.shop.Length];
             _basin = new Basin(t.basin);
             W = new WorldWire
             {
@@ -75,6 +76,7 @@ namespace SLA.Sim
                     new ReelWire { Installed = false, Payout = t.hoseStartPayout, Crank = 0 },
                 },
                 Items = new ItemWire[Slot.Count],
+                Hardware = new HardwareWire[DataCenter.Count],
                 CraneSlew = l.SlewRest, CraneLuff = l.LuffRest, CraneHoist = 2.5f, CraneOperator = -1, CraneHooked = -1,
                 Players = new PlayerWire[0], Board = new short[0],
             };
@@ -148,6 +150,7 @@ namespace SLA.Sim
             UpdateCrane(dt);
             Core(dt);
             AfterCore(realDt);
+            StepDataCenter(realDt);
         }
 
         void UpdatePrimer(float dt)
@@ -406,14 +409,17 @@ namespace SLA.Sim
             var c = Active;
             bool running = c != null;
             bool oc = running && c.oc;
+            bool publicLoad = !running && DataCenter.Ready(W) && W.Cooling >= T.rackHeat * .35f;
+            float expansionCapacity = DataCenter.ExpansionCapacity(T, W);
             float H = 0;
             Span<float> heats = stackalloc float[2];
             for (int i = 0; i < 2; i++)
             {
                 ref var r = ref W.Racks[i];
                 r.Overclock = oc;
-                bool on = r.Installed && running && r.State != 3;
-                heats[i] = on ? (oc ? T.rackOcHeat : T.rackHeat) * r.Load : 0f;
+                bool on = r.Installed && (running || (publicLoad && i == 1)) && r.State != 3;
+                float heat = oc ? T.rackOcHeat : running ? T.rackHeat : T.rackHeat * T.publicRackLoad;
+                heats[i] = on ? heat * r.Load * (i == 1 ? expansionCapacity : 1f) : 0f;
                 H += heats[i];
             }
             W.Heat = H;
@@ -429,7 +435,13 @@ namespace SLA.Sim
                 float target = T.rackAmbientC + (h > 0 ? T.rackLoadC * h / T.rackHeat + T.rackDeficitC * deficit : 0f);
                 r.Temp += (target - r.Temp) * Mathf.Min(1f, dt / T.rackTauSeconds);
                 bool tripped = r.State == 3;
-                if (r.Temp >= T.rackTripC && !tripped) { tripped = true; Ev(EventKind.Trip, -1, i, L.OnFloat(L.Racks[i], W.FloatY)); }
+                if (r.Temp >= T.rackTripC && !tripped)
+                {
+                    tripped = true;
+                    var rack = i == 1 && DataCenter.Placed(W, HardwareKind.Rack)
+                        ? DataCenter.Position(L, W, HardwareKind.Rack) : L.OnFloat(L.Racks[i], W.FloatY);
+                    Ev(EventKind.Trip, -1, i, rack);
+                }
                 if (tripped && r.Temp <= T.rackResumeC) tripped = false;
                 if (r.Temp <= T.rackThrottleC) r.Load = 1f;
                 else
@@ -437,8 +449,8 @@ namespace SLA.Sim
                     float k = Mathf.Min(1f, (r.Temp - T.rackThrottleC) / (T.rackThrottleFullC - T.rackThrottleC));
                     r.Load = 1f + (T.rackThrottleFloor - 1f) * k;
                 }
-                bool on = running && !tripped;
-                if (on) compute += (oc ? T.rackOcCompute : T.rackCompute) * r.Load;
+                bool on = (running || (publicLoad && i == 1)) && !tripped;
+                if (running && on) compute += (oc ? T.rackOcCompute : T.rackCompute) * r.Load * (i == 1 ? expansionCapacity : 1f);
                 r.State = (byte)(tripped ? 3 : !on ? 0 : r.Load < 0.999f ? 2 : 1);
                 r.Fan = tripped ? 0f : on ? Mathf.Clamp01(0.45f + 0.55f * h / T.rackOcHeat) : 0.12f;
             }
@@ -557,7 +569,7 @@ namespace SLA.Sim
                     ref var it = ref W.Items[i];
                     if (it.State == ItemState.Gone || it.State == ItemState.Hooked || it.State == ItemState.Coupled) break;
                     if (it.State == ItemState.Held) { if (it.Holder != p) RefuseOnce(p, NameOf(it.Holder) + " HAS IT"); break; }
-                    if (HeldBy(p) >= 0) { RefuseOnce(p, "YOUR HANDS ARE FULL"); break; }
+                    if (HeldBy(p) >= 0 || DataCenter.Held(W, p) >= 0) { RefuseOnce(p, "YOUR HANDS ARE FULL"); break; }
                     if (Vector3.Distance(Eye(p), it.Pos) > 3.4f) break;
                     it.State = ItemState.Held; it.Holder = p; it.Mount = -1;
                     break;
@@ -613,8 +625,15 @@ namespace SLA.Sim
                     int si = a.A;
                     if (si < 0 || si >= T.shop.Length) break;
                     var item = T.shop[si];
-                    bool owned = item.id == "float" ? Has(HarbourFlags.FloatBought) : item.id == "rack2" ? Has(HarbourFlags.Rack2) : false;
+                    int hardware = DataCenter.OrderSlot(W, DataCenter.ShopSlot(item.id));
+                    if (hardware >= 0 && a.B != hardware + 1) { RefuseOnce(p, "THE ORDER HAS CHANGED: CHECK THE SHOP"); break; }
+                    bool legacyRack = Has(HarbourFlags.Rack2) && !DataCenter.Placed(W, HardwareKind.Rack);
+                    bool owned = item.id == "float" ? Has(HarbourFlags.FloatBought) :
+                        hardware >= 0 && (W.Hardware[hardware].State != HardwareState.Unordered ||
+                            (legacyRack && (hardware == (int)HardwareKind.Rack || DataCenter.IsServer((HardwareKind)hardware))));
                     if (owned) { Refuse(p, "ALREADY ORDERED BY " + (_boughtBy[si] ?? "THE CREW")); break; }
+                    if (hardware >= 0 && Vector3.Distance(Eye(p), L.OnFloat(L.Terminal, W.FloatY) + Vector3.up) > 3.2f)
+                    { RefuseOnce(p, "ORDER HARDWARE FROM THE MAIN TERMINAL"); break; }
                     if (W.Money < item.price) { Refuse(p, $"NOT ENOUGH MONEY: ${item.price} NEEDED"); break; }
                     if (item.id == "salvage" && !Salvage(true)) { Refuse(p, "NOTHING TO SALVAGE: EVERYTHING IS WHERE IT CAN BE REACHED"); break; }
                     W.Money -= item.price;
@@ -626,7 +645,10 @@ namespace SLA.Sim
                         cr.State = ItemState.Resting; cr.Pos = L.DeliveryPad; cr.Rot = Quaternion.Euler(0, 20, 0); cr.Holder = -1;
                         W.Reels[1].Installed = true;
                     }
-                    else if (item.id == "rack2") { Set(HarbourFlags.Rack2); W.Racks[1].Installed = true; W.Racks[1].Temp = T.rackAmbientC; }
+                    else if (hardware >= 0)
+                    {
+                        W.Hardware[hardware] = new HardwareWire { State = HardwareState.Queued, Holder = -1, Order = ++W.HardwareOrders };
+                    }
                     else if (item.id == "salvage") Salvage(false);
                     Ev(EventKind.Purchase, p, -item.price, default, NameOf(p) + " BOUGHT " + item.title);
                     RefreshBoard();
@@ -695,6 +717,10 @@ namespace SLA.Sim
                     Ev(EventKind.ClockIn, p, fresh ? 1 : 0, L.OnFloat(L.Terminal, W.FloatY), W.OperatorName);
                     break;
                 }
+                case Verb.HardwareGrab: GrabHardware(p, a.A); break;
+                case Verb.HardwarePlace: PlaceHardware(p, a); break;
+                case Verb.HardwareReturn: ReturnHardware(p); break;
+                case Verb.HardwareLink: LinkHardware(p); break;
                 case Verb.Dev:
                     Dev(p, a);
                     break;
@@ -753,6 +779,7 @@ namespace SLA.Sim
         /// <summary>A player left: whatever they held is dropped where they last stood; they leave the crane.</summary>
         public void PlayerLeft(sbyte id)
         {
+            ReturnHardware(id);
             for (int i = 0; i < Slot.Count; i++)
             {
                 ref var it = ref W.Items[i];
@@ -769,6 +796,13 @@ namespace SLA.Sim
         /// <summary>A loaded save: runtime caches that are not on the wire.</summary>
         public void AfterLoad()
         {
+            Array.Resize(ref W.Hardware, DataCenter.Count);
+            for (int i = 0; i < W.Hardware.Length; i++)
+                if (W.Hardware[i].State == HardwareState.Held)
+                {
+                    W.Hardware[i].State = HardwareState.Delivered;
+                    W.Hardware[i].Holder = -1;
+                }
             _lastFloatY = W.FloatY;
             _everSputter = Has(HarbourFlags.FirstFailure);
             for (int i = 0; i < Slot.Count; i++) if (W.Items[i].State == ItemState.Held || W.Items[i].State == ItemState.Hooked) { W.Items[i].State = ItemState.Free; W.Items[i].Holder = -1; }

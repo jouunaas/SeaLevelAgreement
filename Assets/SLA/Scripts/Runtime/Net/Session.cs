@@ -16,7 +16,7 @@ namespace SLA.Net
     /// </summary>
     public sealed class Session : NetworkManager
     {
-        public const string Protocol = "sla-2";   // sla-2 (2026-12-03): outfits, identity, voice, badge scans
+        public const string Protocol = "sla-3";   // sla-3 (2026-12-03): the founder (outfits, identity, voice, badge scans) merged with the data center (hardware, deliveries); sla-2 builds of either cannot join
         public const ushort DefaultPort = 7788;
         public const int MaxPlayers = 4;
 

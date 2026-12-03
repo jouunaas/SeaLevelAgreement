@@ -143,7 +143,7 @@ namespace SLA.Game
             }
             var rackIn = new Vector3(L.Racks[0].x + 0.5f, y, L.Racks[0].y);
             Run(H.Float, new Vector3(L.Pump.x, y, L.Pump.y - 0.45f), rackIn, 0.06f, Pal.Teal);
-            Run(H.Float, new Vector3(L.Racks[1].x + 0.5f, y + 0.12f, L.Racks[1].y), new Vector3(L.Tower.x, y + 0.12f, L.Tower.y + 0.75f), 0.06f, Pal.Red);
+            Run(H.Float, rackIn + Vector3.up * .12f, new Vector3(L.Tower.x, y + .12f, L.Tower.y + .75f), .06f, Pal.Red);
             if (hoseIn) HarbourBuilder.Cyl(H.Float, "Pump suction riser", new Vector3(pumpIn.x, y, pumpIn.z), hoseIn.position, 0.07f, Pal.Teal, false);
         }
 
@@ -219,7 +219,7 @@ namespace SLA.Game
         }
 
         static Texture2D _dot;
-        static Texture2D SoftDot()
+        internal static Texture2D SoftDot()
         {
             if (_dot) return _dot;
             const int n = 64;
@@ -333,7 +333,7 @@ namespace SLA.Game
             for (int i = 0; i < 2; i++)
             {
                 var rw = W.Racks[i];
-                H.Racks[i].gameObject.SetActive(rw.Installed);
+                H.Racks[i].gameObject.SetActive(rw.Installed && (i == 0 || !DataCenter.Placed(W, HardwareKind.Rack)));
                 if (!rw.Installed) continue;
                 _fanAngle += rw.Fan * 1400f * dt;
                 foreach (var (f, q0) in _rackFans[i]) f.localRotation = Quaternion.AngleAxis(_fanAngle * (i == 0 ? 1 : 1.07f), Vector3.forward) * q0;

@@ -17,7 +17,8 @@ namespace SLA.Dev
         /// <summary>One line of the shared state, for coop.py to pair across processes by harbour time.</summary>
         string Sync() => $"SYNC t {G.W.SimTime:0.00} sea {G.W.Sea:0.0000} float {G.W.FloatY:0.000} money {G.W.Money} contract {G.W.Contract} flags {G.W.Flags} " +
                          $"head {(int)G.W.Items[Slot.Head].State}/{G.W.Items[Slot.Head].Mount} flt {(int)G.W.Items[Slot.Float].State} crate {(int)G.W.Items[Slot.Crate].State} " +
-                         $"racks {(G.W.Racks[0].Installed ? 1 : 0)}{(G.W.Racks[1].Installed ? 1 : 0)} reels {(G.W.Reels[0].Installed ? 1 : 0)}{(G.W.Reels[1].Installed ? 1 : 0)} jobs {G.W.Jobs}";
+                         $"racks {(G.W.Racks[0].Installed ? 1 : 0)}{(G.W.Racks[1].Installed ? 1 : 0)} reels {(G.W.Reels[0].Installed ? 1 : 0)}{(G.W.Reels[1].Installed ? 1 : 0)} jobs {G.W.Jobs} " +
+                         $"hardware {string.Join("", G.W.Hardware.Select(item => (int)item.State))} linked {G.W.WorkstationLinked} public {G.W.PublicRequests}";
 
         IEnumerator SyncLog(float seconds, float every = 0.1f)
         {
@@ -92,8 +93,7 @@ namespace SLA.Dev
             yield return WaitFor(() => G.W.Money == 2000, 2);
             G.Buy(G.T.ShopIndex("float"));
             yield return WaitFor(() => Flag(HarbourFlags.FloatBought), 2);
-            G.Buy(G.T.ShopIndex("rack2"));
-            yield return WaitFor(() => Flag(HarbourFlags.Rack2), 2);
+            yield return AssembleRack();
             if (!Check("upgrades_bought", Flag(HarbourFlags.FloatBought) && Flag(HarbourFlags.Rack2), $"money {G.W.Money}")) yield break;
             yield return CarryCrate();
             if (!Check("float_deployed", Flag(HarbourFlags.FloatDeployed), $"crate {G.W.Items[Slot.Crate].State}")) yield break;
@@ -131,7 +131,7 @@ namespace SLA.Dev
             yield return Walk(OnDeck(-1.0f, 2.0f));
             yield return Walk(OnDeck(0.35f, 2.6f));
             yield return Walk(OnDeck(0.35f, 4.6f));
-            yield return Walk(OnDeck(0f, 5.3f));
+            yield return Walk(OnDeck(G.L.BracketHigh.x, 5.3f));   // beside the high bracket (moved west to x -1.23 with the dock ladder, 2026-12-03)
             Face(G.L.SeatHigh(G.W.FloatY) + Vector3.up * 0.7f);
             // let the host's copy of our position catch up before asking: the sim checks reach on the host
             yield return new WaitForSecondsRealtime(0.5f);
@@ -163,7 +163,7 @@ namespace SLA.Dev
             var fv = G.V.ItemView(Slot.Float);
             var fw = W.Items[Slot.Float].Pos;
             Check("late_sees_floating_intake", W.Items[Slot.Float].State == ItemState.Floating && fv && fv.gameObject.activeInHierarchy && new Vector2(fv.position.x - fw.x, fv.position.z - fw.z).magnitude < 1.0f, $"float {W.Items[Slot.Float].State} view {(fv ? Fmt(fv.position) : "none")} wire {Fmt(fw)}");
-            Check("late_sees_rack2_and_reel2", G.H.Racks[1].gameObject.activeInHierarchy && G.H.Reels[1].gameObject.activeInHierarchy);
+            Check("late_sees_rack2_and_reel2", HardwareStatus(HardwareKind.Server) == HardwareState.Placed && G.H.Reels[1].gameObject.activeInHierarchy);
             Check("late_sees_head_latched", W.Items[Slot.Head].State == ItemState.Latched && W.Items[Slot.Head].Mount == 0, $"head {W.Items[0].State}/{W.Items[0].Mount}");
             Check("late_sees_float_grounded", Flag(HarbourFlags.FloatGrounded) && Mathf.Abs(W.FloatY - G.L.DeckGrounded) < 0.01f, $"float {W.FloatY:0.000}");
             yield return WaitFor(() => G.V.Avatars.Count() >= 2, 5);
@@ -247,7 +247,8 @@ namespace SLA.Dev
             yield return new WaitForSecondsRealtime(4f);
             G.EventSeen -= count;
             int price = G.T.shop[G.T.ShopIndex("rack2")].price;
-            Check("one_purchase", Flag(HarbourFlags.Rack2) && purchases == 1 && G.W.Money == 1000 - price, $"rack2 {Flag(HarbourFlags.Rack2)} purchases {purchases} money {G.W.Money} (want {1000 - price})");
+            Check("one_purchase", HardwareStatus(HardwareKind.Rack) != HardwareState.Unordered && purchases == 1 && G.W.Money == 1000 - price,
+                $"rack order {HardwareStatus(HardwareKind.Rack)} purchases {purchases} money {G.W.Money} (want {1000 - price})");
             Shot("four_crew", true);
             yield return SyncLog(3f, 0.25f);
             yield return new WaitForSecondsRealtime(3f);
@@ -269,6 +270,7 @@ namespace SLA.Dev
             if (buyer)
             {
                 // open the terminal like a player and press BUY the moment the money shows up
+                yield return Walk(OnDeck(-1.15f, -.55f));
                 G.OpenTerminal(); G.Hud.Tab = 1;
                 yield return WaitFor(() => G.W.Money >= 1000, 90);
                 G.Buy(G.T.ShopIndex("rack2"));
@@ -279,7 +281,7 @@ namespace SLA.Dev
                 Check("bought_xor_refused", (mine != null) ^ (refused != null), $"bought '{mine}' refused '{refused}'");
                 Log("BUY " + (mine != null ? "bought" : refused != null ? "refused" : "nothing"));
             }
-            else yield return WaitFor(() => Flag(HarbourFlags.Rack2), 100);
+            else yield return WaitFor(() => HardwareStatus(HardwareKind.Rack) != HardwareState.Unordered, 100);
             yield return new WaitForSecondsRealtime(4f);
         }
 
@@ -298,7 +300,7 @@ namespace SLA.Dev
             yield return WaitFor(() => G.Playing && P != null, 20);
             if (!Check("playing", G.Playing && P != null)) yield break;
             yield return GrabHead();
-            yield return Walk(OnDeck(0f, 5.3f));
+            yield return Walk(OnDeck(G.L.BracketHigh.x, 5.3f));   // beside the high bracket (moved west to x -1.23 with the dock ladder, 2026-12-03)
             Face(G.L.SeatHigh(G.W.FloatY) + Vector3.up * 0.7f);
             yield return null; yield return null;
             yield return PressUse();

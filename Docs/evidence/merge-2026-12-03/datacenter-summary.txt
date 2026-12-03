@@ -1,0 +1,42 @@
+PASS host: playing 
+PASS host: grab_head head Held holder 0
+PASS host: latch_high head Latched mount 0 inlet -0.60 (sea 0.00)
+PASS host: primed prime hold 0.00 flow 1.00
+PASS host: terminal_open prompt was ''
+PASS host: accepted contract 0
+PASS host: first_failure t 226.4 sea -0.561 flt Gone float 0.25 money 170 primed True air 1 flow 0.70 cooling 0.98 heat 1.00 rack1 61.0C state 1 contract 1 work 39.2 head Latched/0 payout 4.0 banner 'INTAKE SUCKING AIR: GET IT DEEPER'
+PASS host: first_payout_before_failure jobs 1 money 170
+PASS host: failure_drop drop at the failure 0.561 m (design 0.55)
+PASS host: pump_voice_splutters while sucking air air 1: pitch 96.0 Hz, roughness 0.75, splutter 7.0 Hz, gain 0.74 | after the prime went: pitch 48.0 Hz, roughness 0.30, splutter 0.0 Hz, gain 0.22
+PASS host: paid_out payout 7.4 m
+PASS host: unlatched head Held holder 0
+PASS host: on_ladder at (0.00, 0.05, 6.64) target nothing prompt ''
+PASS host: latch_low head Latched mount 1 inlet -1.75 sea -0.68
+PASS host: back_on_deck (0.00, 0.29, 5.06)
+PASS host: reprimed prime hold 0.00 air 0
+PASS host: flow_restored air 0 flow 1.00 | pump pitch 82.0 Hz, roughness 0.12, splutter 0.0 Hz, gain 0.90 | hose1 shudder 0 motion 27.9 cm/s
+PASS host: draining_again sea -0.681 -> -0.705 in 24 harbour s; inlet -1.75, submersion 1.04 m
+PASS host: equipment_budget t 609.9 sea -1.406 flt Gone float 0.25 money 585 primed True air 0 flow 0.87 cooling 1.22 heat 0.00 rack1 56.5C state 0 contract -1 work 0.0 head Latched/1 payout 10.0 banner ''
+PASS host: hardware_terminal_open 
+PASS host: delivery_Table Delivered
+PASS host: pickup_Table at (-1.68, 0.29, 0.35) looking at nothing
+PASS host: outside_deck_rejected 
+PASS host: place_Table at (-0.80, 0.29, -1.77) prompt 'PICK UP WORK TABLE'
+PASS host: table_rotated 
+PASS host: delivery_Computer Delivered
+PASS host: pickup_Computer at (1.54, 0.29, 0.39) looking at nothing
+PASS host: pc_assembled FIT A SERVER MODULE IN THE RACK FIRST
+PASS host: delivery_Rack Delivered
+PASS host: pickup_Rack at (-1.63, 0.29, 1.54) looking at nothing
+PASS host: place_Rack at (0.41, 0.29, -2.31) prompt 'PICK UP SERVER RACK'
+PASS host: cabinet_empty 
+PASS host: delivery_Server Delivered
+PASS host: pickup_Server at (1.64, 0.29, 1.54) looking at nothing
+PASS host: server_racked SERVER RACK · 31 °C
+PASS host: hardware_terminal_open 
+PASS host: delivery_ExtraServer Delivered
+PASS host: pickup_ExtraServer at (1.62, 0.29, 1.55) looking at nothing
+PASS host: second_server_racked SERVER RACK · 31 °C
+PASS host: pc_linked WORKSTATION LINKED · PUBLIC SERVICE ONLINE
+PASS host: public_request Crack GDA 6 for free legally 100%.
+INFO datacenter took 128 s

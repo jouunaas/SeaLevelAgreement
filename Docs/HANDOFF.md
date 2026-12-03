@@ -4,7 +4,32 @@
 with a voice-driven mouth (crew voice chat, push to talk on V), gaze and blinks, four expressions (1-4), colours and
 hats in a wardrobe on the title screen and in the pause menu, and a badge (HOLD B) that clocks you in at the
 terminal. Its own handoff, with controls, paths, tests, what is not verified and how to add a hat or a palette:
-**[FOUNDER.md](FOUNDER.md)**. Wire protocol `sla-2`: older builds cannot join.
+**[FOUNDER.md](FOUNDER.md)**. Wire protocol `sla-3` (the founder merged with the raft expansion below): older builds cannot join.
+
+## Raft expansion, 2026-12-03
+
+- The existing monitor’s Shop orders an empty cabinet, server module, table and PC kit. Receive them on the marked
+  deck area, use **E** to pick up, **Q** to rotate, **E / left-click** to place, and **G** to return a carried item to
+  its delivery spot. Assemble the server in the cabinet and the PC on the table. Use **E** on the PC to link it.
+- The monitor’s **Performance** tab shows operating health, cooling, compute, uplink, subscribers and revenue.
+  Edit `Assets/StreamingAssets/public_prompts.txt` for prompts and `Assets/SLA/Resources/SLA/post_processing.json`
+  for the look. An installed game reads its own `SeaLevelAgreement_Data/StreamingAssets/public_prompts.txt`.
+- The dock ladder is centred at the north end beside the relocated low bracket. The gravel spit starts below it.
+- The two C# assemblies compiled with Unity’s cached project references. A managed smoke check passed 15 assertions
+  for ordering, assembly, placement rules, disconnect recovery and cooling-gated revenue. Blender exported all six
+  models. The [prop preview](evidence/datacenter/forged-props.png) was reviewed. The solo and duo pacing traces reached
+  the finale. In that session Unity's batch build exited 198 with an Editor licensing error.
+- **Verified after the merge with the founder (2026-12-03, this machine):** the build, `check-props` 249/0 (the six
+  new models included), `datacenter` 41/0, and every other test below pass on one build
+  (`Docs\evidence\merge-2026-12-03\`: suite log, summaries, two frames). Two fixes were needed on the raft side:
+  - The bots in `first`, `first-solo`, `datacenter` and the net tests still walked to x 0 to latch the intake on the
+    high bracket. That bracket moved to x -1.23 with the dock ladder, which left the bots 3.05 m from the seat, just
+    out of reach. They now walk to `G.L.BracketHigh.x`.
+  - The host now refreshes a player's state from the avatar before applying that player's act (`SlaGame.OnAct`).
+    The badge flag was set after `Interact()`, where the scan act is sent, so a host or solo player's badge scan
+    read "badge away" and did nothing. `Player.cs` now sets `Presenting` and the flag before `Interact()`.
+
+## The vertical slice (2026-12-02)
 
 State of the slice on 2026-12-02. The vertical slice is built and a bot plays it end to end without dev commands (solo). Co-op is
 tested by bots through the first failure and its crew fix, and by the network tests below (late join, disconnect,
@@ -59,7 +84,7 @@ reviewed by the owner. The first visible launch is also the first click-through.
 |---|---|
 | WASD, mouse | move, look; on the ladder W/S climb |
 | Shift / Space | run / jump |
-| E | grab, latch, interact. HOLD E: prime the pump, pay hose out at a reel. At the ladder piling: mount the ladder |
+| E | grab, latch, interact. HOLD E primes the pump or pays hose out at a reel. E mounts the dock ladder |
 | Q (hold) at a reel | reel hose in |
 | G or LMB / RMB | drop / throw what you hold (the float crate goes over the side with RMB) |
 | F or middle mouse | point: a ping everyone sees |
@@ -79,7 +104,7 @@ example") puts a solo crew there at about 10 minutes and the finale at 14:15. Th
 ≈ 860 s and to the finale at ≈ 1200-1220 s (20 minutes), but it spends harbour time standing still for its ~25 frames, so
 that is an upper bound, not a measurement of a player. When the gravel spit dries, the HUD's tip line
 says "THE SPIT IS DRY. CLIMB DOWN THE LADDER PILING, WALK OUT TO THE WORKBOAT…". Then:
-press E at the north-east piling to mount the ladder, climb down (S) onto the spit, walk the wet stones east to the
+press E at the centre of the north end to mount the dock ladder, climb down (S) onto the spit, walk the wet stones east to the
 workboat's stern and step aboard. The crane console is the yellow lever post on deck. Hook the tarped pump (E over
 it), lift it with R, slew it over the float's yellow pump pad with A/D and W/S, lower it with F and press E to couple
 it. HOLD R for 3 s to get home. The `slice` test walks exactly this route with no dev verbs.
@@ -122,22 +147,24 @@ coughing 7 times a second, gain 0.78).
 ## Tests
 
 All run hidden and muted from Git Bash, `bash Tools/sla.sh <name>` (`Tools/coop.py` launches the players). Everything
-below ran on the founder build (2026-12-03 13:44), one suite: build, check-props, every test (log:
-`Docs\evidence\founder\results\suite-2026-12-03.txt`); then the standalone proof. The bench figures further down
-are from the 2026-12-02 build, before the founder.
+below ran on the merged founder + raft build (2026-12-03 14:36), one suite: build, check-props, every test (log:
+`Docs\evidence\merge-2026-12-03\suite.txt`). The standalone proof
+below is from the founder build before the merge (13:44); the bench figures further down are from the 2026-12-02
+build.
 
 | Test | What it proves | Result |
 |---|---|---|
-| `capture` | the solo bot plays the whole slice at 1920×1080 and saves the frames below | PASS, 41 checks |
-| `slice` | the same with no dev verbs: float, second rack, spit walk, crane lift, rush, THE BIG ONE, result card, still playable after | PASS, 41 checks, 186 s at 8× |
+| `capture` | the solo bot plays the whole slice at 1920×1080 and saves the frames below | PASS, 49 checks |
+| `slice` | the same with no dev verbs: float, second rack, spit walk, crane lift, rush, THE BIG ONE, result card, still playable after | PASS, 49 checks, 202 s at 8× |
 | `first-solo` | a new player reaches the first failure and fixes it alone | PASS, 18 checks (also from the standalone copy) |
 | `first` | host + guest: the guest sees everything, the crew fix | PASS, 31 checks |
-| `coop` | the host sees the intake in the guest's hands; a late joiner after a 0.6 m drop, the float and the second rack sees all of it; paired SYNC lines match | PASS, 29 checks: the host sees the intake 0.52 m from the guest's hip; the late joiner sees the 0.75 m drop, the floating intake, the second rack and the latched head; 73 + 75 paired SYNC lines, 0 mismatches; the host's pause menu shows a LAN address and port 7788 |
+| `coop` | the host sees the intake in the guest's hands; a late joiner after a 0.6 m drop, the float and the second rack sees all of it; paired SYNC lines match | PASS, 37 checks (29 on the 2026-12-02 build): the host sees the intake 0.52 m from the guest's hip; the late joiner sees the 0.75 m drop, the floating intake, the second rack and the latched head; 73 + 75 paired SYNC lines, 0 mismatches; the host's pause menu shows a LAN address and port 7788 |
 | `coopfour` | four players; two guests press BUY on the same item in the same frame: one purchase | PASS, 13 checks (guest3 bought; guest2 was told "ALREADY ORDERED BY GUEST3"; money charged once) |
 | `drop` | a guest disconnects while holding the intake: the host drops it where it can be reached; the guest rejoins and regrabs it | PASS, 16 checks (the head lands Resting on the deck; the rejoiner gets the same slot and regrabs it) |
 | `save` | play, save, quit, CONTINUE: every saved field and item identical | PASS, 6 checks (13 fields and 4 items identical; also from the standalone copy) |
-| `check-props` | every forged model against its contract | PASS, 195/0 (the founder and two hats added) |
-| `founder` (2026-12-03) | the founder: see [FOUNDER.md](FOUNDER.md#tests-and-what-they-used) | PASS, 70 checks, 83 s (also from the standalone copy) |
+| `check-props` | every forged model against its contract | PASS, 249/0 (the founder, two hats and the six raft models) |
+| `founder` (2026-12-03) | the founder: see [FOUNDER.md](FOUNDER.md#tests-and-what-they-used) | PASS, 70 checks, 83 s (also from the standalone copy, before the merge) |
+| `datacenter` (2026-12-03) | no dev verbs: earn, order the table, PC, rack and servers, place (off-deck refused), rotate, assemble, link the PC, serve a public request | PASS, 41 checks, 129 s |
 
 Dev commands appear only in `coop`, `coopfour`, `drop`, `save` and `bench`, where the test is about the network, the
 save file or frame time, and they are named in each log.
@@ -221,7 +248,7 @@ version.
   drama or a tuning fix (start the final with a cooldown).
 - **The crane console is built from code boxes**, not a forged model. The forged crane's own control stand turns
   with the crane and is decoration only.
-- **One ladder** (the north-east piling). More are planned.
+- **One ladder**, now at the centre of the north end.
 - **Internet play needs TCP 7788 forwarded**; no relay, Steam lobby or invite.
 - **No real input yet**: keyboard/mouse mapping, the title buttons and the JOIN field have never been driven by a
   person or by the tests (bots set input state and start from flags). The HUD shows the keys; a first visible launch

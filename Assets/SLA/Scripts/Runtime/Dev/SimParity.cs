@@ -140,7 +140,13 @@ namespace SLA.Dev
                 }
                 case "prime": sim.Apply(P, new MAct { Verb = Verb.Dev, A = 3 }); break;
                 case "accept": sim.Apply(P, new MAct { Verb = Verb.Accept, A = (short)sim.T.ContractIndex(arg) }); break;
-                case "buy": sim.Apply(P, new MAct { Verb = Verb.Buy, A = (short)sim.T.ShopIndex(arg) }); break;
+                case "buy":
+                    sim.Players[P] = new PlayerWire { Pos = sim.L.OnFloat(sim.L.Terminal, sim.W.FloatY) };
+                    sim.Apply(P, new MAct { Verb = Verb.Buy, A = (short)sim.T.ShopIndex(arg),
+                        B = (short)(DataCenter.OrderSlot(sim.W, DataCenter.ShopSlot(arg)) + 1) });
+                    sim.Players.Remove(P);
+                    break;
+                case "assemble": sim.InstallExpansionRack(); break;
                 case "heavy": sim.Apply(P, new MAct { Verb = Verb.Dev, A = 4 }); break;
                 default: Capture.Log("INFO unknown act " + verb); break;
             }

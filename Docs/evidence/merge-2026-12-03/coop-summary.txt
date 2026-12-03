@@ -1,0 +1,38 @@
+PASS host: playing 
+PASS host: guest_here 2 here
+PASS host: guest_holds_head head Held holder 1
+PASS host: host_sees_head_in_guest_hands 21 samples while held, worst distance from the guest avatar's hip 0.52 m
+PASS host: guest_latched head Latched/0
+PASS host: primed 
+PASS host: hardware_terminal_open 
+PASS host: delivery_Rack Delivered
+PASS host: pickup_Rack at (-1.63, 0.29, 1.53) looking at nothing
+PASS host: place_Rack at (0.42, 0.29, -2.32) prompt 'PICK UP SERVER RACK'
+PASS host: cabinet_empty 
+PASS host: delivery_Server Delivered
+PASS host: pickup_Server at (1.64, 0.29, 1.54) looking at nothing
+PASS host: server_racked SERVER RACK · 31 °C
+PASS host: upgrades_bought money 1320
+PASS host: crate_grabbed crate Held holder 0
+PASS host: float_deployed crate Gone
+PASS host: water_dropped t 301.3 sea -0.605 flt Floating float 0.25 money 1320 primed True air 0 flow 1.00 cooling 1.40 heat 1.66 rack1 74.8C state 2 contract 0 work 60.6 head Latched/0 payout 4.0 banner 'RACK THROTTLED: NOT ENOUGH COOLING'
+PASS host: late_here 3 here
+PASS host: host_sees_two_avatars 2 avatars
+PASS host: invite_shows_address pause menu shows 10.142.x.x port 7788
+PASS guest: joined status 
+PASS guest: player_id player 1 (want 1)
+PASS guest: guest_grabbed head Held holder 1
+PASS guest: guest_latched head Latched
+PASS guest: guest_sees_late_joiner 
+PASS late: joined status 
+PASS late: player_id player 2 (want 2)
+PASS late: late_sees_upgrades flags 7703
+PASS late: late_sees_drop sea -0.664 ocean drawn at -0.664
+PASS late: late_sees_floating_intake float Floating view (3.90, -0.53, 6.72) wire (3.90, -0.66, 6.73)
+PASS late: late_sees_rack2_and_reel2 
+PASS late: late_sees_head_latched head Latched/0
+PASS late: late_sees_float_grounded float 0.250
+PASS late: late_sees_crew 2 avatars
+PASS guest agrees with host: 74 paired SYNC lines (harbour time within 0.6 s), 0 mismatches
+PASS late joiner agrees with host: 74 paired SYNC lines (harbour time within 0.6 s), 0 mismatches
+INFO coop took 53 s

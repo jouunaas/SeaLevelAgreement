@@ -1,0 +1,41 @@
+{
+  "name": "Workstation",
+  "tris": 2640,
+  "sockets": {
+    "Socket_Network": {
+      "pos": [
+        0.34,
+        0.09,
+        -0.235
+      ],
+      "fwd": [
+        -0.0,
+        0.0,
+        1.0
+      ],
+      "up": [
+        -0.0,
+        1.0,
+        -0.0
+      ]
+    },
+    "Socket_Prompt": {
+      "pos": [
+        -0.1,
+        0.48,
+        0.03
+      ],
+      "fwd": [
+        -0.0,
+        0.0,
+        1.0
+      ],
+      "up": [
+        -0.0,
+        1.0,
+        -0.0
+      ]
+    }
+  },
+  "source": "ArtSource/Blender/Workstation.blend"
+}

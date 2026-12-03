@@ -1,0 +1,71 @@
+PASS host: playing 
+PASS host: prefab_in_build Resources/SLA/Characters/Founder
+PASS host: host_identity_fixture Fixture 76561190000000000
+PASS host: guest_here 2 here
+PASS host: guest_is_a_founder founder seed 1 hat cap band hidden expr Deadpan mouth 0.00 jaw 0.0 blink 0.00 blinks 0 eyes 0.0/1.9 head 0.0/0.5 chest 0.0 att '' present 0.00 swing 0.0/0.0 double 0
+PASS host: guest_identity_validated_by_host kind Fixture id 76561190000000001 (claim 76561190000000001)
+PASS host: guest_outfit_replicated palette 1 body #FAB894 polo #0A6B73 hat cap
+PASS host: guest_hat_on_founder hat cap (cap forged True) headband hidden
+PASS host: guest_founder_blinks 2 blinks in 7.0 s
+PASS host: guest_mouth_follows_voice mouth max 0.81, jaw max 5.0 deg over 169 frames; 75 voice frames received
+PASS host: mouth_closes_in_silence 0.9 s after V released: mouth 0.000 jaw 0.01
+PASS host: no_double_driving 0 frames with two speech sources
+PASS host: expressions_replicated seen Deadpan, Pleased, Suspicious, Panic
+PASS host: talks_while_squinting mouth 0.59 while suspicious (the lids keep the squint)
+PASS host: talks_while_smiling mouth 0.80 while pleased
+PASS host: muted_crewmate_is_silent mouth max 0.000 while the guest talked muted; metered samples 38400
+PASS host: outfit_swapped_in_place same instance True, palette 3 body #99C7F2 polo #993326 hat beanie, hat shown beanie, blinks 6 -> 6
+PASS host: badge_presented founder seed 1 hat beanie band hidden expr Deadpan mouth 0.00 jaw 0.0 blink 0.00 blinks 7 eyes -2.0/4.5 head -4.8/9.7 chest -1.1 att '' present 0.95 swing 0.0/0.0 double 0
+PASS host: badge_card_name card 'Maximiliana Featherstonehaugh-Abernathy of the Lower Harbour Drainage Board' (Fixture, portrait yes), 4 printed
+PASS host: guest_clocked_in operator 1 'MAXIMILIANA FEATHERSTONEHAUGH-ABERNATHY OF THE LOWER HARBOUR DRAINAGE BOARD' (want 'MAXIMILIANA FEATHERSTONEHAUGH-ABERNATHY OF THE LOWER HARBOUR DRAINAGE BOARD'), clock-ins 1, repeats 2
+PASS host: repeat_scans_harmless 2 repeat scans, still operator 1
+PASS host: scan_pays_nothing money 50 -> 50
+PASS host: late_here 3 here
+PASS host: unknown_hat_is_bare_head late's hat id 'fedora_xl' shown as none
+PASS host: blinks_staggered late 2 blinks, guest 3, simultaneous 0
+PASS host: two_badges_out guest 1.00, late 0.91 (seen on the host from the replicated flag)
+PASS host: eyes_go_to_a_presented_badge late attends 'badge:1' eyes -0.9, guest attends 'badge:2' eyes 0.6
+PASS host: talk_over_each_other guest mouth max 0.80, late 0.76, 30 frames both open, double driving 0/0
+PASS host: eyes_go_to_a_speaker late 'speaker:1', guest 'badge:2'
+PASS host: gaze_within_limits largest eye turn 3.2 deg (clamp 34)
+PASS host: lineup_hats none, beanie, cap, none
+PASS host: guest_left here False, founder gone
+PASS host: rejoin_restores_outfit palette 3 body #99C7F2 polo #993326 hat beanie shown beanie
+PASS host: rejoin_revalidated Fixture 76561190000000001
+PASS guest: joined status 
+PASS guest: player_id player 1 (want 1)
+PASS guest: own_outfit_from_profile palette 1 body #FAB894 polo #0A6B73 hat cap
+PASS guest: guest_transmitted 75 frames sent while V was held
+PASS guest: nothing_sent_without_ptt 0 frames after V was released
+PASS guest: mic_off_sends_nothing 0 frames with the mic off and V held
+PASS guest: open_mic_sends_on_voice 22 frames without V (mic level 0.11)
+PASS guest: preview_talks_with_own_voice preview mouth max 0.97, 62 frames sent, double 0, renders 149
+PASS guest: preview_quiet_in_silence mouth 0.000
+PASS guest: others_keep_their_look the host's founder here: palette 0 body #94DBB8 polo #21305C hat none shown none
+PASS guest: outfit_saved_to_profile C:/Users/Jonas/Desktop/1projektit/NewUnityPatch/SeaLevelAgreement/Captures/founder\guest-profile.json
+PASS guest: i_am_operator operator 1 'MAXIMILIANA FEATHERSTONEHAUGH-ABERNATHY OF THE LOWER HARBOUR DRAINAGE BOARD'
+PASS late: joined status 
+PASS late: player_id player 2 (want 2)
+PASS late: late_sees_operator operator 1 'MAXIMILIANA FEATHERSTONEHAUGH-ABERNATHY OF THE LOWER HARBOUR DRAINAGE BOARD'
+PASS late: late_sees_guest_outfit palette 3 body #99C7F2 polo #993326 hat beanie shown beanie
+PASS late: late_sees_guest_identity Maximiliana Featherstonehaugh-Abernathy of the Lower Harbour Drainage Board
+PASS late: late_presents_badge presenting True, flags Grounded, Badge
+PASS rejoin: rejoin_outfit_from_profile palette 3 body #99C7F2 polo #993326 hat beanie
+PASS rejoin: joined status 
+PASS rejoin: player_id player 1 (want 1)
+PASS rejoin: rejoin_identity_validated Fixture
+PASS rejoin: rejoin_sees_late_outfit palette 2 body #BDA8EB polo #CC8F1A hat fedora_xl shown none
+PASS solo: title_preview_live renders 4, founder seed 7 hat cap band hidden expr Deadpan mouth 0.00 jaw 0.0 blink 0.00 blinks 0 eyes 4.5/1.9 head 6.6/2.1 chest 1.3 att 'viewer' present 0.00 swing 4.1/15.2 double 0
+PASS solo: title_outfit_default palette 3 body #99C7F2 polo #993326 hat cap
+PASS solo: preview_swaps_in_place same True, palette 1 body #FAB894 polo #0A6B73 hat beanie shown beanie, blinks 0 -> 0
+PASS solo: solo_playing 
+PASS solo: offline_card_session_name Session 'Solo' initials 'S' portrait none
+PASS solo: scan_ignored_badge_not_out operator -1, events 0
+PASS solo: scan_refused_too_far 4.4 m from the reader, operator -1, 'GET TO THE TERMINAL TO SCAN YOUR BADGE'
+PASS solo: scan_refused_no_order contract -1, operator -1, 'NO ORDER TO CLOCK IN ON: ACCEPT ONE AT THE TERMINAL', prompt 'SCAN: NO ORDER TO CLOCK IN ON'
+PASS solo: i_am_operator operator 0 'SOLO'
+PASS solo: solo_clock_in operator 0 'SOLO' (me 'SOLO'), money 50 -> 50
+PASS solo: outfit_survives_scene_change session palette 1 body #FAB894 polo #0A6B73 hat beanie, profile palette 1 body #FAB894 polo #0A6B73 hat beanie
+PASS solo: preview_survives_scene_change founder seed 7 hat beanie band hidden expr Deadpan mouth 0.00 jaw 0.0 blink 0.00 blinks 1 eyes 1.1/2.6 head 11.8/4.6 chest 4.4 att 'viewer' present 0.00 swing 0.4/-3.5 double 0
+PASS solo: solo_again_after_scene_change operator -1 (a fresh order has nobody clocked in)
+INFO founder took 83 s

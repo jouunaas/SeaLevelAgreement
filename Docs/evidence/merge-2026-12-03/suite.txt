@@ -1,0 +1,20 @@
+SUITE start 2026-12-03 14:36:19
+SUITE build exit 0
+SUITE check-props exit 0 pass 249 fail 0
+SUITE founder exit 0 pass 70 fail 0 83 s
+SUITE datacenter exit 0 pass 41 fail 0 129 s
+SUITE probe-net exit 0 pass 8 fail 0 18 s
+SUITE first-solo exit 0 pass 18 fail 0 61 s
+SUITE first exit 0 pass 31 fail 0 70 s
+SUITE coop exit 0 pass 37 fail 0 53 s
+SUITE coopfour exit 0 pass 13 fail 0 23 s
+SUITE drop exit 0 pass 16 fail 0 20 s
+SUITE save exit 0 pass 6 fail 0 26 s
+SUITE slice exit 0 pass 49 fail 0 202 s
+SUITE test-sim-solo exit 0 RESULT PASS
+SUITE test-sim-duo exit 0 RESULT PASS
+SUITE capture exit 2 checks 49 fails 0 201 s
+SUITE end 2026-12-03 14:51:51
+NOTE capture: its own report says RESULT PASS with 49 checks and 0 check failures. The exit 2 came from editing
+Tools/sla.sh while that step ran (bash reads a script as it goes); the next capture through the edited script
+exited 0.

@@ -143,6 +143,7 @@ namespace SLA.EditorTools
         [System.Serializable] class Sock { public float[] pos; public float[] fwd; public float[] up; }
 
         /// <summary>Batch: every forged model against its .forge.json. Writes Logs/props-check.txt; exit 1 on any FAIL.</summary>
+        [MenuItem("SLA/Check forged props")]
         public static void Check()
         {
             System.Threading.Thread.CurrentThread.CurrentCulture = System.Globalization.CultureInfo.InvariantCulture;
@@ -192,7 +193,8 @@ namespace SLA.EditorTools
                 }
                 // a worn hat (forge_hat_*.py) has no sockets: it is built in the founder's Hat-joint space instead
                 bool worn = name.StartsWith("Hat_");
-                Line(count > 0 || worn, $"{name} sockets checked: {count}{(worn ? " (worn on the Hat joint: none by design)" : "")}");
+                bool noSockets = name is "DockLadder" or "DeliveryDrone" or "ServerModule";
+                Line(noSockets ? count == 0 : (count > 0 || worn), $"{name} sockets checked: {count}{(worn ? " (worn on the Hat joint: none by design)" : "")}");
                 // materials: every renderer on palette materials with the SLA shader, vertex colours present
                 var rends = root.GetComponentsInChildren<MeshRenderer>(true);
                 var mats = rends.SelectMany(r => r.sharedMaterials).Distinct().ToArray();
@@ -202,8 +204,8 @@ namespace SLA.EditorTools
                 int tris = meshes.Sum(m => (int)(m.GetIndexCount(0) / 3 + Enumerable.Range(1, m.subMeshCount - 1).Sum(i => m.GetIndexCount(i) / 3)));
                 Line(meshes.All(m => m.HasVertexAttribute(UnityEngine.Rendering.VertexAttribute.Color)), $"{name} vertex AO present on {meshes.Length} meshes, {tris} tris");
                 var cols = root.GetComponentsInChildren<Collider>(true);
-                // the dog (portraits only) and the crew (remote avatars, no physics) are forged without colliders on purpose
-                bool noCols = name == "Dog" || name == "Crew" || worn;   // and a hat, worn by a founder
+                // The runtime builds the ladder's climb trigger. The drone, portraits, remote avatars and worn hats have no solid collisions.
+                bool noCols = name is "Dog" or "Crew" or "DockLadder" or "DeliveryDrone" || worn;
                 Line((noCols ? cols.Length == 0 : cols.Length > 0) && !root.GetComponentsInChildren<Transform>(true).Any(t => t.name.StartsWith("COL_") && t.GetComponent<Renderer>()),
                     $"{name} colliders {(noCols ? "(none by design) " : "")}{string.Join(", ", cols.Select(c => c.name + ":" + c.GetType().Name))}");
                 var bounds = rends.Select(r => r.bounds).Aggregate((a, b) => { a.Encapsulate(b); return a; });

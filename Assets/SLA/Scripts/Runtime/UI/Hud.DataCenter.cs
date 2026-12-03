@@ -1,0 +1,127 @@
+using System.Collections.Generic;
+using SLA.Net;
+using SLA.Sim;
+using UnityEngine;
+
+namespace SLA.UI
+{
+    public sealed partial class Hud
+    {
+        readonly List<(string text, float at)> _publicPrompts = new();
+        static readonly string[] TerminalTabs = { "CONTRACTS", "SHOP", "SAMPLES", "CREW", "PERFORMANCE" };
+
+        public void PublicPrompt(string text)
+        {
+            if (_publicPrompts.Count >= 3) _publicPrompts.RemoveAt(0);
+            _publicPrompts.Add((text, Time.unscaledTime));
+        }
+
+        void DrawPublicPrompts()
+        {
+            if (_publicPrompts.Count == 0 || !G.Player) return;
+            var cam = G.Player.Cam;
+            var source = G.DataViews.PromptSource + Vector3.up * .05f;
+            float distance = Vector3.Distance(cam.transform.position, source);
+            if (distance > 13f || Physics.Linecast(cam.transform.position, source + Vector3.up * .18f,
+                ~(1 << 2), QueryTriggerInteraction.Ignore)) return;
+            float s = S * Mathf.Clamp(1.15f - distance * .04f, .72f, 1f);
+            foreach (var (line, born) in _publicPrompts)
+            {
+                float age = Time.unscaledTime - born;
+                var screen = cam.WorldToViewportPoint(source + Vector3.up * (.2f + age * .28f));
+                if (screen.z <= 0 || screen.x < 0 || screen.x > 1 || screen.y < 0 || screen.y > 1) continue;
+                float alpha = Mathf.Min(Mathf.Clamp01(age / .23f), Mathf.Clamp01((5.2f - age) / 1.4f));
+                float textWidth = LabUi.Width(line, 20 * s);
+                float width = Mathf.Clamp(textWidth + 32 * s, 180 * s, 360 * s);
+                float height = Mathf.Max(42 * s, Mathf.Ceil(textWidth / (width - 32 * s)) * 25 * s + 17 * s);
+                var box = new Rect(screen.x * HudScreen.W - width * .5f, (1 - screen.y) * HudScreen.H - height, width, height);
+                LabUi.Box(new Rect(box.center.x - 4 * s, box.yMax - 3 * s, 8 * s, 9 * s), new Color(.035f, .09f, .085f, alpha * .9f));
+                LabUi.Panel(box, s, false, new Color(.035f, .09f, .085f, alpha * .93f), new Color(.47f, .85f, .72f, alpha * .75f));
+                LabUi.Text(new Rect(box.x + 12 * s, box.y + 3 * s, width - 24 * s, height - 6 * s), line, 20 * s,
+                    new Color(.95f, 1f, .97f, alpha), TextAnchor.MiddleCenter, false, 0, true);
+            }
+        }
+
+        void EquipmentShop(Rect body, float s)
+        {
+            var w = G.W;
+            var t = G.T;
+            int columns = body.width >= 900 * s ? 2 : 1;
+            float gap = 16 * s, width = (body.width - (columns - 1) * gap) / columns;
+            float h = columns == 1 ? 80 * s : 124 * s;
+            for (int i = 0; i < t.shop.Length; i++)
+            {
+                var item = t.shop[i];
+                int slot = DataCenter.OrderSlot(w, DataCenter.ShopSlot(item.id));
+                var r = new Rect(body.x + i % columns * (width + gap), body.y + i / columns * (h + 9 * s), width, h);
+                string state = item.id == "float" && (w.Flags & (int)HarbourFlags.FloatBought) != 0 ? "OWNED" : null;
+                if (slot >= 0)
+                    state = w.Hardware[slot].State switch
+                    {
+                        HardwareState.Queued => "QUEUED",
+                        HardwareState.Delivering => "IN FLIGHT",
+                        HardwareState.Delivered => "ON RAFT",
+                        HardwareState.Held => "CARRIED",
+                        HardwareState.Placed => slot == (int)HardwareKind.ExtraServer ? "2/2 INSTALLED" : "INSTALLED",
+                        _ => w.Racks[1].Installed && !DataCenter.Placed(w, HardwareKind.Rack) &&
+                            (slot == (int)HardwareKind.Rack || DataCenter.IsServer((HardwareKind)slot)) ? "INSTALLED" : null,
+                    };
+                const float button = 152;
+                LabUi.Panel(r, s, false, LabUi.ScreenPanel, state == null ? LabUi.ScreenLine : new Color(.45f, 1f, .45f, .4f));
+                string title = slot == (int)HardwareKind.ExtraServer ? "SERVER MODULE · 1/2 FITTED" : item.title;
+                if (slot == (int)HardwareKind.ExtraServer && state == "2/2 INSTALLED") title = item.title;
+                LabUi.Text(new Rect(r.x + 17 * s, r.y + 6 * s, r.width - (button + 42) * s, 31 * s), title, 24 * s, LabUi.ScreenText, TextAnchor.MiddleLeft, true);
+                LabUi.Text(new Rect(r.x + 17 * s, r.y + 39 * s, r.width - (button + 44) * s, h - 42 * s), item.flavour, 17 * s,
+                    new Color(.75f, .95f, .75f), TextAnchor.UpperLeft, false, 0, true);
+                bool can = state == null && w.Money >= item.price && w.Phase != 1;
+                string currency = "$" + item.price.ToString("N0");
+                string label = state ?? (slot >= 0 ? "ORDER " + currency : "BUY " + currency);
+                if (LabUi.Button(new Rect(r.xMax - (button + 16) * s, r.center.y - 22 * s, button * s, 44 * s), label, 19 * s, s,
+                    LabUi.ScreenLine, new Color(0, 0, 0, .3f), can)) G.Buy(i);
+            }
+        }
+
+        void Performance(Rect body, float s)
+        {
+            var w = G.W;
+            var t = G.T;
+            float rating = DataCenter.Rating(t, w);
+            string grade = rating < .25f ? "POOR" : rating < .50f ? "FAIR" : rating < .8f ? "GOOD" : "EXCELLENT";
+            Color gradeColor = rating < .25f ? LabUi.Red : rating < .8f ? LabUi.Amber : LabUi.Green;
+            var top = new Rect(body.x, body.y, body.width, 119 * s);
+            LabUi.Panel(top, s, false, LabUi.ScreenPanel, gradeColor);
+            LabUi.Text(new Rect(top.x + 20 * s, top.y + 10 * s, top.width - 40 * s, 29 * s), "SERVER PERFORMANCE", 23 * s, LabUi.ScreenText, TextAnchor.MiddleLeft, true);
+            LabUi.Text(new Rect(top.x + 20 * s, top.y + 10 * s, top.width - 40 * s, 29 * s), grade, 24 * s, gradeColor, TextAnchor.MiddleRight, true);
+            LabUi.Segments(new Rect(top.x + 20 * s, top.y + 54 * s, top.width - 40 * s, 24 * s), 20, rating, gradeColor, s);
+            LabUi.Text(new Rect(top.x + 20 * s, top.y + 81 * s, top.width - 40 * s, 25 * s), "POOR", 16 * s, LabUi.ScreenText);
+            LabUi.Text(new Rect(top.x + 20 * s, top.y + 81 * s, top.width - 40 * s, 25 * s), "EXCELLENT", 16 * s, LabUi.ScreenText, TextAnchor.MiddleRight);
+
+            float gap = 14 * s, cw = (body.width - 2 * gap) / 3;
+            float y = top.yMax + gap;
+            bool online = DataCenter.Online(t, w);
+            float cooling = DataCenter.CoolingHealth(t, w);
+            float hot = w.Racks[1].Installed ? Mathf.Max(w.Racks[0].Temp, w.Racks[1].Temp) : w.Racks[0].Temp;
+            Card(0, "SEAWATER COOLING", $"{cooling:P0}", $"{w.Cooling:0.00} COOLING UNITS  ·  {hot:0} °C PEAK");
+            Card(1, "COMPUTE POWER", $"{DataCenter.Compute(t, w):0.00} WORK/S", w.Racks[1].Installed ? "2 RACKS INSTALLED" : "1 RACK INSTALLED");
+            Card(2, "NETWORK UPLINK", w.WorkstationLinked ? $"{t.uplinkMbps} MBPS" : "OFFLINE", w.WorkstationLinked ? "WIRED TO THE SERVER RACK" : "CONNECT THE WORKSTATION");
+            y += 115 * s;
+            Card(0, "SUBSCRIPTIONS", $"{w.Subscribers:N0}", $"{w.PublicRequests:N0} PUBLIC REQUESTS SERVED");
+            Card(1, "PUBLIC SERVICE REVENUE", "$" + w.PublicEarned.ToString("N0"), "$" + (w.Subscribers * t.payPerRequest).ToString("N0") + " PER SERVED REQUEST");
+            Card(2, "TOTAL REVENUE", "$" + w.Earned.ToString("N0"), "CONTRACTS + PUBLIC SERVICE");
+
+            string status = online ? "ONLINE · ACCEPTING PUBLIC REQUESTS" : w.WorkstationLinked ? "PAUSED · RESTORE SEAWATER COOLING" :
+                "OFFLINE · ASSEMBLE A SERVER RACK AND LINK THE WORKSTATION";
+            LabUi.Text(new Rect(body.x + 4 * s, y + 126 * s, body.width - 8 * s, 36 * s), status, 21 * s,
+                online ? LabUi.Green : LabUi.ScreenText, TextAnchor.MiddleLeft, true);
+
+            void Card(int column, string title, string value, string detail)
+            {
+                var card = new Rect(body.x + column * (cw + gap), y, cw, 101 * s);
+                LabUi.Panel(card, s, false, LabUi.ScreenPanel, LabUi.ScreenLine);
+                LabUi.Text(new Rect(card.x + 13 * s, card.y + 5 * s, cw - 26 * s, 23 * s), title, 17 * s, LabUi.ScreenText);
+                LabUi.Text(new Rect(card.x + 13 * s, card.y + 27 * s, cw - 26 * s, 39 * s), value, 30 * s, LabUi.ScreenLine, TextAnchor.MiddleLeft, true);
+                LabUi.Text(new Rect(card.x + 13 * s, card.y + 66 * s, cw - 26 * s, 29 * s), detail, 15 * s, LabUi.ScreenText, TextAnchor.MiddleLeft, false, 0, true);
+            }
+        }
+    }
+}

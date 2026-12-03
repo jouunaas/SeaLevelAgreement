@@ -81,7 +81,8 @@ All of it runs on the host and is deterministic from the inputs:
 
 ## Contracts
 
-Contracts are the only income. A terminal on the float shows a board of offers: always three standard jobs, plus rush
+Contracts fund the starter operation. A wired and cooled public service adds subscription revenue after assembly.
+A terminal on the float shows a board of offers: always three standard jobs, plus rush
 jobs once the crew has the cooling for them. A contract is free to accept, and one runs at a time across all racks.
 
 | Contract | Dogs | Work | Pay | Rush timer | Notes |
@@ -105,14 +106,31 @@ jobs and come back. Standard contracts cannot fail; thermal trips only slow them
 | Item | Price | Delivery | What it retires or opens |
 |---|---|---|---|
 | Floating intake | $450 | a crate on the quay delivery pad; carry it (two-handed, slow) and throw it in | Holding the head, re-latching and **priming**: it rides the surface and primes itself. The old hand primer gets a zip tie and a "NOT NEEDED" tag. |
-| Second dog rack | $350 | the vendor installs it in rack slot 2 | doubles throughput and heat; needs more cooling than the starter pump gives |
+| Empty server rack | $280 | drone parcel to the raft | mount the cabinet near the seawater tower |
+| Server module | $70 each | drone parcel to the raft | the first brings the cabinet online. The optional second increases that cabinet's compute and heat |
+| Work table | $20 | drone parcel to the raft | deck-mounted support for the PC |
+| PC kit | $30 | drone parcel to the raft | assemble on the table and link it to the populated rack |
 | Salvage call-out | $40 | returns any heavy prop (pump, floating intake, crate) to its pad | recovery, always available |
 | Heavy pump (salvage) | free, from the workboat | crane it onto the float's pump pad; it couples automatically | +1.4 cooling: runs two overclocked racks; required for the final contract |
 
 Money is held in whole dollars by the host and never goes below zero. Purchases are atomic on the host: two people
 pressing BUY together get one purchase, and the second sees "ALREADY ORDERED BY <name>".
 
-### Worked example (solo crew, `pacing.py`, tuning of 2026-12-02)
+Hardware orders share a delivery drone. It drops a parcel at a marked spot on the raft, where dust and
+fragments reveal the equipment. Pick it up with E. Use Q to rotate a table or rack in ninety-degree steps. Green
+shows a valid placement and red gives the reason it is blocked. E or left-click confirms and G sends a carried item
+back to its marked delivery spot. The table and rack can be repositioned until their PC or server is assembled.
+The cabinet connects to the existing tower with seawater supply and return lines.
+
+After linking the PC with E, cooling and rack performance govern the public service. The monitor’s Performance tab
+shows the rating, cooling, compute, uplink, subscribers and revenue. Served requests pay per subscriber and the
+subscribers grow as requests are served. A random line from `Assets/StreamingAssets/public_prompts.txt` floats above
+the PC and fades. Prompts are in-game flavour displayed as text. The built player's `StreamingAssets` copy can be
+edited without rebuilding and is read when the host starts a harbour.
+
+### Worked example (solo crew, `pacing.py`)
+
+The pacing model omits hardware delivery and handling time and leaves the public service offline.
 
 Start: $50, the sea at 0.00 m, one rack, the starter pump (1.4 cooling), the intake head hanging from the reel.
 
@@ -126,12 +144,12 @@ Start: $50, the sea at 0.00 m, one rack, the starter pump (1.4 cooling), the int
 | 2:09 | 0.37 m | $170 | first payout, **+$120**; the terminal shows six samples |
 | 2:55 | 0.55 m | $170 | **first intake failure**: submersion falls under 0.25 m, the pitch rises, the hose shudders, flow falls (cooling 0.94 → 0.35), the rack climbs past 70 °C and throttles to 55 % throughput |
 | ~3:40 | 0.68 m | $170 | prime lost: the racks trip at 95 °C, drainage stops dead and the sea holds still |
-| 4:07 | 0.68 m | $170 | solo fix: pay out hose at the reel, climb down the piling ladder and latch the head on the low bracket (inlet −1.75 m), re-prime |
+| 4:07 | 0.68 m | $170 | solo fix: pay out hose at the reel, climb down the dock ladder and latch the head on the low bracket (inlet −1.75 m), re-prime |
 | 4:52 | 0.83 m | $345 | BEACH x300 paid (+$175) |
 | 6:30 | 1.25 m | $485 → $35 | SKATER x250 paid, then the **floating intake bought ($450)** |
 | 7:15 | 1.42 m | $35 | float deployed: it bobs down past the low bracket, which breaks the surface and splutters at ~1.63 m while the float carries on |
 | 9:53 | 2.05 m | $275 | the gravel spit dries: a walkable path out to the workboat, whose deck is at −1.65 m (raised 2026-12-02, see the decision log) |
-| 11:14 | 2.39 m | $450 → $100 | second rack bought ($350); RUSH x600 accepted (2 racks overclocked: heat 2.8 vs cooling 1.4, so they run hot) |
+| 11:14 | 2.39 m | $450 → $100 | cabinet and module ordered and installed ($350 total); the rush is available with two racks |
 | 11:53 | 2.57 m | $100 | the crane sets the **heavy pump** on the float's pad; cooling 2.8 |
 | 12:34 | 3.00 m | $620 | rush paid (+$520) |
 | 12:42 | 3.00 m | $620 | THE BIG ONE accepted: 270 work in 120 s; two overclocked racks make about 2.7 work/s at ~73 °C |
@@ -159,7 +177,7 @@ reads *SEA LEVEL AGREEMENT: HARBOUR WORKS*.
 2. **The crew improvises.** By the second job the inlet is breaking the surface. The pump's note climbs and coughs, the
    hose shudders, the rack's TEMP gauge (on the machine, where a friend can point at it) climbs into the red, its
    status light turns amber (THROTTLED) and throughput falls. Then the prime goes. Two fixes, both real:
-   - **Solo**: crank the reel to pay out line (HOLD E: PAY OUT), carry the head down the piling ladder and latch it on
+   - **Solo**: crank the reel to pay out line (HOLD E: PAY OUT), carry the head down the dock ladder and latch it on
      the low bracket. Re-prime.
    - **Crew**: one player holds the head under at the bottom of the ladder or out on the rubble while another pays out
      line. Whoever holds it keeps the flow going for as long as they hold it under, so pass it to the bracket when
@@ -168,7 +186,7 @@ reads *SEA LEVEL AGREEMENT: HARBOUR WORKS*.
    the quay pad. Two-handed and heavy, it goes down the gangway and over the edge with a splash. A yellow float with a
    blue hose bobs out, its hose spooling from a second reel, and from then on it rides the surface down. Stand on the
    float and watch it pass the low bracket as that intake breaks the surface behind it. The primer lever gets a zip
-   tie. With the freed time, buy a second rack ($350) or take a rush contract that overclocks the rack you have.
+   tie. Order the cabinet and first server module ($350 total), then install them to unlock the two-rack rush.
 4. **A place worth visiting.** At about two metres down the crane jib that was sticking out of the sea is attached to a
    whole boat: the workboat *Good Enough*, sitting on the bed, slightly heeled, weed hanging off its rails. A gravel spit
    dries out from the rubble berm to its side. Climb down the ladder and walk out on wet stones. On deck, a tarped
@@ -219,7 +237,7 @@ the hip. What makes yours yours is the outfit and the face you pull.
 | Hose over-stretched | the head is yanked out of your hands with a snap of the hose | pay out more line at the reel |
 | Intake head lost below the dock | it floats on its hose (foam cap) | reel in (HOLD Q at the crank): the hose drags it back up |
 | Heavy prop dropped in the mud or deep water | it lies where it fell (host physics) | re-hook it with the crane, or the $40 salvage call-out returns it to its pad |
-| Player in the water or stranded below the dock | the life vest floats you at the surface; you swim slowly | the ladder on the north-east piling (as built: one ladder; more planned); **HOLD R for 3 s**: the quay winch hauls you back to the float |
+| Player in the water or stranded below the dock | the life vest floats you at the surface; you swim slowly | the ladder in the middle of the raft's north end; **HOLD R for 3 s**: the quay winch hauls you back to the float |
 | Player disconnects holding something | — | the host drops it at their last valid position, so it stays reachable |
 | Host quits | guests return to the title screen with the reason | the host's autosave keeps the harbour; "CONTINUE HARBOUR" brings it back |
 
@@ -232,7 +250,8 @@ As built (2026-12-03; the HUD's bottom line repeats the essentials):
 | WASD, mouse | move, look; on a ladder W/S climb (climbing up past the float's deck steps you off onto it) |
 | Shift | run |
 | Space | jump |
-| E | grab, latch or interact; HOLD E for hold actions (prime the pump, pay hose out at a reel); at the ladder piling, E mounts the ladder |
+| E | grab, latch or interact; HOLD E to prime the pump or pay out hose; E mounts the dock ladder |
+| E / left-click, Q, G while carrying hardware | place or assemble, rotate, return to its delivery spot |
 | Q (HOLD) at a reel | reel hose in |
 | G or LMB | drop what you hold |
 | RMB | throw what you hold (the float crate goes over the side this way) |

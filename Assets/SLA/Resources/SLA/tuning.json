@@ -33,6 +33,7 @@
   "rackThrottleFullC": 90,
   "rackTripC": 95,
   "rackResumeC": 60,
+  "publicService": { "requestSeconds": 8, "launchSubscribers": 1, "requestsPerSubscriber": 3, "maxSubscribers": 24, "payPerRequest": 2, "uplinkMbps": 100, "idleRackLoad": 0.25, "extraServerCapacity": 0.25 },
   "contracts": [
     {"id": "dog200",   "title": "SUNGLASSES DOG x200",          "dogs": 200,  "work": 75,  "pay": 120,  "rush": 0,   "oc": false, "tier": 0, "flavour": "A dog. Sunglasses. Two hundred of them. The client was very clear."},
     {"id": "beach300", "title": "SUNGLASSES DOG x300: BEACH",   "dogs": 300,  "work": 110, "pay": 175,  "rush": 0,   "oc": false, "tier": 0, "flavour": "Same dog, now near some sand. Do not show the sea level."},
@@ -43,8 +44,11 @@
   ],
   "shop": [
     {"id": "float",   "title": "FLOATING INTAKE",  "price": 450, "flavour": "Rides the surface wherever it goes. Self-priming foot valve. Retires the hand primer and the bucket brigade of holding the hose."},
-    {"id": "rack2",   "title": "SECOND DOG RACK",  "price": 350, "flavour": "Twice the dogs, twice the heat. Vendor installs it in slot two."},
-    {"id": "salvage", "title": "SALVAGE CALL-OUT", "price": 40,  "flavour": "Lost something heavy in the mud? A man with a boat hook brings it back to the pad."}
+    {"id": "rack2",   "title": "EMPTY SERVER RACK", "price": 280, "flavour": "Pick up the delivery and place the cabinet on the deck beside the cooling tower."},
+    {"id": "salvage", "title": "SALVAGE CALL-OUT", "price": 40,  "flavour": "Lost something heavy in the mud? A man with a boat hook brings it back to the pad."},
+    {"id": "table",   "title": "WORK TABLE",      "price": 20,  "flavour": "Place it on the raft to build a workstation."},
+    {"id": "pc",      "title": "PC KIT",          "price": 30,  "flavour": "Build the PC on the work table, then link it to a populated rack."},
+    {"id": "server",  "title": "SERVER MODULE",   "price": 70,  "flavour": "Install one to activate the cabinet. A second module increases its compute and heat."}
   ],
   "finalUnlockNeedsHeavyPump": true,
   "boatDeckY": -2.2,

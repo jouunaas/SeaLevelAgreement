@@ -1,0 +1,24 @@
+{
+  "name": "Workbench",
+  "tris": 900,
+  "sockets": {
+    "Socket_PC": {
+      "pos": [
+        -0.0,
+        0.86,
+        -0.0
+      ],
+      "fwd": [
+        -0.0,
+        0.0,
+        1.0
+      ],
+      "up": [
+        -0.0,
+        1.0,
+        -0.0
+      ]
+    }
+  },
+  "source": "ArtSource/Blender/Workbench.blend"
+}

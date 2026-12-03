@@ -28,7 +28,7 @@ namespace SLA.Dev
             G.Act(new MAct { Verb = Verb.Dev, A = 1, F = 5000 });
             yield return WaitFor(() => G.W.Money == 5000, 2);
             G.Buy(G.T.ShopIndex("float")); yield return WaitFor(() => Flag(HarbourFlags.FloatBought), 2);
-            G.Buy(G.T.ShopIndex("rack2")); yield return WaitFor(() => Flag(HarbourFlags.Rack2), 2);
+            yield return AssembleRack();
             yield return CarryCrate();
             G.Act(new MAct { Verb = Verb.Dev, A = 5, B = 1 });
             G.Act(new MAct { Verb = Verb.Dev, A = 3 });

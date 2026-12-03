@@ -46,6 +46,12 @@ shadows (2048, 2 cascades, 80 m). Trilight ambient sky (0.56, 0.67, 0.80), equat
 SSAO 0.9 at 0.35 m. Post: Neutral tonemapping, +0.25 exposure, contrast 10, saturation 14, warm white balance (+6),
 a little bloom (lamps, the steam's lit edge), vignette 0.2. SMAA.
 
+Edit `Assets/SLA/Resources/SLA/post_processing.json` for camera AA mode and quality, final colour dithering,
+exposure, colour grade, bloom and vignette. `shadowDitherStrength` controls the subtle screen-space pattern in
+partially shadowed pixels on `SLA/Stylized`. Zero disables it. The SSAO renderer feature in
+`Assets/SLA/Settings/Renderer.asset` exposes the ambient occlusion settings in the Unity Inspector. Setup keeps
+edits to the existing feature.
+
 ## Water and its marks
 
 - The ocean is Thalassophobia's FFT sea with a calm harbour state (see `TECHNICAL_DESIGN.md`) and 3× the water
@@ -60,6 +66,11 @@ a little bloom (lamps, the steam's lit edge), vignette 0.2. SMAA.
   from vertex colour on the generated terrain plus the same marks.
 
 ## Shapes and models (Blender: `Tools/PropForge`)
+
+The north-end ladder has galvanized rungs and handrails that curve onto bolted foot plates. Both long sides have
+matching railings. `forge_datacenter.py` exports the ladder, workbench, workstation, open cabinet, server module and
+drone. The placement shader uses the exact equipment mesh with a translucent tint. Drone impact uses wood fragments
+and soft dust. The PC has an authored point for the rising prompt bubbles.
 
 Shape language: chunky, bevelled 1-4 cm (handles and pipes rounder), overscaled fittings, a slightly heavy toy
 proportion like a premium diorama. The human scale reference in every preview is a 1.75 m figure.

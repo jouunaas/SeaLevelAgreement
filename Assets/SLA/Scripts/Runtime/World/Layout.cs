@@ -7,7 +7,8 @@ namespace SLA.World
     public sealed class Layout
     {
         public float FloatHalfX, FloatHalfZ, DeckStart, DeckGrounded, FloatThickness;
-        public Vector2[] Pilings; public float PilingTop, PilingRadius; public int LadderPiling;
+        public Vector2[] Pilings; public float PilingTop, PilingRadius;
+        public Vector2 DockLadder, LowBracket, DronePad;
         public float QuayFaceZ, QuayTop, QuayMinX, QuayMaxX, QuayBackZ;
         public Vector3 GangwayQuay; public float GangwayFloatZ, GangwayWidth;
         public Vector3 DeliveryPad;
@@ -40,13 +41,14 @@ namespace SLA.World
             var fl = j.Obj("float");
             l.FloatHalfX = fl.F("halfX"); l.FloatHalfZ = fl.F("halfZ"); l.DeckStart = fl.F("deckStart"); l.DeckGrounded = fl.F("deckGrounded"); l.FloatThickness = fl.F("thickness");
             var p = j.Arr("pilings"); l.Pilings = new Vector2[p.Count]; for (int i = 0; i < p.Count; i++) l.Pilings[i] = V2(p[i]);
-            l.PilingTop = j.F("pilingTop"); l.PilingRadius = j.F("pilingRadius"); l.LadderPiling = j.I("ladderPiling");
+            l.PilingTop = j.F("pilingTop"); l.PilingRadius = j.F("pilingRadius");
             var q = j.Obj("quay"); l.QuayFaceZ = q.F("faceZ"); l.QuayTop = q.F("top"); l.QuayMinX = q.F("minX"); l.QuayMaxX = q.F("maxX"); l.QuayBackZ = q.F("backZ");
             var g = j.Obj("gangway"); l.GangwayQuay = V3(g["quay"]); l.GangwayFloatZ = g.F("floatZ"); l.GangwayWidth = g.F("width");
             l.DeliveryPad = V3(((Dictionary<string, object>)j)["deliveryPad"]);
             var r = j.Arr("racks"); l.Racks = new Vector2[r.Count]; for (int i = 0; i < r.Count; i++) l.Racks[i] = V2(r[i]);
             var re = j.Arr("reels"); l.Reels = new Vector2[re.Count]; for (int i = 0; i < re.Count; i++) l.Reels[i] = V2(re[i]);
             var d = (Dictionary<string, object>)j;
+            l.DockLadder = V2(d["dockLadder"]); l.LowBracket = V2(d["lowBracket"]); l.DronePad = V2(d["dronePad"]);
             l.Tower = V2(d["tower"]); l.Pump = V2(d["pump"]); l.PumpPad = V2(d["pumpPad"]); l.Terminal = V2(d["terminal"]);
             l.Spawn = V2(d["spawn"]); l.BracketHigh = V2(d["bracketHigh"]); l.Winch = V2(d["winch"]); l.Cradle = V2(d["cradle"]);
             l.BracketHighInletBelowDeck = j.F("bracketHighInletBelowDeck"); l.BracketLowInletY = j.F("bracketLowInletY");
@@ -73,8 +75,8 @@ namespace SLA.World
         public Vector3 OnFloat(Vector2 xz, float floatY) => new(xz.x, floatY, xz.y);
         /// <summary>Where the intake head's foot sits when latched high (moves with the float).</summary>
         public Vector3 SeatHigh(float floatY) => new(BracketHigh.x, floatY - BracketHighInletBelowDeck, BracketHigh.y + 0.25f);
-        /// <summary>The low bracket on the ladder piling's outer face (fixed to the piling).</summary>
-        public Vector3 SeatLow => new(Pilings[LadderPiling].x, BracketLowInletY, Pilings[LadderPiling].y + PilingRadius + 0.25f);
+        /// <summary>The fixed low bracket beside the dock ladder.</summary>
+        public Vector3 SeatLow => new(LowBracket.x, BracketLowInletY, LowBracket.y);
         /// <summary>Where a reel's hose leaves its drum.</summary>
         public Vector3 ReelAnchor(int reel, float floatY) => new(Reels[reel].x, floatY + 0.8f, Reels[reel].y + 0.3f);
         public Vector3 PadCouple(float floatY) => new(PumpPad.x, floatY, PumpPad.y);

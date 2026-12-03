@@ -8,6 +8,7 @@ namespace SLA.World
     {
         public Transform Root, Float, Gangway, Boat, CraneTurret, CraneJib, CraneHook, CraneControls;
         public Transform Pump, Tower, Terminal, BracketHigh, BracketLow, PumpPad, Winch;
+        public Collider Deck;
         public Transform[] Racks = new Transform[2], Reels = new Transform[2];
         public LineRenderer CraneCable;
         public System.Func<float, float, float> Ground;   // analytic bed height (x, z), no structures
@@ -17,7 +18,7 @@ namespace SLA.World
     /// <summary>Marks a collider the player can use (Game.Player's interaction ray reads it).</summary>
     public sealed class Interactable : MonoBehaviour
     {
-        public enum K : byte { Item, Primer, Reel, Terminal, BracketHigh, BracketLow, CraneControls, Ladder }
+        public enum K : byte { Item, Primer, Reel, Terminal, BracketHigh, BracketLow, CraneControls, Ladder, Hardware }
         public K Kind; public int Index;
         public Renderer[] Glow;
     }
@@ -40,7 +41,7 @@ namespace SLA.World
     /// Builds the harbour from layout.json in code (Docs/TECHNICAL_DESIGN.md "Harbour layout"): the drained-basin
     /// terrain with the spit to the workboat, the quay with the delivery pad and hut, the breakwater, the starter float
     /// on its four pilings (painted depth marks every 0.5 m), the gangway, the machines (forged props where they exist,
-    /// greybox otherwise), the ladder and low bracket on the ladder piling, and the grounded workboat with its crane.
+    /// greybox otherwise), the dock ladder and nearby low bracket, and the grounded workboat with its crane.
     /// </summary>
     public static class HarbourBuilder
     {
@@ -87,7 +88,7 @@ namespace SLA.World
             float berm = x >= L.BermX0 ? L.BermCrest : L.BermCrest - bermD * 0.55f;
             berm -= Smooth(L.BermZ1, L.BermZ1 + 12, z) * 4f;
             b = Mathf.Max(b, berm);
-            // the spit: a shingle ridge from the ladder piling out to the workboat (walkable once the sea is below it)
+            // The spit starts below the dock ladder and leads out to the workboat.
             if (_spitXZ == null)
             {
                 var pts = new List<Vector3>(L.Spit);   // world points (x, top, z)
@@ -319,7 +320,6 @@ namespace SLA.World
                 var pile = Cyl(pr, "Piling " + i, a, b, L.PilingRadius, Pal.Cream);
                 Cyl(pr, "Piling cap", b, b + Vector3.up * 0.08f, L.PilingRadius + 0.03f, Pal.SteelDark, false);
                 Marks(pr, new Vector3(p.x, 0, p.y), bottom);
-                if (i == L.LadderPiling) BuildLadderPiling(pr, p, bottom);
             }
         }
 
@@ -391,35 +391,51 @@ namespace SLA.World
             else { t.Add(b); t.Add(b + 2); t.Add(b + 1); t.Add(b + 2); t.Add(b + 3); t.Add(b + 1); }
         }
 
-        /// <summary>The ladder piling: a steel ladder on its east face down to the spit, and the low bracket on its north face.</summary>
-        static void BuildLadderPiling(Transform parent, Vector2 p, float bottom)
+        static Transform BuildLowBracket(Transform parent)
         {
-            var lad = new GameObject("Ladder").transform; lad.SetParent(parent);
-            float face = L.PilingRadius + 0.14f;
-            var basePos = new Vector3(p.x + face, 0, p.y);
-            float top = L.PilingTop, low = Bed(p.x + face + 0.4f, p.y) + 0.1f;
-            Cyl(lad, "Stile", new Vector3(basePos.x, low, p.y - 0.22f), new Vector3(basePos.x, top + 0.6f, p.y - 0.22f), 0.025f, Pal.Galv, false);
-            Cyl(lad, "Stile", new Vector3(basePos.x, low, p.y + 0.22f), new Vector3(basePos.x, top + 0.6f, p.y + 0.22f), 0.025f, Pal.Galv, false);
-            for (float y = low + 0.2f; y < top + 0.5f; y += 0.3f)
-                Cyl(lad, "Rung", new Vector3(basePos.x, y, p.y - 0.22f), new Vector3(basePos.x, y, p.y + 0.22f), 0.016f, Pal.Galv, false);
-            var vol = new GameObject("Ladder volume"); vol.transform.SetParent(lad);
-            vol.transform.position = new Vector3(basePos.x + 0.3f, (low + top) / 2 + 0.3f, p.y);
-            var bc = vol.AddComponent<BoxCollider>(); bc.isTrigger = true; bc.size = new Vector3(0.9f, top - low + 0.6f, 0.9f);
-            vol.layer = 2;
-            var ld = vol.AddComponent<Ladder>(); ld.Bottom = low; ld.Top = top + 0.25f; ld.Facing = Vector3.left;
-            // the ladder hangs on the piling's far side (it leads down to the spit), so from the float it is mounted with E
-            // and climbing up steps out onto the deck corner beside the piling (playtest 2026-12-02: there was no way on)
-            ld.ToFloat = true; ld.Exit = new Vector2(L.FloatHalfX - 0.45f, p.y - 0.75f);
-            MakeInteract(lad, Interactable.K.Ladder, 0, new Vector3(basePos.x + 0.06f, (low + top) / 2, p.y), new Vector3(0.5f, top - low, 0.8f));
-            // the low bracket: a galvanised shelf with a hazard-yellow saddle, on the north face at the low inlet height
             var seat = L.SeatLow;
-            var br = Prop("Bracket", parent, seat, 0f, BracketGreybox);
+            var br = Prop("Bracket", parent, seat, -90f, BracketGreybox);
             AlignSocket(br, "Seat", seat);
             br.name = "Bracket low";
-            MakeInteract(br, Interactable.K.BracketLow, 1, new Vector3(0, -0.6f, 0.15f), new Vector3(1.0f, 1.6f, 1.0f));
-            _lowBracket = br;
+            var foot = new Vector3(br.position.x, Bed(br.position.x, br.position.z) - .2f, br.position.z);
+            Cyl(br, "Low bracket stake", foot, br.position, .095f, Pal.Galv, false);
+            MakeInteract(br, Interactable.K.BracketLow, 1, new Vector3(0, -.54f, .15f), new Vector3(.84f, 1.20f, .74f));
+            return br;
         }
-        static Transform _lowBracket;
+
+        static void BuildDockLadder(Transform raft)
+        {
+            const float bottom = -2.55f, top = .25f;
+            var mount = new Vector3(L.DockLadder.x, 0, L.DockLadder.y);
+            var ladder = Prop("DockLadder", raft, mount, 0f, g =>
+            {
+                for (int j = 0; j < 9; j++)
+                    Box(g, "Tread", new Vector3(0, -.08f - j * .295f, .02f), new Vector3(.76f, .04f, .12f), Pal.Galv, false, null, true);
+                foreach (float x in new[] { -.38f, .38f })
+                {
+                    var end = new Vector3(x, .62f, .02f);
+                    Cyl(g, "Stile", g.TransformPoint(new Vector3(x, bottom, .02f)), g.TransformPoint(end), .034f, Pal.Galv, false);
+                    for (int j = 1; j <= 12; j++)
+                    {
+                        float a = j * Mathf.PI / 12;
+                        var next = new Vector3(x, .62f + .36f * Mathf.Sin(a), .02f - .36f * (1 - Mathf.Cos(a)));
+                        Cyl(g, "Handhold", g.TransformPoint(end), g.TransformPoint(next), .034f, Pal.Galv, false);
+                        end = next;
+                    }
+                    Cyl(g, "Deck anchor", g.TransformPoint(end), g.TransformPoint(new Vector3(x, .03f, end.z)), .034f, Pal.Galv, false);
+                }
+            });
+            var vol = new GameObject("Dock ladder climb volume");
+            vol.transform.SetParent(ladder, false);
+            vol.transform.localPosition = new Vector3(0, (bottom + top) * .5f, .50f);
+            var box = vol.AddComponent<BoxCollider>(); box.isTrigger = true; box.size = new Vector3(.92f, top - bottom, .9f);
+            vol.layer = 2;
+            var ld = vol.AddComponent<Ladder>();
+            ld.Bottom = bottom; ld.Top = top; ld.Facing = Vector3.back; ld.ToFloat = true;
+            ld.Exit = new Vector2(mount.x, mount.z - 1.08f);
+            vol.AddComponent<FloatLocal>();
+            MakeInteract(ladder, Interactable.K.Ladder, 0, new Vector3(0, -.75f, -.02f), new Vector3(.80f, 3.35f, .74f));
+        }
 
         // ================================================================ the float
 
@@ -431,7 +447,7 @@ namespace SLA.World
             float hx = L.FloatHalfX, hz = L.FloatHalfZ, th = L.FloatThickness;
             // pontoon body (cream steel) with a timber deck, a rubbing strake, collars round the pilings
             Box(f, "Pontoon", new Vector3(0, -th / 2 - 0.05f, 0), new Vector3(hx * 2, th - 0.1f, hz * 2), Pal.Cream, true, null, true);
-            Box(f, "Deck", new Vector3(0, -0.05f, 0), new Vector3(hx * 2 - 0.1f, 0.1f, hz * 2 - 0.1f), Pal.Timber, true, null, true);
+            h.Deck = Box(f, "Deck", new Vector3(0, -0.05f, 0), new Vector3(hx * 2 - 0.1f, 0.1f, hz * 2 - 0.1f), Pal.Timber, true, null, true).GetComponent<Collider>();
             for (float x = -hx + 0.3f; x < hx; x += 0.3f)
                 Box(f, "Deck seam", new Vector3(x, 0.002f, 0), new Vector3(0.015f, 0.004f, hz * 2 - 0.12f), Pal.TimberDark, false, null, true);
             foreach (int s in new[] { -1, 1 })
@@ -440,6 +456,11 @@ namespace SLA.World
                 Box(f, "Strake", new Vector3(0, -0.16f, s * (hz + 0.04f)), new Vector3(hx * 2, 0.14f, 0.1f), Pal.Rubber, false, null, true);
                 // a toe kerb along each long side
                 Box(f, "Kerb", new Vector3(s * (hx - 0.05f), 0.06f, 0), new Vector3(0.08f, 0.12f, hz * 2 - 0.2f), Pal.Hazard, true, null, true);
+                float rx = s * (hx - .08f);
+                for (float z = -hz + .4f; z <= hz - .3f; z += 1.6f)
+                    Box(f, "Stanchion", new Vector3(rx, .50f, z), new Vector3(.05f, 1f, .05f), Pal.Galv, false, null, true);
+                Box(f, "Rail", new Vector3(rx, 1f, 0), new Vector3(.06f, .06f, hz * 2 - .6f), Pal.Interact, true, null, true);
+                Box(f, "Rail mid", new Vector3(rx, .55f, 0), new Vector3(.04f, .04f, hz * 2 - .6f), Pal.Galv, true, null, true);
             }
             foreach (var p in L.Pilings)
             {
@@ -448,22 +469,15 @@ namespace SLA.World
                 var ring = Cyl(f, "Collar", c + new Vector3(0, -0.25f, 0) + f.position, c + new Vector3(0, 0.05f, 0) + f.position, L.PilingRadius + 0.09f, Pal.SteelDark, false);
                 ring.transform.SetParent(f, true);
             }
-            // a railing along the west side (the side away from the work)
-            for (float z = -hz + 0.4f; z <= hz - 0.3f; z += 1.6f)
-                Box(f, "Stanchion", new Vector3(-hx + 0.08f, 0.5f, z), new Vector3(0.05f, 1.0f, 0.05f), Pal.Galv, false, null, true);
-            Box(f, "Rail", new Vector3(-hx + 0.08f, 1.0f, 0), new Vector3(0.06f, 0.06f, hz * 2 - 0.6f), Pal.Interact, true, null, true);
-            Box(f, "Rail mid", new Vector3(-hx + 0.08f, 0.55f, 0), new Vector3(0.04f, 0.04f, hz * 2 - 0.6f), Pal.Galv, false, null, true);
-            // a swim ladder on the west side hanging into the water (reach the deck from the water while the sea is high)
-            var sl = new GameObject("Swim ladder").transform; sl.SetParent(f, false);
-            sl.localPosition = new Vector3(-hx - 0.12f, 0, 1.0f);
-            for (float y = -2.4f; y < 0.1f; y += 0.3f) Box(sl, "Rung", new Vector3(0, y, 0), new Vector3(0.04f, 0.035f, 0.5f), Pal.Galv, false, null, true);
-            Box(sl, "Stile", new Vector3(0, -1.15f, -0.25f), new Vector3(0.04f, 2.6f, 0.04f), Pal.Galv, false, null, true);
-            Box(sl, "Stile", new Vector3(0, -1.15f, 0.25f), new Vector3(0.04f, 2.6f, 0.04f), Pal.Galv, false, null, true);
-            var vol = new GameObject("Swim ladder volume"); vol.transform.SetParent(sl, false);
-            vol.transform.localPosition = new Vector3(-0.3f, -1.1f, 0);
-            var bc = vol.AddComponent<BoxCollider>(); bc.isTrigger = true; bc.size = new Vector3(0.9f, 2.8f, 0.9f); vol.layer = 2;
-            var ld = vol.AddComponent<Ladder>(); ld.Bottom = -2.5f; ld.Top = 0.25f; ld.Facing = Vector3.right;
-            vol.AddComponent<FloatLocal>();
+            BuildDockLadder(f);
+            foreach (int sx in new[] { -1, 1 })
+            foreach (int sz in new[] { -1, 1 })
+            {
+                var corner = L.DronePad + new Vector2(sx * 1.16f, sz * 1.08f);
+                var at = new Vector3(corner.x, .006f, corner.y);
+                Box(f, "Delivery pad stripe", at - sx * Vector3.right * .17f, new Vector3(.38f, .006f, .046f), Pal.Hazard, false, null, true);
+                Box(f, "Delivery pad stripe", at - sz * Vector3.forward * .17f, new Vector3(.046f, .006f, .38f), Pal.Hazard, false, null, true);
+            }
 
             // ---- the machines (forged props, greybox stand-ins otherwise); fronts face local +Z
             for (int i = 0; i < 2; i++)
@@ -522,7 +536,7 @@ namespace SLA.World
             AlignSocket(h.BracketHigh, "Seat", L.SeatHigh(L.DeckStart));
             h.BracketHigh.name = "Bracket high";
             MakeInteract(h.BracketHigh, Interactable.K.BracketHigh, 0, new Vector3(0, -0.45f, 0.15f), new Vector3(1.2f, 1.5f, 1.0f));
-            h.BracketLow = _lowBracket;
+            h.BracketLow = BuildLowBracket(h.Root);
             // the pump pad (where the heavy pump couples) and the recovery winch post
             var pad = new Vector3(L.PumpPad.x, 0, L.PumpPad.y);
             h.PumpPad = Box(f, "Pump pad", pad + new Vector3(0, 0.015f, 0), new Vector3(1.6f, 0.03f, 1.6f), Pal.Hazard, false, null, true).transform;

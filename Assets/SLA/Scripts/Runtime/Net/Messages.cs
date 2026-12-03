@@ -115,6 +115,10 @@ namespace SLA.Net
         public string Banner;             // the terminal's alert line ("" none)
         public sbyte Operator;            // the player clocked in on the active order by badge scan (-1 none)
         public string OperatorName;       // their name as the host printed it ("" none; old saves have none)
+        public HardwareWire[] Hardware;
+        public bool WorkstationLinked;
+        public int HardwareOrders, PublicRequests, Subscribers, PublicEarned;
+        public float PublicRequestTime;
     }
 
     /// <summary>Host -> all (15 Hz). Time = host clock (NetClock) for interpolation.</summary>
@@ -124,6 +128,7 @@ namespace SLA.Net
     {
         Grab, Drop, Throw, Latch, Hold, Accept, Buy, Overclock, CraneEnter, CraneInput, CraneLatch, CraneLeave, Ping, Winch, Dev,
         Badge,   // a badge scan at the contract terminal (the host checks reach, the presenting flag, the order)
+        HardwareGrab, HardwarePlace, HardwareReturn, HardwareLink
     }
 
     /// <summary>Guest (or host) -> host: something I did. Hold-type verbs repeat at 10 Hz while held.</summary>
@@ -133,6 +138,7 @@ namespace SLA.Net
     {
         Toast, Payout, Purchase, Refused, PrimeCaught, PrimeLost, Splutter, Clank, Splash, Yank, Couple, JobDone, RushFailed, Ping, Trip, Reveal, Finale,
         ClockIn,   // a badge scan made someone the order's operator (A = 1 new, 0 already)
+        DeliveryImpact, PublicPrompt
     }
 
     /// <summary>Host -> all (or one): cosmetic one-shots. Nothing persistent travels here.</summary>
