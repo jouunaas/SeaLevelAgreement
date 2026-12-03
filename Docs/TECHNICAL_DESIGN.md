@@ -71,7 +71,8 @@ Thalassophobia's `UnderwaterPresentation` set globals the surface shader needs. 
 `_ThalUnderwater 0`, `_ThalNearSurface 0`, `_ThalWaterExtinction (0.30, 0.085, 0.07)` (about three times
 Thalassophobia's open water, so the basin reads teal), caustics 1.1 / 1.6, `_ThalSunDir`, `_ThalOvercast 0`. The
 renderer copies depth **after opaques** (Thalassophobia copied after transparents and relied on SSAO pulling the copy
-early).
+early). Since 2026-12-03 the SSAO takes its normals from a DepthNormals prepass (`Renderer.asset`, `Source: 1`), and
+the depth texture comes from that prepass: every opaque shader needs a DepthNormals pass to be in it.
 
 **The gameplay surface is not the visual surface.** `HarbourSim.Sea` is a wave-free mean level that only the host
 changes, and only by draining. The visual ocean is `Ocean.SeaLevel = Sea` plus FFT waves. Inlet submersion, the

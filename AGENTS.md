@@ -67,6 +67,16 @@ unshaped castmesh's rest places, Blender axes): the graft applies the shape and 
 `Founder.paint.png` next to `Founder.fbx`; `CharacterImport` reads both. The paid Voxel Heat Diffuse `vhd.exe` is called
 where the owner installed it and is never copied.
 
+The founder's look (2026-12-03): the `FND_*` materials are on `SLA/Character` (`Assets/SLA/Shaders/Character.shader`:
+wrap light, warm scatter at the terminator, saturated shade, rim, a contact shadow under the head), not on
+`SLA/Stylized`. The per-material values live in one place, `Game/FounderLook.cs`, used by `CharacterImport` and by the
+Creator's materials: change the look there, then build (the import rewrites `FND_*.mat`). `FounderActor.FitHead` fits
+the head sphere for the contact shadow from the mesh (so `Founder.fbx` imports readable) and `PushLook` sends it as
+`_HeadOcc` each tick. The founder's vertex AO is its own bake in `forge_founder.py` (`ao` + `smooth_ao`), not the prop
+bake: the prop bake's short grazing rays read the Tripo mesh's lumps as dirt. The renderer's SSAO takes its normals
+from the DepthNormals pass (`Renderer.asset`, `Source: 1`): with depth-reconstructed normals every smooth mesh gets
+per-triangle facets. A shader that draws opaque geometry here needs a DepthNormals pass.
+
 Gotchas found while building it: bash heredocs with apostrophes in the body break (`unexpected EOF`): write edit
 scripts to a file and run them with `py -3.11`. `python` is not on PATH; use `py -3.11`. Vertex colours must be
 converted with `Color.linear` (Linear project). A bot's one-frame key press must survive one `Update`.

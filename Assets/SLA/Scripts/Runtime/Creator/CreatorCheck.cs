@@ -177,6 +177,14 @@ namespace SLA.Creator
             // ---- Materials, Paint, Shape (slice 5): a live edit each, and Save's round trip with the file's own bytes put back
             SetTab(MatTab); yield return Frames(6);
             Check(_matNames.Count >= 5 && _faceGo != null, "Materials: the tab lists the founder's materials (" + _matNames.Count + ": " + string.Join(" ", _matNames) + ")");
+            {
+                int onLook = 0, slots = 0; foreach (var m in FounderMaterials()) { if (!m.name.StartsWith("FND_", StringComparison.Ordinal) || m.name.StartsWith("FND_CardPrint", StringComparison.Ordinal)) continue; slots++; if (m.shader && m.shader.name == FounderLook.ShaderName) onLook++; }
+                var ho = _faceActor != null ? _faceActor.HeadOccluder : Vector4.zero;
+                var cols = _fMesh != null ? _fMesh.colors : null; float aoMin = 1, aoSum = 0; if (cols != null) foreach (var c in cols) { aoMin = Mathf.Min(aoMin, c.r); aoSum += c.r; }
+                Check(slots > 10 && onLook == slots && ho.w > 0.12f && ho.w < 0.45f && cols != null && cols.Length > 0 && aoMin < 0.9f,
+                      string.Format(inv, "Materials: the game's look in the Creator: {0} of {1} on {2}; head sphere radius {3:0.000} m at height {4:0.00} m; baked AO on the mesh (mean {5:0.00}, min {6:0.00})",
+                                    onLook, slots, FounderLook.ShaderName, ho.w, ho.y, cols != null && cols.Length > 0 ? aoSum / cols.Length : 1f, aoMin));
+            }
             string mn = _matNames.Find(x => !Tinted.Contains(x) && x.Contains("Shorts")) ?? _matNames.Find(x => !Tinted.Contains(x));
             if (mn != null)
             {

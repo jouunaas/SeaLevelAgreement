@@ -193,6 +193,7 @@ namespace SLA.Game
                 }
             }
             _mpb = new MaterialPropertyBlock();
+            FitHead();
             _blinkAt = Time.time + (float)_rng.NextDouble() * 3.5f + 0.4f;
             _phase = (float)_rng.NextDouble() * 10f;
             _breath = (float)_rng.NextDouble() * 6f;
@@ -469,6 +470,59 @@ namespace SLA.Game
             Compose(hipOffset);
             ApplyShapes();
             PlaceBadge();
+            PushLook();
+        }
+
+        // ================================================================ the head's contact shadow (SLA/Character _HeadOcc)
+        static readonly int HeadOccId = Shader.PropertyToID("_HeadOcc");
+        static readonly Dictionary<Mesh, Vector4> HeadFits = new Dictionary<Mesh, Vector4>();
+        Vector4 _headFit;   // the sphere under the head: its centre in the Head joint's space, its radius in the model's (w 0: none)
+        /// <summary>The head's sphere in the world (xyz, radius; w 0: none): tests and the Creator.</summary>
+        public Vector4 HeadOccluder { get; private set; }
+
+        /// <summary>A sphere for the lower head, from the skin the Head and Jaw joints carry (the model at rest): as wide as
+        /// the head, sitting on its lowest point. The shader darkens what looks up at it (collar, shoulders, chest).</summary>
+        void FitHead()
+        {
+            _headFit = Vector4.zero;
+            var mesh = _body ? _body.sharedMesh : null;
+            if (!mesh || _skinSlot < 0 || !mesh.isReadable) return;
+            if (HeadFits.TryGetValue(mesh, out _headFit)) return;
+            var head = _t[(int)J.Head]; var bones = _body.bones;
+            int hi = Array.IndexOf(bones, head), ji = Array.IndexOf(bones, _t[(int)J.Jaw]);
+            if (hi >= 0)
+            {
+                var vs = mesh.vertices; var bw = mesh.boneWeights; var bind = mesh.bindposes;
+                var toModel = transform.worldToLocalMatrix * head.localToWorldMatrix * bind[hi];
+                bool any = false; Vector3 lo = Vector3.zero, up = Vector3.zero;
+                foreach (int v in mesh.GetTriangles(_skinSlot))
+                {
+                    int b = bw[v].boneIndex0; if (b != hi && b != ji) continue;
+                    var p = toModel.MultiplyPoint3x4(vs[v]);
+                    if (!any) { lo = up = p; any = true; } else { lo = Vector3.Min(lo, p); up = Vector3.Max(up, p); }
+                }
+                if (any)
+                {
+                    float r = 0.25f * ((up.x - lo.x) + (up.z - lo.z)) * 0.95f;
+                    var c = new Vector3((lo.x + up.x) * 0.5f, lo.y + r, (lo.z + up.z) * 0.5f);
+                    var inHead = head.InverseTransformPoint(transform.TransformPoint(c));
+                    _headFit = new Vector4(inHead.x, inHead.y, inHead.z, r);
+                }
+            }
+            HeadFits[mesh] = _headFit;
+        }
+
+        /// <summary>This frame's head sphere to the body's materials. The skin and polo slots carry their own blocks (the
+        /// player's colours), so it goes into those too. Tick calls it; the Creator calls it where it poses the model itself.</summary>
+        public void PushLook()
+        {
+            if (!_body || _headFit.w <= 0) { HeadOccluder = Vector4.zero; return; }
+            var c = _t[(int)J.Head].TransformPoint(new Vector3(_headFit.x, _headFit.y, _headFit.z));
+            var v = new Vector4(c.x, c.y, c.z, _headFit.w * transform.lossyScale.y);
+            HeadOccluder = v;
+            _mpb.Clear(); _body.GetPropertyBlock(_mpb); _mpb.SetVector(HeadOccId, v); _body.SetPropertyBlock(_mpb);
+            if (_skinSlot >= 0) { _mpb.Clear(); _body.GetPropertyBlock(_mpb, _skinSlot); _mpb.SetVector(HeadOccId, v); _body.SetPropertyBlock(_mpb, _skinSlot); }
+            if (_poloSlot >= 0) { _mpb.Clear(); _body.GetPropertyBlock(_mpb, _poloSlot); _mpb.SetVector(HeadOccId, v); _body.SetPropertyBlock(_mpb, _poloSlot); }
         }
 
         // ================================================================ poses as data (the Creator's Animate tab)

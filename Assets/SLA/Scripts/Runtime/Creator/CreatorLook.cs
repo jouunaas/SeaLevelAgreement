@@ -74,7 +74,7 @@ namespace SLA.Creator
             if (_faceActor == null) return;
             foreach (var d in _mkDots) if (d && d.activeSelf) d.SetActive(false);
             if (_tab == MatTab) { FounderStill(_faceActor); _faceActor.FaceOverride = null; _faceActor.Expression = Expr.Deadpan; _faceActor.Tick(Time.deltaTime, false); return; }
-            FounderToRest();
+            FounderToRest(); _faceActor.PushLook();   // (no Tick at rest: the head's contact shadow still needs its place)
             if (!FounderEditable) { _hover = false; return; }
             _hover = !overUi && _view == 0 && FounderRay(_cam.ScreenPointToRay(Input.mousePosition), out _lookRest, out _hitWorld, out _hitNormal);
             if (_tab == PaintTab) PaintUpdate(overUi, alt); else ShapeUpdate(overUi, alt);
@@ -176,7 +176,7 @@ namespace SLA.Creator
             {
                 _matOv[n] = new MatDef { c = new Color(r, g, b), smooth = sm, metal = me, grime = gr }; _matDirty = true; MatApply();
             }
-            GUILayout.Label("Colours are as you see them (sRGB). Grime: the game's mottling and creases, darker in the folds.", _sSmall);
+            GUILayout.Label("Colours are as you see them (sRGB). Grime: darkens the creases and folds.", _sSmall);
             GUILayout.BeginHorizontal();
             GUI.enabled = _matOv.ContainsKey(n);
             if (GUILayout.Button("Drop this override", _sBtn)) { _matOv.Remove(n); _matDirty = true; MatApply(); }

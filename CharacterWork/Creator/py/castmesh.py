@@ -72,6 +72,10 @@ def write(out, arm, meshes, ident, mats=None, rigid_default="Head"):
         UVL = []
         for lay in me.uv_layers[:2]:
             U = np.empty(nL * 2, np.float32); lay.data.foreach_get("uv", U); UVL.append((lay.name, U.reshape(-1, 2)))
+        ca = me.color_attributes.get("Col")
+        if ca is not None and ca.domain == "CORNER" and len(ca.data) == nL:   # (the founder's baked AO, linear: CastModelFile makes mesh.colors of the two)
+            C = np.empty(nL * 4, np.float32); ca.data.foreach_get("color", C); C = C.reshape(-1, 4)
+            UVL.append(("__col_rg", C[:, :2].copy())); UVL.append(("__col_ba", C[:, 2:].copy()))
         K = np.concatenate([lv[:, None].astype(np.float64)] + [u for _, u in UVL] + [np.round(CN, 4)], 1)
         K[:, 1:] = np.round(K[:, 1:], 5)
         _, first, inv = np.unique(K, axis=0, return_index=True, return_inverse=True)

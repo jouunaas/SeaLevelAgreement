@@ -41,7 +41,7 @@ Brief: `Claude_Founder_Character.md`. Test results: [Tests](#tests-and-what-they
 | Donor (NUP\…) | Here | Adaptation |
 |---|---|---|
 | `MokkiWeekend\CharacterWork\Creator\py\head_rig.py` (geodesic jaw share, rig helpers), `char_export.py` (FBX settings), `head_jawcheck` / `head_lidcheck` / `body_bendcheck` (review idea) | `Tools/CharacterForge/` | jaw share also fades out towards the neck (the bean has no chin line); eyes, lids, tooth, tongue and the mouth cavity built for this mesh; garments carry the limb weights inside them (`transfer_inside`); neck tucked into the collar |
-| `MokkiWeekend\Assets\Characters\Cast\Editor\CastSetup.cs` | `Editor/CharacterImport.cs` | same import settings; adds FND materials on `SLA/Stylized` (two-sided: the export has single-sided garment edges), the prefab, and a check against the forge's manifest |
+| `MokkiWeekend\Assets\Characters\Cast\Editor\CastSetup.cs` | `Editor/CharacterImport.cs` | same import settings; adds FND materials on `SLA/Character` (since 2026-12-03, values from `Game/FounderLook.cs`; two-sided: the export has single-sided garment edges), the prefab, and a check against the forge's manifest |
 | `MokkiWeekend\Assets\Characters\Cast\Runtime\CastActor.cs` | `Game/FounderActor.cs` | its look numbers (eyes lead, head follows, chest a quarter), saccades, blink timing and speech-to-jaw shaping; new: the neck takes 0.8 of the head turn (the collar follows the neck), layered locomotion / hands / face / badge for this rig, expression presets, attention with hold and release |
 | `Thalassophobia\Assets\Thal\Scripts\Runtime\Net\VoiceChat.cs`, `VoiceMeter.cs` | `Net/VoiceChat.cs`, `Net/VoiceMeter.cs` | legacy Input (V), SLA ids, no radio/underwater filters, the meter's sample rate passed in, a main-thread meter fallback, a synthetic speech feed for tests, mute per crewmate |
 | `Thalassophobia\Assets\Thal\Scripts\Runtime\Net\SteamService.cs` + `Assets\com.rlabrecque.steamworks.net\` (2025.164.1) | `Net/SteamService.cs` + the same package | only auth tickets (host validates), persona names and avatars; Valve's public test app id 480; off in every automated run. No lobby, relay or rich presence |
@@ -49,6 +49,12 @@ Brief: `Claude_Founder_Character.md`. Test results: [Tests](#tests-and-what-they
 | MoneyBin `props_build.py` AO via `sla_forge.py` (BIC `forge_b_lib.py`) | `Tools/PropForge/forge_hat_*.py` + `hat_fit.py` | new: a crown fitted to the founder's real head (rays from inside the dome, smoothing, never inside the skin), built in the Hat socket's space so the catalog fit is identity |
 
 ## How it works (one paragraph each)
+
+**Look.** The `FND_*` materials are on `SLA/Character` (`Shaders/Character.shader`): wrap light with a warm scatter
+at the terminator, shade that keeps its colour, a rim, the baked vertex AO, and a contact shadow from a sphere fitted
+to the lower head (`FounderActor.FitHead`, sent as `_HeadOcc` by `PushLook`). `Game/FounderLook.cs` holds the values
+per kind of material and is shared with the Character Creator. The AO is the founder's own bake in
+`forge_founder.py` (`ao`, `smooth_ao`). See HANDOFF, "The founder's look".
 
 **Rig.** 34 joints (`Founder.rig.json`), Generic, no Animator. `FounderActor` poses every joint in code each frame,
 parents first, each rotation expressed in a named frame (arms in the chest's, legs in the hips', face in the head's),

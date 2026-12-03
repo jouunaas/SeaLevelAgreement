@@ -55,6 +55,13 @@ namespace SLA.Dev
             yield return WaitFor(() => G.V.FounderOf(GuestId) != null, 10);
             var f = G.V.FounderOf(GuestId);
             if (!Check("guest_is_a_founder", f && f.Ok, f ? f.Describe() : "no founder for player 1")) yield break;
+            {   // the character shader and the head's contact-shadow sphere (SLA/Character, FounderLook; the mesh must be readable for the fit)
+                var smr = f.GetComponentInChildren<SkinnedMeshRenderer>(); int onLook = 0, slots = 0;
+                if (smr) foreach (var m in smr.sharedMaterials) { if (!m || m.name.StartsWith("FND_CardPrint")) continue; slots++; if (m.shader && m.shader.name == FounderLook.ShaderName) onLook++; }
+                var ho = f.HeadOccluder;
+                Check("founder_character_look", slots > 10 && onLook == slots && ho.w > 0.12f && ho.w < 0.45f && ho.y > f.transform.position.y + 1.0f,
+                      $"{onLook} of {slots} materials on {FounderLook.ShaderName}; head sphere radius {ho.w:0.000} m at height {ho.y - f.transform.position.y:0.00} m");
+            }
             var instance = f.GetEntityId();
 
             // identity: written by the host after validating the guest's (fixture) ticket, never the guest's claim

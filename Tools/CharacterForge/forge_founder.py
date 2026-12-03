@@ -999,10 +999,81 @@ def paint_uvs(body):
 
 
 def ao(body):
-    """Per-vertex AO (the SLA forge's, from MoneyBin props_build.bake_ao) into 'Col', which SLA/Stylized multiplies."""
-    sys.path.insert(0, os.path.join(ROOT, "Tools", "PropForge"))
-    import sla_forge
-    sla_forge.bake_ao([body], rays=24, dist=0.12, strength=0.7)
+    """Per-vertex AO into 'Col' (rgb), which SLA/Character multiplies. (2026-12-03) The prop forge's bake
+    (sla_forge.bake_ao: 24 rays from 4 mm off the surface, grazing rays included) read the source's small lumps as
+    occlusion: the head's open skin averaged 0.74 with steps of up to 16% between neighbouring points, and the cheeks
+    looked faceted and dirty in the game. This bake is the character's own: rays start above the lumps, grazing rays are
+    left out, near things count more than far ones; then it is smoothed over the surface and levelled."""
+    from mathutils.bvhtree import BVHTree
+    me = body.data
+    mw = body.matrix_world
+    nm = mw.to_3x3().inverted().transposed()
+    verts = [mw @ v.co for v in me.vertices]
+    tree = BVHTree.FromPolygons(verts, [list(p.vertices) for p in me.polygons])
+    rays, dist, strength, min_cos, lift = 192, 0.12, 0.7, 0.3, 0.008
+    rng = np.random.default_rng(3)
+    D = rng.normal(size=(rays, 3)); D /= np.linalg.norm(D, axis=1)[:, None]
+    D = [Vector(d) for d in D]
+    out = np.ones(len(me.vertices))
+    for v in me.vertices:
+        n = (nm @ v.normal).normalized()
+        org = verts[v.index] + n * lift
+        hit = tot = 0.0
+        cast = inside = 0
+        for d in D:
+            c = d.dot(n)
+            if c <= min_cos:
+                continue
+            tot += c; cast += 1
+            h = tree.ray_cast(org, d, dist)
+            if h[0] is None:
+                continue
+            hit += c * (1.0 - 0.6 * h[3] / dist)
+            if h[1].dot(d) > 0:
+                inside += 1
+        a = 1.0 if cast and inside == cast else 1.0 - hit / max(tot, 1e-6)
+        out[v.index] = 1.0 - (1.0 - max(0.0, min(1.0, a))) * strength
+    col = me.color_attributes.get("Col") or me.color_attributes.new("Col", "BYTE_COLOR", "CORNER")
+    lv = np.empty(len(me.loops), np.int64); me.loops.foreach_get("vertex_index", lv)
+    C = np.ones((len(me.loops), 4), np.float32); C[:, 0] = C[:, 1] = C[:, 2] = out[lv]
+    col.data.foreach_set("color", C.reshape(-1))
+    me.color_attributes.active_color = col
+    try:
+        me.color_attributes.render_color_index = me.color_attributes.find("Col")
+    except Exception:  # noqa: BLE001
+        pass
+    log("ao baked: %d rays, from %.0f mm off the surface, mean %.2f" % (rays, lift * 1000, out.mean()))
+    smooth_ao(body)
+
+
+def smooth_ao(body, sigma=0.015, passes=24):
+    """The baked AO per point, blurred over the surface by about `sigma` metres whatever the mesh's density (the head
+    is dense and lumpy, the body coarse): the creases stay, the point-to-point steps go. Then levelled so open skin is 1."""
+    me = body.data
+    col = me.color_attributes.get("Col")
+    if col is None or col.domain != "CORNER":
+        return
+    nL, nV = len(me.loops), len(me.vertices)
+    C = np.empty(nL * 4, np.float32); col.data.foreach_get("color", C); C = C.reshape(-1, 4)
+    lv = np.empty(nL, np.int64); me.loops.foreach_get("vertex_index", lv)
+    a = np.zeros(nV); cnt = np.zeros(nV)
+    np.add.at(a, lv, C[:, 0]); np.add.at(cnt, lv, 1); a /= np.maximum(cnt, 1)
+    E = np.empty(len(me.edges) * 2, np.int64); me.edges.foreach_get("vertices", E); E = E.reshape(-1, 2)
+    P = np.empty(nV * 3, np.float64); me.vertices.foreach_get("co", P); P = P.reshape(-1, 3)
+    w = 1.0 / np.maximum(((P[E[:, 0]] - P[E[:, 1]]) ** 2).sum(1), 1e-8)          # 1 / length^2: diffusion in metres
+    W = np.zeros(nV); np.add.at(W, E[:, 0], w); np.add.at(W, E[:, 1], w)
+    step = np.minimum(0.6, (sigma * sigma / passes) * W)                           # (explicit, clamped where the mesh is fine)
+    before = np.abs(a[E[:, 0]] - a[E[:, 1]])
+    for _ in range(passes):
+        s = np.zeros(nV); np.add.at(s, E[:, 0], w * a[E[:, 1]]); np.add.at(s, E[:, 1], w * a[E[:, 0]])
+        a = np.where(W > 0, a + step * (s / np.maximum(W, 1e-12) - a), a)
+    top = max(0.5, float(np.percentile(a, 80)))
+    a = np.clip(a / top, 0.0, 1.0)
+    after = np.abs(a[E[:, 0]] - a[E[:, 1]])
+    C[:, 0] = C[:, 1] = C[:, 2] = a[lv].astype(np.float32); C[:, 3] = 1.0
+    col.data.foreach_set("color", C.reshape(-1))
+    log("ao smoothed over %.0f mm: neighbour steps mean %.3f -> %.3f, 90th %.3f -> %.3f; open surface was %.2f, now 1; mean %.2f" %
+        (sigma * 1000, before.mean(), after.mean(), np.percentile(before, 90), np.percentile(after, 90), top, a.mean()))
 
 
 # ================================================================================================= manifest + export

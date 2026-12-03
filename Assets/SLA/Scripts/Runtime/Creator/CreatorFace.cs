@@ -118,13 +118,10 @@ namespace SLA.Creator
         static Material FaceMaterial(string key, Dictionary<string, (Color c, float smooth)> mats)
         {
             string n = key.Substring(key.IndexOf('|') + 1); int dot = n.IndexOf('.'); if (dot > 0) n = n.Substring(0, dot);
-            var m = new Material(World.Pal.Shader) { name = "Creator " + n };
+            // (the game's own look: SLA/Character with FounderLook's values per material, as CharacterImport makes FND_*.mat)
+            var m = new Material(FounderLook.Shader ? FounderLook.Shader : World.Pal.Shader) { name = n };   // (the game's own names: FounderActor finds the skin, polo and card slots by them)
             var (c, sm) = mats.TryGetValue(n, out var v) ? v : (new Color(0.58f, 0.86f, 0.72f), 0.38f);
-            m.SetColor("_BaseColor", c);
-            if (m.HasProperty("_Smoothness")) m.SetFloat("_Smoothness", sm);
-            if (m.HasProperty("_AO")) m.SetFloat("_AO", 0f);
-            if (m.HasProperty("_Grime")) m.SetFloat("_Grime", 0f);
-            if (m.HasProperty("_Marks")) m.SetFloat("_Marks", 0f);
+            FounderLook.Apply(m, n, c, 0f, sm, 0f);
             return m;
         }
 

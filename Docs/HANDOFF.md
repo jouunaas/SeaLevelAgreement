@@ -111,6 +111,44 @@ first: the forge's founders bent badly. The plan, the donor map and every change
   field). Painting the face's weights with the brush is not possible: the jaw's share is tuned by three values. Topology (adding or removing faces) goes through Blender:
   the Creator re-imports the edited mesh and re-applies saved weights by nearest point.
 
+## The founder's look (2026-12-03)
+
+The owner asked for three steps toward a premium look, one at a time: 1 a character shader pass, 2 eyebrows and a
+real mouth, 3 secondary motion. **Step 1 is done; 2 and 3 are not started.**
+
+- **What changed for the eye:** soft warm falloff into shade instead of a hard grey terminator, a light rim on
+  the shadow side and limb edges, a contact shadow under the chin and collar, and the faceted chin, lid smudges and
+  "dirt" on the skin are gone. Before/after sheets: `Docs/evidence/founder-look/1..5_*.png` (before = the 18:57
+  pass, after = 19:44, same cameras).
+- **Shader:** `Assets/SLA/Shaders/Character.shader` (`SLA/Character`), for the founder's `FND_*` materials only. It
+  keeps Stylized's fog, shadow dither and paint layer and drops the world mottling and waterline marks. The values
+  per kind of material (skin, cloth, hard, eye, mouth, tooth) are in `Game/FounderLook.cs`.
+- **Contact shadow:** `FounderActor.FitHead` fits a sphere to the lower head (skin vertices on Head/Jaw; 0.268 m at
+  1.62 m) and `PushLook` passes it as `_HeadOcc`; the shader darkens what faces it. `Founder.fbx` is imported
+  readable for this.
+- **Where the dirt came from** (three causes, the last the largest):
+  1. the prop AO bake on a lumpy mesh (head skin mean 0.74, neighbour steps p90 0.158). The founder now has its own
+     bake in `forge_founder.py`: 192 rays from 8 mm off the surface, grazing rays skipped, then a 15 mm diffusion
+     (mean 0.84, p90 0.065). Geometry, weights, shapes and bones are bit-identical to before;
+  2. shadow-map self-shadow at the terminator, which also blacked out the wrap light. The shader reads the shadow
+     map a little toward the light, further at the terminator;
+  3. the renderer's SSAO rebuilt normals from depth, so every triangle was flat and the chin came out faceted.
+     `Assets/SLA/Settings/Renderer.asset` now has `Source: 1` (DepthNormals). **This is a global setting**: every
+     smooth-shaded mesh gets smooth SSAO. Unity rewrote two prefilter flags in `URP.asset` as a consequence. The
+     harbour frames look the same (sheet 4). It is also faster: `bench --visible` (1920x1080, GTX 1660) gave GPU p50
+     10.2 / 11.5 ms (deck / quay) with DepthNormals, 14.4 / 15.4 ms with the old setting, 9.8 / 12.5 ms with
+     DepthNormals again (`Captures/bench-vis-normals`, `-depth`, `-normals2`). The depth texture the sea reads now
+     comes from that prepass, so an opaque shader without a DepthNormals pass would be missing from it.
+- **The Creator shows the same thing:** its founder materials use `FounderLook` too, and the castmesh carries the
+  baked AO (`castmesh.py` writes the colour layer as two extra UV layers, `CastModelFile` reads them back).
+- **Checked:** the end pass on the final code: build OK, Creator check PASS (49; new: "Materials: the game's look in
+  the Creator"), props 249/0, founder 71/0 (new: `founder_character_look`), 0 exceptions. Frames looked at.
+- **A trade-off:** reading the shadow map toward the light also thins shadows that near things cast on the founder
+  (a cap's brim on the forehead, an arm across the chest) by up to 17 cm at the terminator.
+- **Left:** a faint fine weave on skin in close-ups is the SSAO's interleaved-gradient noise (`AOMethod: 1`);
+  blue noise would remove it and is another global renderer change, not made. Hats stay on `SLA/Stylized`. The
+  mouth-corner dent is shaded softer but still there (step 2).
+
 ## The vertical slice (2026-12-02)
 
 State of the slice on 2026-12-02. The vertical slice is built and a bot plays it end to end without dev commands (solo). Co-op is
@@ -350,8 +388,11 @@ present frames the way a visible one does, and the GPU time reads n/a.
 About 715 frames a second, no frame over 33 ms. Garbage collections: 100 and 69 in 15 s; the managed heap stays near
 4-5 MB. Three runs today gave p50 1.1-1.4 ms and a worst frame of 3.5-14 ms.
 
-Still to do, with the owner's go-ahead: `bash Tools/sla.sh bench --visible` (a muted window on screen) and a 4-player
-version.
+**Visible window, 2026-12-03** (`bash Tools/sla.sh bench <dir> --visible`, 1920x1080, cap off, the build with the
+founder's look): deck p50 10.5-11.0 ms (99-103 fps), quay p50 12.1-13.1 ms (81-86 fps), GPU-bound (GPU p50 9.8-12.5
+ms), one frame over 33 ms in two of three runs. These are the first figures from a presented window.
+
+Still to do: a 4-player version.
 
 ## Known defects and limits
 
@@ -376,7 +417,8 @@ version.
   and the slack red hose zig-zags once the sea is far down (visible in `finale_mark.png`).
   (The white stripe across the crane post is the old-waterline salt mark: the crane stood in the sea up to there.)
 - **The founder**: see [FOUNDER.md](FOUNDER.md#not-verified-and-known-defects) (live Steam, real microphones and
-  two PCs are not verified; a small dent at one mouth corner).
+  two PCs are not verified; a small dent at one mouth corner). A faint SSAO weave shows on skin in close-ups (see
+  [The founder's look](#the-founders-look-2026-12-03)).
 - **The Character Creator** has all eight tabs (CREATOR_PORT slices 1-5). It was driven by its scripted check, not yet by
   the owner's mouse. The face's weights are three values, not a brush. Hold poses don't play in the game yet (no emote
   input). Materials, paint and shape were installed once with real edits and seen in the game, then removed:
@@ -385,6 +427,10 @@ version.
 - Not built (paper only): stages 3-5, gamepad, Steam lobbies and invites, more than one save slot.
 
 ## Tooling notes updated in the parent folder
+
+2026-12-03 (the founder's look): `..\TOOL_GUIDE.md` gained three character-shading lessons (SSAO normals from depth
+facet smooth meshes; shadow-map self-shadow kills wrap light; a lumpy mesh needs its own vertex AO bake) and
+`..\TOOL_CATALOG.md` a row for the character shader. `py -3.11 Tooling/update_inventory.py` was re-run.
 
 2026-12-03 (the Character Creator): `..\TOOL_GUIDE.md` now describes the ported Creator (launch, tabs, graft, the
 scripted check) with its lessons (weight the joints the game turns, graft rather than replace a working rig, a URP

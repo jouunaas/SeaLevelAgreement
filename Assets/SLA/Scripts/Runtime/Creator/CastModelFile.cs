@@ -102,7 +102,10 @@ namespace SLA.Creator
                 int n = md.pos.Length;
                 var mesh = new Mesh { name = md.name, indexFormat = n > 65535 ? IndexFormat.UInt32 : IndexFormat.UInt16 };
                 mesh.vertices = md.pos; mesh.normals = md.nrm;
-                for (int u = 0; u < md.uvs.Count && u < 4; u++) mesh.SetUVs(u, md.uvs[u].uv);
+                // UV sets in order; "__col_rg" + "__col_ba" are the vertex colour (the founder's baked AO), carried as two layers
+                int ch = 0; Vector2[] crg = null, cba = null;
+                foreach (var (un, uv) in md.uvs) { if (un == "__col_rg") crg = uv; else if (un == "__col_ba") cba = uv; else if (ch < 4) mesh.SetUVs(ch++, uv); }
+                if (crg != null && cba != null) { var cols = new Color[n]; for (int i = 0; i < n; i++) cols[i] = new Color(crg[i].x, crg[i].y, cba[i].x, cba[i].y); mesh.colors = cols; }
                 var bw = new BoneWeight[n];
                 for (int i = 0; i < n; i++)
                 {

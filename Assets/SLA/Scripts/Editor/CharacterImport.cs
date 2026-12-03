@@ -35,7 +35,8 @@ namespace SLA.EditorTools
             mi.optimizeGameObjects = false;                       // the game drives the joints by name
             mi.importBlendShapes = true; mi.importBlendShapeNormals = ModelImporterNormals.Calculate;
             mi.importNormals = ModelImporterNormals.Import; mi.importTangents = ModelImporterTangents.CalculateMikk; mi.normalSmoothingAngle = 180;
-            mi.isReadable = false; mi.globalScale = 1; mi.useFileScale = true; mi.bakeAxisConversion = false;
+            mi.isReadable = true;                                 // (FounderActor fits the head's contact-shadow sphere from the mesh)
+            mi.globalScale = 1; mi.useFileScale = true; mi.bakeAxisConversion = false;
             mi.meshCompression = ModelImporterMeshCompression.Off;
             mi.importVisibility = false; mi.importCameras = false; mi.importLights = false;
             mi.materialImportMode = ModelImporterMaterialImportMode.ImportStandard; mi.materialLocation = ModelImporterMaterialLocation.InPrefab;
@@ -47,7 +48,8 @@ namespace SLA.EditorTools
         {
             if (!AssetDatabase.IsValidFolder(Folder)) return;
             if (!AssetDatabase.IsValidFolder(Prefabs)) AssetDatabase.CreateFolder(ProjectSetup.Res, "Characters");
-            var shader = Shader.Find("SLA/Stylized");
+            var shader = FounderLook.Shader;   // (SLA/Character: the look of each material is FounderLook's, shared with the Creator)
+            if (shader == null) { Debug.LogError("CharacterImport: the shader " + FounderLook.ShaderName + " is missing"); return; }
             foreach (var json in Directory.GetFiles(Folder, "*.materials.json"))
             {
                 var fbx = json.Replace('\\', '/').Replace(".materials.json", ".fbx");
@@ -72,19 +74,8 @@ namespace SLA.EditorTools
                     if (m == null) { m = new Material(shader); AssetDatabase.CreateAsset(m, path); }
                     if (m.shader != shader) m.shader = shader;
                     var d = kv.Value;
-                    m.SetColor("_BaseColor", new Color(d.color[0], d.color[1], d.color[2], 1));   // sRGB in, Unity linearises
-                    m.SetFloat("_Metallic", d.metallic);
-                    m.SetFloat("_Smoothness", d.smoothness);
-                    m.SetFloat("_Grime", d.grime);
-                    m.SetFloat("_Marks", 0);           // people are never marked by the start waterline
-                    m.SetFloat("_Cull", 0);            // two-sided: the source mesh has single-sided garment edges and inward faces (Blender draws both sides)
-                    m.SetFloat("_AO", 0.85f);
-                    bool skin = kv.Key == "FND_Skin";
-                    m.SetFloat("_Wrap", skin ? 0.55f : 0.35f);   // soft, a little subsurface-ish on the bean
-                    m.SetFloat("_Sheen", skin ? 0.35f : kv.Key == "FND_Polo" ? 0.3f : 0.2f);
-                    m.SetColor("_EmissionColor", Color.black);
+                    FounderLook.Apply(m, kv.Key, new Color(d.color[0], d.color[1], d.color[2], 1), d.metallic, d.smoothness, d.grime);   // sRGB in, Unity linearises
                     m.SetTexture("_PaintMap", paint); m.SetFloat("_Paint", paint ? 1f : 0f);
-                    m.enableInstancing = true;
                     EditorUtility.SetDirty(m);
                     var sid = new AssetImporter.SourceAssetIdentifier(typeof(Material), kv.Key);
                     if (!existing.TryGetValue(sid, out var cur) || cur != m) { mi.AddRemap(sid, m); changed = true; }
@@ -162,7 +153,7 @@ namespace SLA.EditorTools
                     line(tris == rig.triangles, $"{name} triangles {tris} (forge {rig.triangles}), vertices {mesh.vertexCount} (forge {rig.vertices}, split by normals/UVs)");
                     line(mesh.HasVertexAttribute(UnityEngine.Rendering.VertexAttribute.Color), $"{name} vertex AO present");
                     var mats = smr[0].sharedMaterials;
-                    bool ok = mats.Length == rig.materials.Length && mats.All(m => m && m.shader && m.shader.name == "SLA/Stylized" && AssetDatabase.GetAssetPath(m).StartsWith(PropImport.Materials));
+                    bool ok = mats.Length == rig.materials.Length && mats.All(m => m && m.shader && m.shader.name == FounderLook.ShaderName && AssetDatabase.GetAssetPath(m).StartsWith(PropImport.Materials));
                     line(ok, $"{name} materials {string.Join(", ", mats.Select(m => m ? m.name : "null"))}");
                     line(smr[0].bones.Length >= 20 && smr[0].bones.All(b => b != null), $"{name} skinned to {smr[0].bones.Length} joints");
                 }
