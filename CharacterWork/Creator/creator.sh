@@ -10,6 +10,7 @@
 #   ./creator.sh body new <name> <file.fbx|glb> [height=1.75] [turn=0]   a body from a full Tripo model (T / A pose), then IMPORT
 #   ./creator.sh body <name> <step>                     a body step: import | points | rig | headoff | poses | ready
 #   ./creator.sh body <name> game [install]             (SLA) the body's weights + joints into the game founder (dry run without install)
+#   ./creator.sh body <name> face [install]             (SLA) the founder's face again from the profile's "face" markers and tuning, then `game`
 #   ./creator.sh character new <name> <head> <body>     a new character from a ready head and a ready body
 #   ./creator.sh character <name> <step>                join | bridge (quick) | joincheck | export | install (into the game)
 #   ./creator.sh character <name> uninstall            out of the game's files (its profile stays)
@@ -78,6 +79,11 @@ case "$KIND:$STEP" in
   body:bendcheck) bl body_bendcheck.py "$NAME" "$@" ;;                # (a check, not a step: the arms' volume bent, in numbers and clay)
   body:aposecheck) "$PY" -I "$HERE/py/body_aposecheck.py" "$BLENDER" "$NAME" "$@" ;;   # (a check: the T-posed body in an A-pose by its own rig, the POINTS guess against the truth)
   body:rigcheck) bl body_rigcheck.py "$NAME" "$@" ;;
+  body:face)    FB="$PROF/bodies/$NAME/build/game"; mkdir -p "$FB"; rc=0   # (SLA slice 3: the forge again with the profile's face markers and tuning, then the graft - [install])
+                "$BLENDER" --factory-startup -b --python-exit-code 1 -P "$HERE/../../Tools/CharacterForge/forge_founder.py" -- --face "$PROF/bodies/$NAME/profile.json"                   --face-auto "$FB/face_auto.json" --nosave --blend "$FB/Founder_forge.blend" --out "$FB/forge_only.fbx" > "$LOGDIR/forge_face.log" 2>&1 || rc=$?
+                grep -E "^FOUNDER (eye|jaw|mouth|  shape|done)|Error|Traceback" "$LOGDIR/forge_face.log" | sed 's/^FOUNDER/CREATOR face:/' | tail -30 || true
+                if [ $rc -ne 0 ] || grep -q "^Traceback" "$LOGDIR/forge_face.log"; then echo "[creator] the face's forge FAILED (exit $rc): $LOGDIR/forge_face.log" >&2; exit 1; fi
+                bl sla_graft.py "$NAME" "$@" ;;
   body:game)    bl sla_graft.py "$NAME" "$@" ;;                     # (SLA: the body's weights and joints into today's game founder - [install])                  # (a check: bones in the limbs, ankles over the heels, heels on their legs - numbers and clay, rest and seated)
   character:pair) "$PY" -I "$HERE/py/profiles.py" step character "$NAME" pair ;;
   character:pool) OP="${1:-list}"; shift || true; "$PY" -I "$HERE/py/profiles.py" pool "$OP" "$NAME" "$@" ;;

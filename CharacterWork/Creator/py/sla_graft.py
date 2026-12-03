@@ -36,6 +36,13 @@ INSTALL = "install" in argv[1:]
 D = common.folder("body", NAME); B = D / "build"
 SLA = common.WORK.parent
 FORGE_BLEND = SLA / "ArtSource" / "Blender" / "Founder.blend"
+# (slice 3: the Face tab) the face step's forge (the owner's face markers and tuning: creator.sh body <name> face) wins
+if (B / "game" / "Founder_forge.blend").exists(): FORGE_BLEND = B / "game" / "Founder_forge.blend"
+FACES = D / "faces.json"                                                # (the expressions: the Face tab's; the game reads them)
+POSES = D / "poses.json"                                                # (the motions' tuning and the hold poses: the Animate tab's)
+MATS = D / "materials.json"                                             # (slice 5: the Materials tab's overrides of the forge's colours)
+PAINT = D / "paint" / "paint.png"                                       # (the Paint tab's layer, on the forge's second UV set)
+SHAPE = D / "shape.json"                                                # (the Shape tab's offsets, keyed by the rest place)
 OUT_BLEND = SLA / "ArtSource" / "Blender" / "Founder_Creator.blend"
 assert (B / "body.blend").exists(), "body %s: no rig yet (step RIG)" % NAME
 
@@ -70,6 +77,7 @@ tris = []
 for t in sT:                                                            # (fan any quad: the skin is triangles already)
     for k in range(1, len(t) - 1): tris.append((t[0], t[k], t[k + 1]))
 bvh = BVHTree.FromPolygons(sV, tris)
+common.log("the founder's face from %s" % FORGE_BLEND.relative_to(SLA).as_posix())
 common.log("creator body %s: %d vertices, %d triangles, %d joints" % (NAME, len(sV), len(tris), len(joints)))
 
 # ---- the forge's founder
@@ -135,6 +143,36 @@ bpy.ops.object.mode_set(mode="OBJECT")
 common.log("joints moved to the Creator rig: %s" % (", ".join(moved) or "none"))
 bpy.ops.wm.save_as_mainfile(filepath=str(OUT_BLEND))
 common.log("wrote %s" % OUT_BLEND)
+# the Face tab's model: the grafted founder as a .castmesh (face shapes, every joint) + its library (the deform joints)
+import castmesh
+(B / "game").mkdir(parents=True, exist_ok=True)
+for m_ in body.modifiers:
+    if m_.type == "ARMATURE": m_.object = arm
+castmesh.write(B / "game" / "founder.castmesh", arm, [body], "founder")
+common.library(B / "game" / "founder_library.json", "founder", [(b.name, b.parent.name if b.parent else "", tuple(b.head_local)) for b in arm.data.bones],
+               height=max(v.co.z for v in body.data.vertices))
+lib_ = json.loads((B / "game" / "founder_library.json").read_text(encoding="utf-8")); lib_["deform"] = [b.name for b in arm.data.bones if b.use_deform]
+(B / "game" / "founder_library.json").write_text(json.dumps(lib_, indent=1), encoding="utf-8")
+# (slice 5) the Shape tab's offsets: each founder vertex found by its rest place (0.1 mm), moved with every shape key, so
+# the face's shapes keep their deltas. After the castmesh (the Creator lays the same file on it): the game's mesh only.
+if SHAPE.exists():
+    pts_ = json.loads(SHAPE.read_text(encoding="utf-8")).get("points") or []
+    key_ = lambda x, y, z: (round(x * 1e4), round(y * 1e4), round(z * 1e4))
+    off_ = {key_(p[0], p[1], p[2]): (p[3], p[4], p[5]) for p in pts_ if len(p) == 6}
+    me_ = body.data; hit_ = 0; found_ = set()
+    blocks_ = list(me_.shape_keys.key_blocks) if me_.shape_keys else []
+    from mathutils import Vector as V_
+    base_ = [key_(*v.co) for v in me_.vertices]                      # (looked up on the rest places before any moves)
+    for v, k_ in zip(me_.vertices, base_):
+        d_ = off_.get(k_)
+        if d_ is None: continue
+        dv_ = V_(d_); hit_ += 1; found_.add(k_)
+        v.co += dv_
+        for kb in blocks_: kb.data[v.index].co += dv_
+    common.log("shape: %d of %d sculpted points found on the founder, %d vertices moved with every shape%s" % (
+        len(found_), len(off_), hit_, "" if len(found_) == len(off_) else " (the rest did not match: a new topology? sculpt them again)"))
+    bpy.ops.wm.save_as_mainfile(filepath=str(OUT_BLEND))
+common.log("the Face tab's model: build/game/founder.castmesh (%d vertices, %d shapes)" % (len(body.data.vertices), len(body.data.shape_keys.key_blocks) - 1 if body.data.shape_keys else 0))
 
 # ---- export (the forge's own exporter: four bones a vertex, the manifest from this rig, its FBX settings)
 blender = bpy.app.binary_path
@@ -148,10 +186,34 @@ else:
     import shutil, time
     keep = B / "game" / ("previous_" + time.strftime("%Y%m%d-%H%M%S")); keep.mkdir(parents=True, exist_ok=True)
     for rel in ("Assets/SLA/Art/Characters/Founder.fbx", "Assets/SLA/Art/Characters/Founder.rig.json",
-                "Assets/SLA/Resources/SLA/Characters/Founder.rig.json"):
+                "Assets/SLA/Resources/SLA/Characters/Founder.rig.json", "Assets/SLA/Resources/SLA/Characters/Founder.faces.json",
+                "Assets/SLA/Resources/SLA/Characters/Founder.poses.json", "Assets/SLA/Art/Characters/Founder.materials.json",
+                "Assets/SLA/Art/Characters/Founder.paint.png"):
         src = SLA / rel
         if src.exists(): shutil.copy2(src, keep / rel.replace("/", "__"))
     common.log("the game's founder before this install kept in %s (copy the files back to undo)" % keep)
+    for src_, dst_, what_ in ((FACES, "Founder.faces.json", "the expressions"), (POSES, "Founder.poses.json", "the motions and hold poses")):
+        if src_.exists():                                                # (FounderActor reads them, its coded ones as the fallback)
+            json.loads(src_.read_text(encoding="utf-8"))                 # (a broken file stops here, not in the game)
+            shutil.copy2(src_, SLA / "Assets/SLA/Resources/SLA/Characters" / dst_)
+            common.log("%s (%s) into the game: Resources/SLA/Characters/%s" % (what_, src_.name, dst_))
+    # the materials: the forge's own, with the Materials tab's overrides (a removed override goes back to the forge's)
+    sys.path.insert(0, str(SLA / "Tools" / "CharacterForge"))
+    import forge_founder as F_
+    mats_ = {k: {"color": [round(c, 3) for c in rgb], "metallic": 0.0, "smoothness": round(1 - rough, 2), "grime": F_.GRIME.get(k, 0.0), "emission": None}
+             for k, (rgb, rough) in sorted(F_.MAT.items())}
+    if MATS.exists():
+        for k, o in (json.loads(MATS.read_text(encoding="utf-8")) or {}).items():
+            if k in mats_ and isinstance(o, dict):
+                for f in ("color", "metallic", "smoothness", "grime"):
+                    if f in o: mats_[k][f] = o[f]
+        common.log("the materials with your overrides (%s) into the game: Art/Characters/Founder.materials.json" % ", ".join(sorted(json.loads(MATS.read_text(encoding="utf-8")))))
+    (SLA / "Assets/SLA/Art/Characters/Founder.materials.json").write_text(json.dumps(mats_, indent=2), encoding="utf-8")
+    pdst_ = SLA / "Assets/SLA/Art/Characters/Founder.paint.png"
+    if PAINT.exists():
+        shutil.copy2(PAINT, pdst_); common.log("the paint layer (paint/paint.png) into the game: Art/Characters/Founder.paint.png")
+    elif pdst_.exists():
+        pdst_.unlink(); Path(str(pdst_) + ".meta").unlink(missing_ok=True); common.log("no paint layer in the profile: the game's Founder.paint.png removed")
 r = subprocess.run(args, capture_output=True, text=True, stdin=subprocess.DEVNULL)   # (no inherited stdin: see voxelweights.py)
 for line in (r.stdout or "").splitlines():
     if line.startswith("EXPORT"): common.log(line)

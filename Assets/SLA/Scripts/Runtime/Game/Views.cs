@@ -464,6 +464,7 @@ namespace SLA.Game
             a.Vel = Vector3.Lerp(a.Vel, v, 1 - Mathf.Exp(-dt * 10f));
             actor.Velocity = a.Vel;
             actor.Swim = (f & PFlags.Swimming) != 0; actor.Climb = (f & PFlags.Climbing) != 0;
+            actor.Winch = (f & PFlags.Winching) != 0; actor.Crane = (f & PFlags.Crane) != 0;
             int held = G.HeldBy(a.Id);
             if (held != a.Held) { a.Held = held; a.HeldSince = held >= 0 ? Time.time : -9; }
             actor.Holding = held >= 0;

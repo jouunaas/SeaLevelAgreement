@@ -139,12 +139,17 @@ def face_source_parts(objects, profile):
     for o in objects:
         if o not in selected:
             bpy.data.objects.remove(o, do_unlink=True)
-    bm = bmesh.new()
-    bm.from_mesh(skin.data)
-    below = [v for v in bm.verts if (skin.matrix_world @ v.co).z < config["min_z"]]
-    bmesh.ops.delete(bm, geom=below, context="VERTS")
-    bm.to_mesh(skin.data)
-    bm.free()
+    # (SLA 2026-12-03) `cut_all`: the height cut on every selected part, not only the skin (the founder's right eye's low cap
+    # is a loose piece of the shorts, part 28: the cut leaves only the cap); a part left empty is dropped
+    for o in ([o for o in selected] if config.get("cut_all") else [skin]):
+        bm = bmesh.new()
+        bm.from_mesh(o.data)
+        below = [v for v in bm.verts if (o.matrix_world @ v.co).z < config["min_z"]]
+        bmesh.ops.delete(bm, geom=below, context="VERTS")
+        bm.to_mesh(o.data)
+        bm.free()
+    for o in [o for o in selected if len(o.data.vertices) == 0]:
+        selected.remove(o); bpy.data.objects.remove(o, do_unlink=True)
     return selected
 
 

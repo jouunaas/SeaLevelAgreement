@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Text;
+using SLA.Game;
 using UnityEngine;
 
 namespace SLA.Creator
@@ -24,6 +25,7 @@ namespace SLA.Creator
             var log = new StringBuilder(); var inv = CultureInfo.InvariantCulture; int fails = 0;
             void Check(bool ok, string what) { log.AppendLine((ok ? "PASS " : "FAIL ") + what); if (!ok) fails++; }
             IEnumerator Frames(int n) { for (int i = 0; i < n; i++) yield return null; }
+            IEnumerator Secs(float sec) { float t0 = Time.time; while (Time.time - t0 < sec) yield return null; }
             IEnumerator Shot(string name)
             {
                 yield return new WaitForEndOfFrame();
@@ -80,6 +82,183 @@ namespace SLA.Creator
             yield return Frames(8); yield return Shot("7_carry_side_bones");
             _bonesOn = false; _pose = 3; _phase = 0.4f; _poseDirty = true; Focus(1); _tab = 1; wtJointName = "Chest";
             yield return Frames(8); yield return Shot("8_weights_run_Chest");
+            // ---- the Face tab (slice 3): the founder's face live, the expressions table (a round trip: the file put back), the markers
+            SetTab(FaceTab); yield return Frames(10);
+            Check(_faceActor != null && _faceActor.Ok, "Face: the tab shows a posable founder (" + _faceFrom + ")");
+            Check(_fset != null && Array.TrueForAll(Moods, m => _fset.Find(m) != null), "Face: the expressions table has the four moods (" + (_fset != null ? _fset.Faces.Count : 0) + " faces, from " + (File.Exists(FacesFile ?? "") ? "faces.json" : "the built-in faces") + ")");
+            Check(_autoOk, string.Format(inv, "Face: the forge's fit read from {0}: eyes R {1:0.0} mm / L {2:0.0} mm, hinge {3}", _autoFrom, _eyeR[0] * 1000f, _eyeR[1] * 1000f, _hinge.ToString("0.000")));
+            if (_faceActor != null && _fset != null)
+            {
+                int Sel(string n) { int i = _fset.Faces.FindIndex(f => f.name == n); return i < 0 ? 0 : i; }
+                _faceSel = Sel("panic"); yield return Secs(1.2f);
+                Check(_faceActor.JawDeg > 6f && _faceActor.MoodWeight(SLA.Game.Expr.Panic) > 0.9f, string.Format(inv, "Face: panic plays (jaw {0:0.0} deg)", _faceActor.JawDeg));
+                yield return Shot("10_face_panic");
+                _faceSel = Sel("pleased"); yield return Secs(1.2f); yield return Shot("11_face_pleased");
+                if (_fset.Find("surprised") != null)
+                {
+                    _faceSel = Sel("surprised"); yield return Secs(1.2f);
+                    Check(_faceActor.FaceOverride == "surprised" && _faceActor.JawDeg > 8f, string.Format(inv, "Face: a face beyond the moods plays (surprised: jaw {0:0.0} deg)", _faceActor.JawDeg));
+                    yield return Shot("12_face_surprised");
+                }
+                _faceSel = Sel("deadpan"); yield return Secs(1.2f);
+                float maxBlink = 0; bool shot = false; _faceActor.BlinkNow();
+                for (int i = 0; i < 40 && !shot; i++)
+                {
+                    maxBlink = Mathf.Max(maxBlink, _faceActor.Blink);
+                    if (_faceActor.Blink > 0.8f) { yield return Shot("13_face_blink"); shot = true; } else yield return null;
+                }
+                Check(maxBlink > 0.8f, string.Format(inv, "Face: Blink closes the lids (blink {0:0.00})", maxBlink));
+                _faceTalk = true; float maxOpen = 0; float tt = Time.time;
+                while (Time.time - tt < 1.5f) { maxOpen = Mathf.Max(maxOpen, _faceActor.MouthOpen); yield return null; }
+                yield return Shot("14_face_talking");
+                _faceTalk = false;
+                Check(maxOpen > 0.1f, string.Format(inv, "Face: Talk moves the mouth (open {0:0.00})", maxOpen));
+                // a slider's edit reaches the founder at once (deadpan's jaw), then back
+                var dp = _fset.Find("deadpan"); float oldJaw = dp.jaw; dp.jaw = 16f; yield return Secs(1f);
+                float jEdit = _faceActor.JawDeg; dp.jaw = oldJaw; yield return Secs(0.6f);
+                Check(jEdit > 10f && _faceActor.JawDeg < 3f, string.Format(inv, "Face: an edit plays live (deadpan's jaw 16: {0:0.0} deg; back: {1:0.0})", jEdit, _faceActor.JawDeg));
+                // Save faces: the file written and read back the same, then its own bytes back
+                string ff = FacesFile; byte[] had = ff != null && File.Exists(ff) ? File.ReadAllBytes(ff) : null;
+                bool saved = FaceSaveTable(); FounderActor.FaceSet back = null;
+                try { back = FounderActor.FaceSet.Parse(File.ReadAllText(ff)); } catch (Exception) { }
+                var pa = back?.Find("panic"); var pb = _fset.Find("panic");
+                Check(saved && back != null && back.Faces.Count == _fset.Faces.Count && pa != null && Mathf.Abs(pa.upR - pb.upR) < 0.01f && Mathf.Abs(KeyOf(pa, "mouthOpenModel") - KeyOf(pb, "mouthOpenModel")) < 0.002f,
+                      "Face: Save faces writes faces.json and it reads back the same (" + (back != null ? back.Faces.Count : 0) + " faces)");
+                try { if (had != null) File.WriteAllBytes(ff, had); else if (ff != null) File.Delete(ff); } catch (Exception e) { Check(false, "Face: putting faces.json back: " + e.Message); }
+                FaceLoadTable();
+                // the markers: nothing moved = an empty block; one moved eye = its centre in the block (nothing saved)
+                _faceBuild = true; _mkSel = 1; yield return Frames(6); yield return Shot("15_face_markers");
+                string none = FaceBlockJson(); var keep = _eyeEd[1].d; _eyeEd[1].d = keep + new Vector3(0, 0, 0.002f);
+                string moved = FaceBlockJson(); _eyeEd[1].d = keep; _faceMkDirty = false; _faceBuild = false;
+                Check((_faceBlock || none == "{}") && moved.Contains("\"L\": {\"centre\""), "Face: the markers make the forge's face block (nothing moved: " + none + "; the left eye up 2 mm: " + moved + ")");
+            }
+            // ---- the Animate tab (slice 4): the game's motions with their tuning, the new winch and crane, hold poses, a live edit
+            SetTab(AnimTab); yield return Frames(6);
+            Check(_pset != null && Array.TrueForAll(FounderActor.MotionNames, m => _pset.Motion(m) != null) && _pset.Holds.Count >= 5,
+                  "Animate: the poses table has the " + FounderActor.MotionNames.Length + " motions and " + (_pset != null ? _pset.Holds.Count : 0) + " hold poses (from " + (File.Exists(PosesFile ?? "") ? "poses.json" : "the coded motions") + ")");
+            if (_faceActor != null && _pset != null)
+            {
+                var a = _faceActor;
+                _animHolds = false; _animMoving = true; _animMotion = Array.IndexOf(FounderActor.MotionNames, "winch"); yield return Secs(1.2f);
+                var q1 = a.PoseOf("UpperArm.R"); yield return Secs(0.31f); var q2 = a.PoseOf("UpperArm.R");
+                Check(a.WinchWeight > 0.9f && Quaternion.Angle(q1, q2) > 1f, string.Format(inv, "Animate: the winch plays and cranks (weight {0:0.00}, the right arm moved {1:0.0} deg in 0.3 s)", a.WinchWeight, Quaternion.Angle(q1, q2)));
+                yield return Shot("16_anim_winch"); { float y0 = _yaw; _yaw = 90f; yield return Frames(3); yield return Shot("16_anim_winch_side"); _yaw = y0; }
+                _animMotion = Array.IndexOf(FounderActor.MotionNames, "crane"); yield return Secs(1.2f);
+                Check(a.CraneWeight > 0.9f, string.Format(inv, "Animate: the crane's levers play (weight {0:0.00})", a.CraneWeight));
+                yield return Shot("17_anim_crane"); { float y0 = _yaw; _yaw = 90f; yield return Frames(3); yield return Shot("17_anim_crane_side"); _yaw = y0; }
+                _animMotion = 1; _animMoving = false; _animPhase = 1.3f; yield return Secs(0.8f); yield return Shot("18_anim_walk_held");
+                _animMoving = true; _animMotion = 0; yield return Secs(1f);
+                var idleDef = _pset.Motion("idle"); var h0 = a.PoseOf("Head"); bool had = idleDef.joints.TryGetValue("Head", out var hv);
+                idleDef.joints["Head"] = new Vector3(25, 0, 0); yield return Secs(0.4f);
+                float turned = Quaternion.Angle(h0, a.PoseOf("Head"));
+                if (had) idleDef.joints["Head"] = hv; else idleDef.joints.Remove("Head");
+                Check(turned > 15f, string.Format(inv, "Animate: an edit plays live (idle's head bent 25: {0:0.0} deg)", turned));
+                _animHolds = true; int shotN = 19;
+                foreach (var hn in new[] { "wave", "salute", "cross_arms", "sit" })
+                {
+                    int hi = _pset.Holds.FindIndex(x => x.name == hn); if (hi < 0) continue;
+                    _animHold = hi; _yaw = hn == "sit" || hn == "cross_arms" ? 120f : 150f; yield return Secs(1.2f);
+                    if (hn == "wave") Check(a.HoldWeight > 0.9f, string.Format(inv, "Animate: a hold pose plays (wave: weight {0:0.00})", a.HoldWeight));
+                    yield return Shot((shotN++) + "_hold_" + hn);
+                }
+                _animHold = Mathf.Max(0, _pset.Holds.FindIndex(x => x.name == "wave"));
+                SetView(1); _fpPos = new Vector3(0.3f, Player0Eye, 2.1f); _fpYaw = 188f; _fpPitch = 6f; yield return Secs(0.8f); yield return Shot("23_anim_first_person_wave");
+                SetView(0);
+                // Save poses: written and read back the same, then the file's own bytes back
+                string pf = PosesFile; byte[] hadP = pf != null && File.Exists(pf) ? File.ReadAllBytes(pf) : null;
+                bool savedP = AnimSave(); FounderActor.PoseSet backP = null;
+                try { backP = FounderActor.PoseSet.Parse(File.ReadAllText(pf)); } catch (Exception) { }
+                var wa = backP?.Motion("winch"); var wb = _pset.Motion("winch");
+                Check(savedP && backP != null && backP.Holds.Count == _pset.Holds.Count && wa != null && wa.wiggle.Count == wb.wiggle.Count && (wa.joints["UpperArm.R"] - wb.joints["UpperArm.R"]).magnitude < 0.01f,
+                      "Animate: Save poses writes poses.json and it reads back the same (" + (backP != null ? backP.Motions.Count + " motions, " + backP.Holds.Count + " holds" : "unreadable") + ")");
+                try { if (hadP != null) File.WriteAllBytes(pf, hadP); else if (pf != null) File.Delete(pf); } catch (Exception e) { Check(false, "Animate: putting poses.json back: " + e.Message); }
+                AnimLoad();
+            }
+            // ---- Materials, Paint, Shape (slice 5): a live edit each, and Save's round trip with the file's own bytes put back
+            SetTab(MatTab); yield return Frames(6);
+            Check(_matNames.Count >= 5 && _faceGo != null, "Materials: the tab lists the founder's materials (" + _matNames.Count + ": " + string.Join(" ", _matNames) + ")");
+            string mn = _matNames.Find(x => !Tinted.Contains(x) && x.Contains("Shorts")) ?? _matNames.Find(x => !Tinted.Contains(x));
+            if (mn != null)
+            {
+                _matSel = _matNames.IndexOf(mn);
+                _pivot = new Vector3(0, 0.95f, 0); _dist = 4.2f; _yaw = 160f; _pitch = 6f;
+                _matOv[mn] = new MatDef { c = new Color(0.85f, 0.15f, 0.1f), smooth = 0.6f, metal = 0f, grime = 0.2f }; _matDirty = true; MatApply();
+                yield return Frames(6); yield return Shot("24_materials_" + mn);
+                bool live = false; foreach (var m in FounderMaterials()) if (MatKey(m) == mn && (m.GetColor("_BaseColor") - new Color(0.85f, 0.15f, 0.1f)).maxColorComponent < 0.01f) live = true;
+                Check(live, "Materials: an edit plays live (" + mn + " red)");
+                string mf = MatFile; byte[] hadM = mf != null && File.Exists(mf) ? File.ReadAllBytes(mf) : null;
+                bool savedM = MatSave(); var backM = MatRead(mf); try { File.Copy(mf, Path.Combine(dir, "saved_materials.json"), true); } catch (Exception) { }
+                Check(savedM && backM.TryGetValue(mn, out var bm) && Mathf.Abs(bm.c.r - 0.85f) < 0.002f && Mathf.Abs(bm.smooth - 0.6f) < 0.002f, "Materials: Save writes materials.json and it reads back the same (" + backM.Count + " overrides)");
+                try { if (hadM != null) File.WriteAllBytes(mf, hadM); else if (mf != null && File.Exists(mf)) File.Delete(mf); } catch (Exception e) { Check(false, "Materials: putting materials.json back: " + e.Message); }
+                MatLoad(); MatApply();
+            }
+            else Check(false, "Materials: no material to edit");
+
+            SetTab(PaintTab); yield return Frames(6);
+            Check(FounderEditable && PaintOk, "Paint: the founder at rest with its paint UVs (" + (_fBase != null ? _fBase.Length : 0) + " points, the second UV set " + (_fUv2 != null ? "there" : "missing") + ")");
+            if (PaintOk)
+            {
+                _pivot = new Vector3(0, 1.3f, 0); _dist = 2.2f; _yaw = 180f; _pitch = 4f; yield return Frames(4);
+                bool onChest = FounderRay(_cam.ViewportPointToRay(new Vector3(0.5f, 0.5f, 0)), out var chest, out _, out _);
+                if (!onChest) { _yaw = 0f; yield return Frames(4); onChest = FounderRay(_cam.ViewportPointToRay(new Vector3(0.5f, 0.5f, 0)), out chest, out _, out _); }
+                Check(onChest, string.Format(inv, "Paint: the brush finds the body (at rest {0})", chest.ToString("0.000")));
+                if (onChest)
+                {
+                    int before = 0; foreach (var c in _ppx) if (c.a > 0) before++;
+                    _pCol = new Color(0.95f, 0.85f, 0.3f); _pSize = 0.06f; _pStrength = 1f; _pHard = 0.6f; _pMirror = true;
+                    _pUndo.Add((Color32[])_ppx.Clone()); PaintDab(chest + new Vector3(0.07f, 0, 0), false); PaintDab(new Vector3(-chest.x - 0.07f, chest.y, chest.z), false);
+                    _ptex.SetPixels32(_ppx); _ptex.Apply(false); _pTexDirty = false;
+                    int after = 0; foreach (var c in _ppx) if (c.a > 0) after++;
+                    Check(after - before > 200, "Paint: a mirrored dab painted " + (after - before) + " texels");
+                    yield return Frames(4); yield return Shot("25_paint_dabs");
+                    string pngF = PaintFile; byte[] hadPng = pngF != null && File.Exists(pngF) ? File.ReadAllBytes(pngF) : null;
+                    bool savedPng = PaintSave(); int backN = 0; try { File.Copy(pngF, Path.Combine(dir, "saved_paint.png"), true); } catch (Exception) { }
+                    try { var t = new Texture2D(2, 2); if (t.LoadImage(File.ReadAllBytes(pngF))) foreach (var c in t.GetPixels32()) if (c.a > 0) backN++; Destroy(t); } catch (Exception) { }
+                    Check(savedPng && backN >= after, "Paint: Save writes paint/paint.png (" + backN + " painted texels with the gutters)");
+                    try { if (hadPng != null) File.WriteAllBytes(pngF, hadPng); else if (pngF != null && File.Exists(pngF)) { File.Delete(pngF); var pd = Path.GetDirectoryName(pngF); if (Directory.GetFileSystemEntries(pd).Length == 0) Directory.Delete(pd); } } catch (Exception e) { Check(false, "Paint: putting paint.png back: " + e.Message); }
+                    PaintUndoRedo(true);
+                    int undone = 0; foreach (var c in _ppx) if (c.a > 0) undone++;
+                    Check(undone == before, "Paint: undo takes the dab away (" + undone + " texels, " + before + " before)");
+                    PaintLoad(); PaintBind();
+                }
+            }
+
+            SetTab(ShapeTab); yield return Frames(6);
+            Check(_sUid != null && _sBaseU.Length > 1000, "Shape: the founder's points welded by place (" + (_sBaseU != null ? _sBaseU.Length : 0) + " points from " + (_fBase != null ? _fBase.Length : 0) + ")");
+            if (_sUid != null)
+            {
+                _pivot = new Vector3(0, 1.0f, 0); _dist = 2.6f; _yaw = 90f; _pitch = 4f; yield return Frames(4);
+                Vector3 belly = Vector3.zero; bool onBelly = false;
+                for (int k = 0; k < 2 && !onBelly; k++) { _yaw = k == 0 ? 180f : 0f; yield return Frames(3); onBelly = FounderRay(_cam.ViewportPointToRay(new Vector3(0.5f, 0.5f, 0)), out belly, out _, out _); }
+                if (onBelly)
+                {
+                    var off0 = (Vector3[])_sOff.Clone(); _sTool = 1; _sSize = 0.12f; _sMirror = true;
+                    for (int i = 0; i < 8; i++) ShapeBrush(belly + new Vector3(0.05f, 0, 0), 0.1f);
+                    ShapeWrite(true); _sDirty = true;
+                    float most = 0; int moved = 0, onR = 0, onL = 0;
+                    for (int u = 0; u < _sOff.Length; u++) { float d = (_sOff[u] - off0[u]).magnitude; if (d > 1e-5f) { moved++; most = Mathf.Max(most, d); if (_sBaseU[u].x > 0.01f) onR++; else if (_sBaseU[u].x < -0.01f) onL++; } }
+                    Check(most > 0.005f && most < 0.04f && onR > 0 && onL > 0, string.Format(inv, "Shape: a mirrored inflate moved {0} points ({1} on +x, {2} on -x), the most {3:0.0} mm", moved, onR, onL, most * 1000f));
+                    _pivot = new Vector3(0, 1.0f, 0); _dist = 3.4f; _yaw = 90f; yield return Frames(4); yield return Shot("26_shape_inflated_side");
+                    _yaw = 160f; yield return Frames(3); yield return Shot("26_shape_inflated_front");
+                    string sf = ShapeFile; byte[] hadS = sf != null && File.Exists(sf) ? File.ReadAllBytes(sf) : null;
+                    var mine = (Vector3[])_sOff.Clone(); bool savedS = ShapeSave(); try { File.Copy(sf, Path.Combine(dir, "saved_shape.json"), true); } catch (Exception) { }
+                    ShapeLoad(); float worst = 0;
+                    for (int u = 0; u < mine.Length; u++) worst = Mathf.Max(worst, (mine[u] - _sOff[u]).magnitude);
+                    Check(savedS && worst < 1e-5f, string.Format(inv, "Shape: Save writes shape.json and it reads back onto the same points (the worst off by {0:0.000000} m)", worst));
+                    try { if (hadS != null) File.WriteAllBytes(sf, hadS); else if (sf != null && File.Exists(sf)) File.Delete(sf); } catch (Exception e) { Check(false, "Shape: putting shape.json back: " + e.Message); }
+                    ShapeLoad(); ShapeWrite(true);
+                    // grab in the middle, mirror on: the points both sides reach move as far as the hand, not twice
+                    var offG = (Vector3[])_sOff.Clone(); _sTool = 0; _sMirror = true;
+                    ShapeGrabStart(new Vector3(0f, belly.y, belly.z)); ShapeGrabMove(new Vector3(0f, 0f, 0.02f)); _sGrab = null;
+                    float peak = 0; for (int u = 0; u < _sOff.Length; u++) peak = Mathf.Max(peak, (_sOff[u] - offG[u]).magnitude);
+                    Check(peak > 0.012f && peak < 0.0205f, string.Format(inv, "Shape: a mirrored grab in the middle moves the surface as far as the hand at most (2 cm: the peak {0:0.0} mm)", peak * 1000f));
+                    _sOff = offG; ShapeWrite(true);
+                    var vb = _fMesh.vertices; float res = 0; for (int i = 0; i < vb.Length; i++) res = Mathf.Max(res, (vb[i] - _fBase[i] - _sOff[_sUid[i]]).magnitude);
+                    Check(res < 1e-6f, "Shape: back to the saved shape");
+                }
+                else Check(false, "Shape: the brush did not find the body");
+            }
+            SetTab(2);
             // ---- the owner's loop for real (-slaCreatorCheckPost): save, rig with it, Post to game
             if (Args.Has("-slaCreatorCheckPost"))
             {

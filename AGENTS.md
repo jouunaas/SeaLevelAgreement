@@ -44,7 +44,7 @@ bash Tools/sla.sh founder        # the founder: host + guest + late joiner, a re
 bash Tools/sla.sh forge hat_cap  # one forged model (headless Blender); the founder's rig: see Docs/FOUNDER.md
 bash Tools/sla.sh bench          # hidden frame-time bench (not acceptance); --visible with the owner's OK
 bash Tools/cscheck.sh            # compile the runtime C# with Unity's Roslyn, no Unity (safe with the Editor open)
-cd CharacterWork/Creator && bash creator.sh body founder_body <import|points|rig|game [install]>   # the Creator's body steps
+cd CharacterWork/Creator && bash creator.sh body founder_body <import|points|rig|face|game [install]>   # the Creator's body steps
 ```
 
 The Character Creator (port of MokkiWeekend's, plan and state in `Docs/CREATOR_PORT.md`) is the owner's tool:
@@ -56,7 +56,15 @@ saves. `-Post` runs the owner's loop for real (a dab saved, rig, the dab removed
 minutes, the Unity Editor closed) and is skipped if the profile has the owner's saved weights. `creator.sh body <n> game
 install` replaces the game's `Founder.fbx` and manifests (the ones before go to the profile's `build/game/previous_*`):
 build, then `check-props` and `founder`. Re-running the forge (`forge_founder.py`) rewrites `Founder.fbx` and drops the
-graft: run `creator.sh body founder_body game install` again after it. The paid Voxel Heat Diffuse `vhd.exe` is called
+graft: run `creator.sh body founder_body game install` again after it. `creator.sh body founder_body face [install]` (the
+Face tab's Build face, and Post when the profile has a `face` block) runs the forge with the profile's face markers into
+`build/game/Founder_forge.blend`, then the graft on it; with no markers that face is bit-identical to the forge's. The
+expressions are `CharacterWork/Profiles/bodies/founder_body/faces.json` -> `Resources/SLA/Characters/Founder.faces.json`
+(copied on install; `FounderActor` falls back to its coded moods without it), and `poses.json` -> `Founder.poses.json` likewise.
+The looks (slice 5) are `materials.json` (overrides of the forge's `MAT`/`GRIME`), `paint/paint.png` (on the forge's
+second UV set "Paint"; `SLA/Stylized` `_PaintMap`/`_Paint`, 0 by default) and `shape.json` (offsets keyed by the
+unshaped castmesh's rest places, Blender axes): the graft applies the shape and installs `Founder.materials.json` and
+`Founder.paint.png` next to `Founder.fbx`; `CharacterImport` reads both. The paid Voxel Heat Diffuse `vhd.exe` is called
 where the owner installed it and is never copied.
 
 Gotchas found while building it: bash heredocs with apostrophes in the body break (`unexpected EOF`): write edit

@@ -22,7 +22,11 @@ Material:
   m_LockedProperties: 
   m_SavedProperties:
     serializedVersion: 3
-    m_TexEnvs: []
+    m_TexEnvs:
+    - _PaintMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
     - _AO: 1
@@ -31,6 +35,7 @@ Material:
     - _Highlight: 0
     - _Marks: 0
     - _Metallic: 0
+    - _Paint: 0
     - _Sheen: 0.25
     - _Smoothness: 0.22
     - _VertexTint: 0

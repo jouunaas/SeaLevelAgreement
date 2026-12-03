@@ -1,4 +1,4 @@
-profile body/founder_body: body.castmesh, 9 parts, 7037 vertices, library built 2026-12-03T16:46:06, weightsLayer '', 39 deforming joints
+profile body/founder_body: body.castmesh, 9 parts, 7037 vertices, library built 2026-12-03T18:41:59, weightsLayer '', 39 deforming joints
 PASS the model loaded
 PASS the game's poses drive it (stand-ins: Eye.R LidUp.R LidLo.R Eye.L LidUp.L LidLo.L Tongue Mouth EyeLine)
 PASS the Weights tab is ready: 38 joints, warn '', the layer in the mesh False
@@ -16,40 +16,66 @@ frame 6_points.png
 PASS 33 points read from the profile
 frame 7_carry_side_bones.png
 frame 8_weights_run_Chest.png
-PASS Points: Save ran sla_points.py through the runner in 0.2 s; elbow.L came back from profile.json at its place, marked placed by hand (before: guessed)
+PASS Face: the tab shows a posable founder (your face build (18:52))
+PASS Face: the expressions table has the four moods (12 faces, from faces.json)
+PASS Face: the forge's fit read from the face step's forge fit: eyes R 106.9 mm / L 116.0 mm, hinge (0.042, -0.071, 1.524)
+PASS Face: panic plays (jaw 11.0 deg)
+frame 10_face_panic.png
+frame 11_face_pleased.png
+PASS Face: a face beyond the moods plays (surprised: jaw 14.0 deg)
+frame 12_face_surprised.png
+frame 13_face_blink.png
+PASS Face: Blink closes the lids (blink 0.89)
+frame 14_face_talking.png
+PASS Face: Talk moves the mouth (open 0.95)
+PASS Face: an edit plays live (deadpan's jaw 16: 16.0 deg; back: 0.0)
+PASS Face: Save faces writes faces.json and it reads back the same (12 faces)
+frame 15_face_markers.png
+PASS Face: the markers make the forge's face block (nothing moved: {}; the left eye up 2 mm: {"eyes": {"L": {"centre": [0.07075, -0.15137, 1.62973]}}})
+PASS Animate: the poses table has the 10 motions and 9 hold poses (from poses.json)
+PASS Animate: the winch plays and cranks (weight 1.00, the right arm moved 16.5 deg in 0.3 s)
+frame 16_anim_winch.png
+frame 16_anim_winch_side.png
+PASS Animate: the crane's levers play (weight 1.00)
+frame 17_anim_crane.png
+frame 17_anim_crane_side.png
+frame 18_anim_walk_held.png
+PASS Animate: an edit plays live (idle's head bent 25: 25.0 deg)
+PASS Animate: a hold pose plays (wave: weight 1.00)
+frame 19_hold_wave.png
+frame 20_hold_salute.png
+frame 21_hold_cross_arms.png
+frame 22_hold_sit.png
+frame 23_anim_first_person_wave.png
+PASS Animate: Save poses writes poses.json and it reads back the same (10 motions, 9 holds)
+PASS Materials: the tab lists the founder's materials (17: FND_Button FND_Card FND_CardFace FND_Clip FND_Clog FND_EyeWhite FND_Headset FND_HeadsetDark FND_Iris FND_Mouth FND_Polo FND_Pupil FND_Reel FND_Shorts FND_Skin FND_Tongue FND_Tooth)
+frame 24_materials_FND_Shorts.png
+PASS Materials: an edit plays live (FND_Shorts red)
+PASS Materials: Save writes materials.json and it reads back the same (1 overrides)
+PASS Paint: the founder at rest with its paint UVs (22833 points, the second UV set there)
+PASS Paint: the brush finds the body (at rest (0.000, 1.313, 0.181))
+PASS Paint: a mirrored dab painted 2533 texels
+frame 25_paint_dabs.png
+PASS Paint: Save writes paint/paint.png (3574 painted texels with the gutters)
+PASS Paint: undo takes the dab away (0 texels, 0 before)
+PASS Shape: the founder's points welded by place (15380 points from 22833)
+PASS Shape: a mirrored inflate moved 21 points (9 on +x, 9 on -x), the most 20.6 mm
+frame 26_shape_inflated_side.png
+frame 26_shape_inflated_front.png
+PASS Shape: Save writes shape.json and it reads back onto the same points (the worst off by 0.000001 m)
+PASS Shape: a mirrored grab in the middle moves the surface as far as the hand at most (2 cm: the peak 19.5 mm)
+PASS Shape: back to the saved shape
+PASS Points: Save ran sla_points.py through the runner in 0.1 s; elbow.L came back from profile.json at its place, marked placed by hand (before: guessed)
 PASS Points: profile.json put back byte for byte
 PASS Save wrote tune/weights.json (32 painted points)
-PASS Rig with the saved weights: exit 0 in 5 s; the rigged body carries the saved file (the library's weightsLayer is its sha1): True
+PASS Rig with the saved weights: exit 0 in 3 s; the rigged body carries the saved file (the library's weightsLayer is its sha1): True
 PASS the rig from inside the Creator used the voxel weights (vhd.exe), no fallback: no warning
 PASS the painted UpperArm.L weights came back from Blender inside the mesh: 32 points, mean painted 0.463, mean in the mesh 0.463, the worst point off by 0.000
 frame 9_weights_after_rig_with_the_save_UpperArmL.png
 PASS Post's steps gave no warning: none
-PASS Post to game: rig, the graft into the game's founder and the player build in 49 s: posted at 16:53
+PASS Post to game: rig, the graft into the game's founder and the player build in 31 s: posted at 18:55
 PASS the profile is back as it was: no saved weights, the rig without a layer
 the steps' log (last 80 lines):
-  | == Save 1 points
-  | CREATOR points: 1 set by hand (elbow.L); 1 placed by hand in all; the rig is stale: rig again
-  | == Save 1 points: done (0 s)
-  | == Rig founder_body (check: the saved weights laid on)
-  | CREATOR voxel weights: C:\Users\Jonas\AppData\Roaming\Blender Foundation\Blender\5.1\extensions\superhivemarket_com\voxel_skinning\bin\Windows\x64\vhd.exe, 4025 vertices, 28 joints in 0.8 s (resolution 128); 0 vertices with none
-  | CREATOR designed limb weights OFF (profile): the voxel weights as they came
-  | CREATOR sleeves L: 51.9 of the shoulder's weight moved to the upper arm (212 vertices)
-  | CREATOR sleeves R: 52.5 of the shoulder's weight moved to the upper arm (228 vertices)
-  | CREATOR 4-joint cap: 1222 vertices lost a joint (the largest weight dropped 0.150); the weight dropped per joint {"Hips": 0.83, "Spine": 3.48, "Chest": 1.84, "Neck": 3.36, "Head": 5.2, "Jaw": 9.05, "Shoulder.L": 7.11, "UpperArm.L": 1.61, "ForeArm.L": 0.32, "Fingers1.L": 0.19, "Fingers2.L": 1.06, "Thumb1.L": 0.41, "Thumb2.L": 0.73, "Shoulder.R": 7.36, "UpperArm.R": 1.65, "ForeArm.R": 0.32, "Fingers1.R": 0.19, "Fingers2.R": 1.06, "Thumb1.R": 0.41, "Thumb2.R": 0.72, "Thigh.L": 0.15, "Thigh.R": 0.22}
-  | CREATOR helper weight before / after the cap: {"ShoulderHalf.L": [0.0, 0.0], "ShoulderHalf.R": [0.0, 0.0], "ElbowHalf.L": [0.0, 0.0], "ElbowHalf.R": [0.0, 0.0], "ForeArmTwist1.L": [0.0, 0.0], "ForeArmTwist1.R": [0.0, 0.0], "ForeArmTwist.L": [0.0, 0.0], "ForeArmTwist.R": [0.0, 0.0]}
-  | CREATOR weights layer: Skin: 35 saved points -> 35 vertices on their own point, 0 carried over (reach 33.6 mm), largest renormalisation 0.000
-  | CREATOR weights layer: weights.json (founder_body, saved 2026-12-03 16:52:28): 28 vertices changed
-  | CREATOR the owner's weights (tune/weights.json, 20c7bcd9c9) laid on: 28 vertices differ from the generated weights
-  | CREATOR rigid pieces: tripo_part_14 on Head, tripo_part_17 on Head, tripo_part_18 on Head, tripo_part_22 on BadgeReel, tripo_part_23 on Badge, tripo_part_3 on Headband, tripo_part_31 on Badge, tripo_part_32 on Badge
-  | CREATOR castmesh Skin             6206 verts,   7620 tris, 1 uv, 0 keys, ['CA_Fur']
-  | CREATOR castmesh tripo_part_14     258 verts,    480 tris, 0 uv, 0 keys, ['Material']
-  | CREATOR castmesh tripo_part_17      74 verts,    144 tris, 0 uv, 0 keys, ['Material']
-  | CREATOR castmesh tripo_part_18      80 verts,    144 tris, 0 uv, 0 keys, ['Material']
-  | CREATOR castmesh tripo_part_22     123 verts,    228 tris, 0 uv, 0 keys, ['Material']
-  | CREATOR castmesh tripo_part_23      36 verts,     68 tris, 0 uv, 0 keys, ['Material']
-  | CREATOR castmesh tripo_part_3      216 verts,    412 tris, 0 uv, 0 keys, ['Material']
-  | CREATOR castmesh tripo_part_31      24 verts,     44 tris, 0 uv, 0 keys, ['Material']
-  | CREATOR castmesh tripo_part_32      20 verts,     38 tris, 0 uv, 0 keys, ['Material']
   | CREATOR castmesh written C:\Users\Jonas\Desktop\1projektit\NewUnityPatch\SeaLevelAgreement\CharacterWork\Profiles\bodies\founder_body\build\body.castmesh: 43 bones, 9 meshes, 7037 verts, 0.5 MB
   | CREATOR rig check PASS  bones: every leg and arm bone runs inside its limb
   | CREATOR rig check PASS  ankle: the ankles sit over the heels (0.17, 0.17 of the foot from the heel)
@@ -57,9 +83,9 @@ the steps' log (last 80 lines):
   | CREATOR rig check PASS  arm_legs: no arm weight on the legs
   | CREATOR rig check PASS  cross: no weight across the legs
   | CREATOR body founder_body rigged: 43 joints (36 deforming); 0 vertices bone heat missed went to their nearest joint; per joint {"Hips": 657, "Spine": 634, "Chest": 782, "Neck": 416, "Head": 595, "Jaw": 275, "Shoulder.L": 385, "UpperArm.L": 277, "ForeArm.L": 116, "Hand.L": 189, "Fingers1.L": 173, "Fingers2.L": 107, "Thumb1.L": 107, "Thumb2.L": 81, "Shoulder.R": 374, "UpperArm.R": 283, "ForeArm.R": 117, "Hand.R": 189, "Fingers1.R": 173, "Fingers2.R": 108, "Thumb1.R": 106, "Thumb2.R": 81, "Thigh.L": 284, "Calf.L": 295, "Foot.L": 562, "Thigh.R": 295, "Calf.R": 295, "Foot.R": 562, "ShoulderHalf.L": 0, "ShoulderHalf.R": 0, "ElbowHalf.L": 0, "ElbowHalf.R": 0, "ForeArmTwist1.L": 0, "ForeArmTwist1.R": 0, "ForeArmTwist.L": 0, "ForeArmTwist.R": 0}
-  | == Rig founder_body (check: the saved weights laid on): done (5 s)
+  | == Rig founder_body (check: the saved weights laid on): done (3 s)
   | == Rig founder_body (your weights laid on)
-  | CREATOR voxel weights: C:\Users\Jonas\AppData\Roaming\Blender Foundation\Blender\5.1\extensions\superhivemarket_com\voxel_skinning\bin\Windows\x64\vhd.exe, 4025 vertices, 28 joints in 1.4 s (resolution 128); 0 vertices with none
+  | CREATOR voxel weights: C:\Users\Jonas\AppData\Roaming\Blender Foundation\Blender\5.1\extensions\superhivemarket_com\voxel_skinning\bin\Windows\x64\vhd.exe, 4025 vertices, 28 joints in 0.5 s (resolution 128); 0 vertices with none
   | CREATOR designed limb weights OFF (profile): the voxel weights as they came
   | CREATOR sleeves L: 51.9 of the shoulder's weight moved to the upper arm (212 vertices)
   | CREATOR sleeves R: 52.5 of the shoulder's weight moved to the upper arm (228 vertices)
@@ -82,30 +108,53 @@ the steps' log (last 80 lines):
   | CREATOR rig check PASS  arm_legs: no arm weight on the legs
   | CREATOR rig check PASS  cross: no weight across the legs
   | CREATOR body founder_body rigged: 43 joints (36 deforming); 0 vertices bone heat missed went to their nearest joint; per joint {"Hips": 657, "Spine": 634, "Chest": 782, "Neck": 416, "Head": 595, "Jaw": 275, "Shoulder.L": 385, "UpperArm.L": 277, "ForeArm.L": 116, "Hand.L": 189, "Fingers1.L": 173, "Fingers2.L": 107, "Thumb1.L": 107, "Thumb2.L": 81, "Shoulder.R": 374, "UpperArm.R": 283, "ForeArm.R": 117, "Hand.R": 189, "Fingers1.R": 173, "Fingers2.R": 108, "Thumb1.R": 106, "Thumb2.R": 81, "Thigh.L": 284, "Calf.L": 295, "Foot.L": 562, "Thigh.R": 295, "Calf.R": 295, "Foot.R": 562, "ShoulderHalf.L": 0, "ShoulderHalf.R": 0, "ElbowHalf.L": 0, "ElbowHalf.R": 0, "ForeArmTwist1.L": 0, "ForeArmTwist1.R": 0, "ForeArmTwist.L": 0, "ForeArmTwist.R": 0}
-  | == Rig founder_body (your weights laid on): done (6 s)
-  | == Into the game's founder
+  | == Rig founder_body (your weights laid on): done (3 s)
+  | == The face and the body into the game's founder
+  | CREATOR face: eye R centre (-0.0596, -0.0904, 0.8468) r 0.0561 fwd (0.0, -1.0, 0.0) upper lid edge 34.3 lower lid edge -18.5
+  | CREATOR face: eye L centre (0.0372, -0.0795, 0.8549) r 0.0609 fwd (0.0, -1.0, 0.0) upper lid edge 27.9 lower lid edge -21.0
+  | CREATOR face: mouth centre (0.042, -0.214, 1.467) width 0.192 lip loop 46 neck loop 54
+  | CREATOR face: mouth closed: slit 0.0036 m (largest); tooth shift (0.0, -0.0189, -0.0173); cavity vertices 189
+  | CREATOR face:   shape mouthOpenModel moves 440 
+  | CREATOR face:   shape mouthSmileLeft moves 166 
+  | CREATOR face:   shape mouthFrownLeft moves 166 
+  | CREATOR face:   shape mouthStretchLeft moves 166 
+  | CREATOR face:   shape mouthSmileRight moves 100 
+  | CREATOR face:   shape mouthFrownRight moves 100 
+  | CREATOR face:   shape mouthStretchRight moves 100 
+  | CREATOR face:   shape mouthFunnel moves 261 
+  | CREATOR face:   shape mouthPress moves 260 
+  | CREATOR face:   shape mouthUpperUp moves 262 
+  | CREATOR face:   shape tongueOut moves 182 
+  | CREATOR face: done: 15396 vertices, 29919 triangles, 34 bones, 11 shapes
+  | CREATOR the founder's face from CharacterWork/Profiles/bodies/founder_body/build/game/Founder_forge.blend
   | CREATOR creator body founder_body: 4025 vertices, 7620 triangles, 43 joints
   | CREATOR weights: 3800 of 15396 founder vertices took the Creator body's (35 more than 2 cm from its skin, the farthest 35.5 mm)
   | CREATOR joints moved to the Creator rig: Calf.L 13 mm, Calf.R 13 mm, Chest 20 mm, Foot.L 45 mm, Foot.R 45 mm, ForeArm.L 43 mm, ForeArm.R 43 mm, Grip.L 62 mm, Grip.R 62 mm, Hand.L 24 mm, Hand.R 24 mm, Hips 135 mm, Spine 66 mm, Thigh.L 139 mm, Thigh.R 139 mm, UpperArm.L 32 mm, UpperArm.R 32 mm
   | CREATOR wrote C:\Users\Jonas\Desktop\1projektit\NewUnityPatch\SeaLevelAgreement\ArtSource\Blender\Founder_Creator.blend
-  | CREATOR the game's founder before this install kept in C:\Users\Jonas\Desktop\1projektit\NewUnityPatch\SeaLevelAgreement\CharacterWork\Profiles\bodies\founder_body\build\game\previous_20261203-165243 (copy the files back to undo)
+  | CREATOR castmesh FounderBody     22833 verts,  29919 tris, 2 uv, 11 keys, ['FND_Skin', 'FND_Mouth', 'FND_Clip', 'FND_Reel', 'FND_Headset', 'FND_HeadsetDark', 'FND_Clog', 'FND_Card', 'FND_CardFace', 'FND_Polo', 'FND_Tooth', 'FND_Shorts', 'FND_Tongue', 'FND_Button', 'FND_EyeWhite', 'FND_Iris', 'FND_Pupil']
+  | CREATOR castmesh written C:\Users\Jonas\Desktop\1projektit\NewUnityPatch\SeaLevelAgreement\CharacterWork\Profiles\bodies\founder_body\build\game\founder.castmesh: 34 bones, 1 meshes, 22833 verts, 7.8 MB
+  | CREATOR the Face tab's model: build/game/founder.castmesh (15396 vertices, 11 shapes)
+  | CREATOR the game's founder before this install kept in C:\Users\Jonas\Desktop\1projektit\NewUnityPatch\SeaLevelAgreement\CharacterWork\Profiles\bodies\founder_body\build\game\previous_20261203-185529 (copy the files back to undo)
+  | CREATOR the expressions (faces.json) into the game: Resources/SLA/Characters/Founder.faces.json
+  | CREATOR the motions and hold poses (poses.json) into the game: Resources/SLA/Characters/Founder.poses.json
+  | CREATOR no paint layer in the profile: the game's Founder.paint.png removed
   | CREATOR EXPORT wrote Assets/SLA/Art/Characters/Founder.fbx and Founder.rig.json: now build, check-props, founder
   | CREATOR EXPORT done: 15396 vertices, 29919 triangles, 34 bones, 11 shapes
   | CREATOR body founder_body INSTALLED into the game's founder: build the player
-  | == Into the game's founder: done (5 s)
+  | == The face and the body into the game's founder: done (8 s)
   | == Build the game
   | [SLA] setup done: URP Assets/SLA/Settings/URP.asset, renderer features 1, scene Assets/SLA/Scenes/Harbour.unity
   |  0.2 kb	 0.0% Packages/com.unity.render-pipelines.core/Runtime/UnifiedRayTracing/UnifiedRayTracingException.cs
   |  0.2 kb	 0.0% Packages/com.unity.render-pipelines.core/Runtime/RenderGraph/RenderGraph.ExceptionMessages.cs
-  | [SLA] build Succeeded: 113 MB, 0 errors, 7 warnings -> Build/SeaLevelAgreement/SeaLevelAgreement.exe
+  | [SLA] build Succeeded: 114 MB, 0 errors, 7 warnings -> Build/SeaLevelAgreement/SeaLevelAgreement.exe
   | product: Sea Level Agreement
-  | protocol: sla-3
+  | protocol: sla-4
   | unity: 6000.5.3f1
-  | built: 2026-12-03 16.53.20
+  | built: 2026-12-03 18.55.48
   | result: Succeeded
-  | size: 113 MB
+  | size: 114 MB
   | errors: 0
   | warnings: 7
-  | == Build the game: done (38 s)
+  | == Build the game: done (20 s)
 PASS the profile's saved weights are as they were before the check
 RESULT PASS

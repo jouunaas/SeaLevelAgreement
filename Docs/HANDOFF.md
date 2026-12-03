@@ -9,7 +9,7 @@ terminal. Its own handoff, with controls, paths, tests, what is not verified and
 **2026-12-03, later: the Character Creator.** `Character Creator.cmd` opens the sauna game's Character Creator, ported
 and set up for the founder: its bones, weights (the Voxel Heat Diffuse plugin and the brush), the game's poses, a
 Blender view and a first-person view, and **Post to game**. The game's founder now bends with the Creator's voxel
-weights. Face, animations and materials are the next slices. See [Character Creator](#character-creator-2026-12-03) below.
+weights. Since then: the Face, Animate, Materials, Paint and Shape tabs (slices 3-5). See [Character Creator](#character-creator-2026-12-03) below.
 
 ## Raft expansion, 2026-12-03
 
@@ -81,8 +81,34 @@ first: the forge's founders bent badly. The plan, the donor map and every change
   (`forge_founder.py`) also rewrites `Founder.fbx` and drops the graft: run `creator.sh body founder_body game install`
   after it. Evidence: `Docs\evidence\creator\` (pose sheets 0-4:
   forge, voxel, graft, sleeves; Creator frames 5-9).
-- **Not yet:** the face (markers, auto face rig, expressions: slice 3), the Animation tab with the game's clips and
-  hold poses (slice 4), Materials, Paint and Shape (slice 5). Topology (adding or removing faces) goes through Blender:
+- **Face tab (slice 3, 2026-12-03 evening):**
+  - *Expressions:* the founder's faces live: the four moods of keys 1-4 plus happy, sad, angry, surprised, smug, wince,
+    sleepy and focused. Sliders for the lids per side, jaw, side-eye, eyes up/down and the 11 mouth shapes; Blink and
+    Talk tests; new and delete; Save. They are kept in `CharacterWork\Profilesodiesounder_bodyaces.json`.
+  - *Face build:* markers for each eye (move, size, lid edges), the jaw hinge and the chin, plus the jaw's weights, the
+    lips' seam and each shape's strength. Build face forges the founder again with them (9 s) and shows it.
+  - The donor's head steps were tried on this head and rejected (its lids are shells, not skin); CREATOR_PORT.md
+    "Slice 3" has why.
+- **Animate tab (slice 4):** the game's ten motions (idle, walk, run, carry, point, badge, swim, climb, and the new
+  winch and crane, which the game already flagged but never played; now it does), each with your tuning on top: a turn
+  per body joint and wiggles. Nine hold poses (wave, shrug, thumbs up, salute, cross arms, hands on hips, think,
+  celebrate, sit) with a face each. Moving or held, Blender view or first person, Save. They are kept in
+  `founder_body\poses.json`.
+- **Post to game** now also installs `faces.json` and `poses.json` as `Assets\SLA\Resources\SLA\Characters\Founder.faces.json` / `Founder.poses.json`, and runs the face build when the profile has face markers. With neither
+  file the game plays its coded faces and motions. The installed faces equal the coded ones; the installed motions add
+  only the winch and the crane.
+- **Materials, Paint, Shape (slice 5):**
+  - *Materials:* each of the founder's 17 materials gets colour, gloss, metal and grime, live. Skin and polo are tinted
+    per player in play, so only their gloss and grime show there.
+  - *Paint:* a 3D brush paints a colour layer over the materials, across UV seams (paint, erase, pick, mirror, undo).
+  - *Shape:* sculpt the rest mesh (grab, inflate, deflate, smooth, restore, mirror, undo); bones and weights stay.
+  - Saved in `founder_body\materials.json`, `paint\paint.png` and `shape.json`. Post installs them
+    (`Founder.materials.json`, `Founder.paint.png`, the shaped mesh and face shapes).
+  - The forge now makes a second UV set ("Paint") for the layer; nothing else in its output changed.
+  - Checked: the final end pass PASS (48 Creator checks, props 249/0, founder 70/0); one real install of all three
+    looked at in the game (CREATOR_PORT slice 5).
+- **Not yet:** Hold poses are not triggered in play (emotes would need a wire
+  field). Painting the face's weights with the brush is not possible: the jaw's share is tuned by three values. Topology (adding or removing faces) goes through Blender:
   the Creator re-imports the edited mesh and re-applies saved weights by nearest point.
 
 ## The vertical slice (2026-12-02)
@@ -351,9 +377,10 @@ version.
   (The white stripe across the crane post is the old-waterline salt mark: the crane stood in the sea up to there.)
 - **The founder**: see [FOUNDER.md](FOUNDER.md#not-verified-and-known-defects) (live Steam, real microphones and
   two PCs are not verified; a small dent at one mouth corner).
-- **The Character Creator** has the body, weights, points, poses and views; not yet the face, the Animation tab with
-  the game's clips and hold poses, Materials, Paint or Shape (CREATOR_PORT slices 3-5). The grafted founder keeps the
-  forge's face. The Creator was driven by its scripted check, not yet by the owner's mouse.
+- **The Character Creator** has all eight tabs (CREATOR_PORT slices 1-5). It was driven by its scripted check, not yet by
+  the owner's mouse. The face's weights are three values, not a brush. Hold poses don't play in the game yet (no emote
+  input). Materials, paint and shape were installed once with real edits and seen in the game, then removed:
+  nothing of slice 5 is installed now.
 - **One unexplained visible `coop` failure** (`host_sees_two_avatars`, once; see [Visible runs](#visible-runs-2026-12-03)).
 - Not built (paper only): stages 3-5, gamepad, Steam lobbies and invites, more than one save slot.
 

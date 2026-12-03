@@ -242,6 +242,11 @@ namespace SLA.Game
         /// <summary>World velocity of the avatar (m/s), from its smoothed position.</summary>
         public Vector3 Velocity;
         public bool Swim, Climb, Holding, Pointing;
+        /// <summary>(2026-12-03) At a winch (cranking) / at the crane's controls (PFlags.Winching / PFlags.Crane).</summary>
+        public bool Winch, Crane;
+        /// <summary>A hold pose of the poses table by name (the Creator's Animate tab; later emotes), eased in over whatever
+        /// the founder is doing; its face plays unless <see cref="FaceOverride"/> is set. Null: none.</summary>
+        public string HoldPose;
         /// <summary>The player's camera pitch (deg, + = down): where the head points when nothing else draws it.</summary>
         public float AimPitch;
         public Expr Expression = Expr.Deadpan;
@@ -296,6 +301,9 @@ namespace SLA.Game
         public bool HeadbandHidden { get; private set; }
         public int Blinks { get; private set; }
         public float MoodWeight(Expr e) => _mood[(int)e];
+        /// <summary>A face of the expressions table by name (the Creator's Face tab, a hold pose): it replaces the mood while
+        /// set (eased in and out). Null or unknown: the selected <see cref="Expression"/>.</summary>
+        public string FaceOverride;
 
         // ================================================================ per frame
         float _phase, _amp, _runW, _breath, _swimW, _climbW, _holdW, _pointW, _pres;
@@ -399,6 +407,29 @@ namespace SLA.Game
                 if (_pres > 0.01f) Pre(J.HandL, R(Up, 18f * _pres));
             }
 
+            // ---- 2b the motions' tuning and the hold poses (data: Resources/SLA/Characters/Founder.poses.json, the Creator's
+            // Animate tab): per motion, rotations added on top of the coded pose above, weighted by how much of it is playing
+            bool atWinch = Winch && !swim && !climb, atCrane = Crane && !atWinch && !swim && !climb;
+            _winchW = snap ? (atWinch ? 1 : 0) : Ease(_winchW, atWinch ? 1 : 0, 6f, dt);
+            _craneW = snap ? (atCrane ? 1 : 0) : Ease(_craneW, atCrane ? 1 : 0, 6f, dt);
+            {
+                var ps = Poses; float gw = ground * (1 - _winchW) * (1 - _craneW);
+                Span<float> mw = stackalloc float[MotionNames.Length];
+                mw[0] = (1 - _amp) * gw; mw[1] = a * (1 - _runW) * (1 - _winchW) * (1 - _craneW); mw[2] = a * _runW * (1 - _winchW) * (1 - _craneW);
+                mw[3] = _holdW; mw[4] = _pointW; mw[5] = _pres; mw[6] = _swimW; mw[7] = _climbW; mw[8] = _winchW; mw[9] = _craneW;
+                for (int i = 0; i < MotionNames.Length; i++)
+                {
+                    if (mw[i] < 1e-3f) continue;
+                    var def = ps?.Motion(MotionNames[i]) ?? BuiltInMotion(MotionNames[i]);
+                    if (def != null) ApplyPoseDef(def, mw[i], t, ref hipOffset);
+                }
+                var hp = string.IsNullOrEmpty(HoldPose) ? null : ps?.Hold(HoldPose);
+                if (hp != null) _holdP = hp;
+                _holdPW = snap ? (hp != null ? 1 : 0) : Ease(_holdPW, hp != null ? 1 : 0, 7f, dt);
+                if (_holdPW < 1e-3f) _holdP = null;
+                if (_holdP != null) ApplyPoseDef(_holdP, _holdPW, t, ref hipOffset);
+            }
+
             // ---- 3 look (MokkiWeekend CastActor numbers)
             float lookYaw = 0, lookPitch = Mathf.Clamp(AimPitch, -60, 70);
             bool attending = _att != "" && Time.time - _attLast < 0.6f;     // released 0.6 s after the target stops being offered
@@ -440,6 +471,121 @@ namespace SLA.Game
             PlaceBadge();
         }
 
+        // ================================================================ poses as data (the Creator's Animate tab)
+        /// <summary>A motion's tuning or a hold pose: per joint a rotation (degrees: x bends about the right axis, y turns about
+        /// up, z tilts about forward, in the frame the joint is posed in), wiggles (a joint swung about one axis), a hip drop
+        /// (metres) and, for a hold, a face of the expressions table.</summary>
+        public sealed class PoseDef
+        {
+            public string name = "", face = ""; public float drop;
+            public readonly Dictionary<string, Vector3> joints = new();
+            public readonly List<Wiggle> wiggle = new();
+            public PoseDef Copy(string n)
+            {
+                var c = new PoseDef { name = n, face = face, drop = drop };
+                foreach (var kv in joints) c.joints[kv.Key] = kv.Value;
+                foreach (var w in wiggle) c.wiggle.Add(new Wiggle { joint = w.joint, axis = w.axis, deg = w.deg, hz = w.hz, phase = w.phase });
+                return c;
+            }
+        }
+        public sealed class Wiggle { public string joint = ""; public int axis; public float deg, hz = 1f, phase; }
+        /// <summary>The game's motions, in the order the poses table and the Creator list them.</summary>
+        public static readonly string[] MotionNames = { "idle", "walk", "run", "carry", "point", "badge", "swim", "climb", "winch", "crane" };
+        /// <summary>The joints a pose may turn (the body's; the face has the expressions table).</summary>
+        public static readonly string[] PoseJoints = { "Hips", "Spine", "Chest", "Neck", "Head", "UpperArm.R", "ForeArm.R", "Hand.R", "UpperArm.L", "ForeArm.L", "Hand.L",
+                                                       "Thigh.R", "Calf.R", "Foot.R", "Thigh.L", "Calf.L", "Foot.L" };
+        public sealed class PoseSet
+        {
+            public readonly List<PoseDef> Motions = new(), Holds = new();
+            public PoseDef Motion(string n) { foreach (var p in Motions) if (p.name == n) return p; return null; }
+            public PoseDef Hold(string n) { foreach (var p in Holds) if (p.name == n) return p; return null; }
+            public static PoseSet Parse(string text)
+            {
+                var r = new PoseSet(); var j = Json.Parse(text);
+                void Read(string key, List<PoseDef> into)
+                {
+                    if (!j.Has(key)) return;
+                    foreach (var o in j.Arr(key))
+                    {
+                        var p = new PoseDef { name = o.S("name"), face = o.S("face"), drop = o.F("drop") };
+                        if (o.Has("joints")) foreach (var kv in o.Obj("joints")) { if (kv.Value is List<object> l && l.Count == 3) { var f = l.Floats(); p.joints[kv.Key] = new Vector3(f[0], f[1], f[2]); } }
+                        if (o.Has("wiggle")) foreach (var w in o.Arr("wiggle"))
+                                p.wiggle.Add(new Wiggle { joint = w.S("joint"), axis = Mathf.Clamp(w.I("axis"), 0, 2), deg = w.F("deg"), hz = w.F("hz", 1f), phase = w.F("phase") });
+                        if (p.name.Length > 0) into.Add(p);
+                    }
+                }
+                Read("motions", r.Motions); Read("holds", r.Holds);
+                return r;
+            }
+        }
+        static PoseSet _poseSet; static bool _poseLooked;
+        /// <summary>The poses table in use: the posted Resources one, or what the Creator set (<see cref="UsePoses"/>).</summary>
+        public static PoseSet Poses
+        {
+            get
+            {
+                if (!_poseLooked)
+                {
+                    _poseLooked = true;
+                    var ta = Resources.Load<TextAsset>("SLA/Characters/Founder.poses");
+                    if (ta) { try { _poseSet = PoseSet.Parse(ta.text); } catch (Exception e) { Debug.LogWarning("[SLA] founder: Founder.poses.json unreadable, the coded motions only: " + e.Message); } }
+                }
+                return _poseSet;
+            }
+        }
+        public static void UsePoses(PoseSet set) { _poseSet = set; _poseLooked = true; }
+        /// <summary>The coded tuning of a motion (the winch and the crane's poses; the others have none), or null.</summary>
+        public static PoseDef BuiltInMotion(string n)
+        {
+            if (n == "winch")
+            {
+                var p = new PoseDef { name = n };   // both hands on the crank in front, the right one turning it; a braced stance
+                p.joints["UpperArm.R"] = new Vector3(-52, 0, 8); p.joints["ForeArm.R"] = new Vector3(-38, 0, 0);
+                p.joints["UpperArm.L"] = new Vector3(-48, 0, -8); p.joints["ForeArm.L"] = new Vector3(-42, 0, 0);
+                p.joints["Spine"] = new Vector3(9, 0, 0); p.joints["Thigh.R"] = new Vector3(-10, 0, 0); p.joints["Calf.R"] = new Vector3(14, 0, 0); p.joints["Thigh.L"] = new Vector3(7, 0, 0);
+                p.wiggle.Add(new Wiggle { joint = "UpperArm.R", axis = 0, deg = 14, hz = 0.8f });
+                p.wiggle.Add(new Wiggle { joint = "UpperArm.R", axis = 2, deg = 9, hz = 0.8f, phase = 1.571f });
+                p.wiggle.Add(new Wiggle { joint = "ForeArm.R", axis = 0, deg = 10, hz = 0.8f, phase = 1.571f });
+                p.wiggle.Add(new Wiggle { joint = "Chest", axis = 1, deg = 4, hz = 0.8f });
+                return p;
+            }
+            if (n == "crane")
+            {
+                var p = new PoseDef { name = n };   // at the levers: forearms forward, a small lean, the hands working the levers
+                p.joints["UpperArm.R"] = new Vector3(-36, 0, 6); p.joints["ForeArm.R"] = new Vector3(-58, 0, 0);
+                p.joints["UpperArm.L"] = new Vector3(-36, 0, -6); p.joints["ForeArm.L"] = new Vector3(-58, 0, 0);
+                p.joints["Spine"] = new Vector3(6, 0, 0);
+                p.wiggle.Add(new Wiggle { joint = "ForeArm.R", axis = 0, deg = 6, hz = 0.5f });
+                p.wiggle.Add(new Wiggle { joint = "ForeArm.L", axis = 0, deg = 4, hz = 0.35f, phase = 1f });
+                return p;
+            }
+            return null;
+        }
+        float _winchW, _craneW, _holdPW; PoseDef _holdP;
+        /// <summary>How much of a motion or hold is playing (0..1): the Creator's check and tests.</summary>
+        public float HoldWeight => _holdPW;
+        public float WinchWeight => _winchW;
+        public float CraneWeight => _craneW;
+        /// <summary>This frame's rotation of a posable joint (its frame's axes), for the Creator's check.</summary>
+        public Quaternion PoseOf(string joint) { int i = Array.IndexOf(JName, joint); return i >= 0 ? _q[i] : Quaternion.identity; }
+
+        void ApplyPoseDef(PoseDef p, float w, float t, ref Vector3 hipOffset)
+        {
+            foreach (var kv in p.joints)
+            {
+                int i = Array.IndexOf(JName, kv.Key); if (i < 0) continue;
+                var e = kv.Value * w;
+                Pre((J)i, R(Up, e.y) * R(Rt, e.x) * R(Fw, e.z));
+            }
+            foreach (var g in p.wiggle)
+            {
+                int i = Array.IndexOf(JName, g.joint); if (i < 0) continue;
+                float deg = g.deg * w * Mathf.Sin(t * Mathf.PI * 2f * g.hz + g.phase);
+                Pre((J)i, R(g.axis == 0 ? Rt : g.axis == 1 ? Up : Fw, deg));
+            }
+            hipOffset.y -= p.drop * w;
+        }
+
         void Darts(float dt, bool snap, float headToGo)
         {
             if (snap) { _dartYaw = _dartPitch = 0; _dartFast = false; return; }
@@ -454,28 +600,86 @@ namespace SLA.Game
             _dartYaw = Rand(-3.4f, 3.4f); _dartPitch = Rand(-1.6f, 2.6f); _dartNext = now + Rand(.55f, 2.1f);
         }
         float Rand(float a, float b) => a + (float)_rng.NextDouble() * (b - a);
+        /// <summary>A blink now (the Creator's Face tab).</summary>
+        public void BlinkNow() { if (_blinkT < 0) StartBlink(); }
         void StartBlink() { _blinkT = 0; _lastBlink = Time.time; Blinks++; }
 
-        // expression presets (founder_review.py FACE, in Unity degrees: + on an upper lid closes it, + on a lower lid opens it)
-        struct Preset { public float upR, upL, loR, loL, jaw, eyeYaw; public (string k, float w)[] keys; }
-        static readonly Preset[] Presets =
+        // expression presets (founder_review.py FACE, in Unity degrees: + on an upper lid closes it, + on a lower lid opens it).
+        // (2026-12-03, the Creator's Face tab) the table Resources/SLA/Characters/Founder.faces.json (the profile's faces.json,
+        // posted) overrides them by name; these stay the fallback (no table, a face missing from it).
+        public sealed class FaceDef { public string name; public float upR, upL, loR, loL, jaw, eyeYaw, eyePitch; public (string k, float w)[] keys = Array.Empty<(string, float)>(); }
+        static readonly FaceDef[] Presets =
         {
-            new() { upR = 8, upL = 8, loR = -3, loL = -3, keys = new[] { ("mouthPress", .15f) } },                                            // deadpan
-            new() { upR = 6, upL = 6, loR = -14, loL = -14, keys = new[] { ("mouthSmileLeft", .8f), ("mouthSmileRight", .8f) } },             // pleased
-            new() { upR = -4, upL = 16, loR = -4, loL = -14, eyeYaw = 14, keys = new[] { ("mouthPress", .6f), ("mouthFrownLeft", .4f) } },   // suspicious
-            new() { upR = -30, upL = -30, loR = 12, loL = 12, jaw = 11, keys = new[] { ("mouthOpenModel", .85f), ("mouthStretchLeft", .5f), ("mouthStretchRight", .5f) } }, // panic
+            new() { name = "deadpan", upR = 8, upL = 8, loR = -3, loL = -3, keys = new[] { ("mouthPress", .15f) } },
+            new() { name = "pleased", upR = 6, upL = 6, loR = -14, loL = -14, keys = new[] { ("mouthSmileLeft", .8f), ("mouthSmileRight", .8f) } },
+            new() { name = "suspicious", upR = -4, upL = 16, loR = -4, loL = -14, eyeYaw = 14, keys = new[] { ("mouthPress", .6f), ("mouthFrownLeft", .4f) } },
+            new() { name = "panic", upR = -30, upL = -30, loR = 12, loL = 12, jaw = 11, keys = new[] { ("mouthOpenModel", .85f), ("mouthStretchLeft", .5f), ("mouthStretchRight", .5f) } },
         };
+        /// <summary>The expressions table: the moods (by name), the other faces, the blink's lid angles and the jaw's range.</summary>
+        public sealed class FaceSet
+        {
+            public readonly List<FaceDef> Faces = new();
+            public float BlinkUp = 48f, BlinkLo = -12f, JawDeg = 24f;
+            public FaceDef Find(string n) { foreach (var f in Faces) if (f.name == n) return f; return null; }
+            public static FaceSet Parse(string text)
+            {
+                var r = new FaceSet(); var j = Json.Parse(text);
+                if (j.Has("blink")) { var b = j.Obj("blink"); r.BlinkUp = b.F("up", 48f); r.BlinkLo = b.F("lo", -12f); }
+                r.JawDeg = Mathf.Max(1f, j.F("jawDeg", 24f));
+                if (j.Has("faces"))
+                    foreach (var o in j.Arr("faces"))
+                    {
+                        var f = new FaceDef { name = o.S("name"), upR = o.F("upR"), upL = o.F("upL"), loR = o.F("loR"), loL = o.F("loL"), jaw = o.F("jaw"), eyeYaw = o.F("eyeYaw"), eyePitch = o.F("eyePitch") };
+                        var ks = new List<(string, float)>();
+                        if (o.Has("keys")) foreach (var kv in o.Obj("keys")) if (kv.Value is double w) ks.Add((kv.Key, (float)w));
+                        f.keys = ks.ToArray();
+                        if (f.name.Length > 0) r.Faces.Add(f);
+                    }
+                return r;
+            }
+        }
+        static FaceSet _faceSet; static bool _faceLooked;
+        /// <summary>The table in use: the posted Resources one, or what the Creator set (<see cref="UseFaces"/>).</summary>
+        public static FaceSet Faces
+        {
+            get
+            {
+                if (!_faceLooked)
+                {
+                    _faceLooked = true;
+                    var ta = Resources.Load<TextAsset>("SLA/Characters/Founder.faces");
+                    if (ta) { try { _faceSet = FaceSet.Parse(ta.text); } catch (Exception e) { Debug.LogWarning("[SLA] founder: Founder.faces.json unreadable, the built-in faces instead: " + e.Message); } }
+                }
+                return _faceSet;
+            }
+        }
+        /// <summary>(the Creator) a table for every founder from now on (null: the built-in faces).</summary>
+        public static void UseFaces(FaceSet set) { _faceSet = set; _faceLooked = true; }
+        /// <summary>A copy of a built-in face (the moods' coded values) by name, or null.</summary>
+        public static FaceDef BuiltInFace(string n)
+        {
+            var p = Array.Find(Presets, f => f.name == n); if (p == null) return null;
+            return new FaceDef { name = p.name, upR = p.upR, upL = p.upL, loR = p.loR, loL = p.loL, jaw = p.jaw, eyeYaw = p.eyeYaw, eyePitch = p.eyePitch, keys = (ValueTuple<string, float>[])p.keys.Clone() };
+        }
+        static FaceDef MoodFace(int i) => Faces?.Find(Presets[i].name) ?? Presets[i];
+        float _ovW; FaceDef _ovFace;
 
         void Face(float dt, float t, bool snap)
         {
             for (int i = 0; i < 4; i++) _mood[i] = snap ? ((int)Expression == i ? 1 : 0) : Ease(_mood[i], (int)Expression == i ? 1 : 0, 6.5f, dt);
             var names = new List<string>(_keys.Keys); foreach (var n in names) _keys[n] = 0;
-            float upR = 0, upL = 0, loR = 0, loL = 0, faceJaw = 0, eyeOff = 0;
-            for (int i = 0; i < 4; i++)
+            float upR = 0, upL = 0, loR = 0, loL = 0, faceJaw = 0, eyeOff = 0, pitchOff = 0;
+            var set = Faces; float jawMax = set?.JawDeg ?? 24f;
+            string ovName = !string.IsNullOrEmpty(FaceOverride) ? FaceOverride : _holdP != null && _holdP.name == HoldPose && _holdP.face.Length > 0 ? _holdP.face : null;
+            var ov = ovName == null ? null : set?.Find(ovName) ?? Array.Find(Presets, f => f.name == ovName);
+            if (ov != null) _ovFace = ov;
+            _ovW = snap ? (ov != null ? 1 : 0) : Ease(_ovW, ov != null ? 1 : 0, 6.5f, dt);
+            if (_ovW < 1e-4f) _ovFace = null;
+            for (int i = 0; i <= 4; i++)
             {
-                float w = _mood[i]; if (w < 1e-4f) continue;
-                var p = Presets[i];
-                upR += p.upR * w; upL += p.upL * w; loR += p.loR * w; loL += p.loL * w; faceJaw += p.jaw * w; eyeOff += p.eyeYaw * w;
+                float w = i < 4 ? _mood[i] * (1 - _ovW) : _ovW; if (w < 1e-4f) continue;
+                var p = i < 4 ? MoodFace(i) : _ovFace; if (p == null) continue;
+                upR += p.upR * w; upL += p.upL * w; loR += p.loR * w; loL += p.loL * w; faceJaw += p.jaw * w; eyeOff += p.eyeYaw * w; pitchOff += p.eyePitch * w;
                 foreach (var (k, kw) in p.keys) Key(k, kw * w);
             }
             // speech (CastActor): gate .06, open = ((lvl - gate) / .69)^.7, eased 30 up / 12 down, a syllable flutter
@@ -487,7 +691,7 @@ namespace SLA.Game
             if (_speech < 0.004f && open == 0) _speech = 0;                    // clean silence: no residue
             _speechBright = Ease(_speechBright, _voiceBright, 10f, dt);
             float syll = .72f + .28f * Mathf.Sin(t * 17f + Mathf.Sin(t * 5.3f) * 2f);
-            float jaw01 = Mathf.Clamp01(faceJaw / 24f * (1 - _speech * .45f) + _speech * syll * .52f);
+            float jaw01 = Mathf.Clamp01(faceJaw / jawMax * (1 - _speech * .45f) + _speech * syll * .52f);
             if (_speech > .02f)
             {
                 float wide = Mathf.Clamp01((_speechBright - .5f) * 2), round = Mathf.Clamp01((.5f - _speechBright) * 2);
@@ -497,14 +701,15 @@ namespace SLA.Game
                 _keys["mouthPress"] = _keys["mouthPress"] * (1 - _speech);   // a pressed mouth opens to talk
             }
             _jaw = snap ? jaw01 : Ease(_jaw, jaw01, jaw01 > _jaw ? 28f : 14f, dt);
-            JawDeg = 24f * _jaw;
+            JawDeg = jawMax * _jaw;
             Pre(J.Jaw, R(Rt, JawDeg));
             // the eyes: the look plus the expression's side-eye; both meet a little at the attention distance
             float conv = 0;
             if (_attW > 0.05f) { float dist = Mathf.Clamp((_attPoint - EyePoint).magnitude, 0.4f, 20f); conv = Mathf.Atan2(0.09f, dist) * Mathf.Rad2Deg * _attW; }
             float ey = _eyeYaw + eyeOff * (1 - _attW);
-            Pre(J.EyeR, R(Up, ey - conv) * R(Rt, _eyePitch));
-            Pre(J.EyeL, R(Up, ey + conv) * R(Rt, _eyePitch));
+            float ep = _eyePitch + pitchOff * (1 - _attW);
+            Pre(J.EyeR, R(Up, ey - conv) * R(Rt, ep));
+            Pre(J.EyeL, R(Up, ey + conv) * R(Rt, ep));
             // blinks: CastActor's (2.2-5.5 s apart on each player's own seeded clock; 0.15 s down and up)
             if (!snap && Time.time > _blinkAt) { StartBlink(); _blinkAt = Time.time + Rand(2.2f, 5.5f); }
             float blink = 0; const float bh = .075f;
@@ -512,8 +717,9 @@ namespace SLA.Game
             Blink = blink;
             // lids follow the gaze a little (looking down lowers the upper lid), then the blink closes them
             float gUp = Mathf.Clamp(_eyePitch, -20, 22) * .5f, gLo = Mathf.Clamp(_eyePitch, -20, 22) * .3f;
-            Pre(J.LidUpR, R(Rt, Mathf.Lerp(upR + gUp, 48f, blink))); Pre(J.LidLoR, R(Rt, Mathf.Lerp(loR + gLo, -12f, blink)));
-            Pre(J.LidUpL, R(Rt, Mathf.Lerp(upL + gUp, 48f, blink))); Pre(J.LidLoL, R(Rt, Mathf.Lerp(loL + gLo, -12f, blink)));
+            float bUp = set?.BlinkUp ?? 48f, bLo = set?.BlinkLo ?? -12f;
+            Pre(J.LidUpR, R(Rt, Mathf.Lerp(upR + gUp, bUp, blink))); Pre(J.LidLoR, R(Rt, Mathf.Lerp(loR + gLo, bLo, blink)));
+            Pre(J.LidUpL, R(Rt, Mathf.Lerp(upL + gUp, bUp, blink))); Pre(J.LidLoL, R(Rt, Mathf.Lerp(loL + gLo, bLo, blink)));
         }
 
         void Key(string k, float w) { if (_keys.ContainsKey(k)) _keys[k] = Mathf.Clamp01(_keys[k] + w); }

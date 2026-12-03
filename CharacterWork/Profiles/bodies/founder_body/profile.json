@@ -18,7 +18,7 @@
   },
   "rig": {
    "status": "done",
-   "at": "2026-12-03T16:52:38",
+   "at": "2026-12-03T18:55:21",
    "bones": 43,
    "unweighted_fixed": 0,
    "warn": "",
@@ -28,13 +28,13 @@
   },
   "game": {
    "status": "done",
-   "at": "2026-12-03T16:52:44",
+   "at": "2026-12-03T18:55:29",
    "installed": true,
    "blend": "ArtSource/Blender/Founder_Creator.blend"
   }
  },
  "source": "source/Founder_Character.fbx",
- "saved": "2026-12-03T16:52:44",
+ "saved": "2026-12-03T18:55:29",
  "scale": 1.90402,
  "center": [
   0.0,

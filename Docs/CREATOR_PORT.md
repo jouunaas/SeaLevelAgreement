@@ -22,9 +22,9 @@ first, then the Weights tab to paint them, then the face, the animations and the
 | 0 | Map of the donor (this file) and the four checks below | done 2026-12-03 |
 | 1 Body, headless | `CharacterWork/` here: `creator.sh` + the donor's body steps. `Founder_Character.fbx` -> import (skin AND clothes welded into one Skin with role labels; gear kept rigid) -> points (guessed, then placed by hand) -> rig (the sauna game's skeleton + the SLA joints) -> weights (Voxel Heat Diffuse via the installed `vhd.exe`, bone heat as the logged fallback) -> export under the names `FounderActor` poses. Acceptance: an old-versus-new sheet in the game's poses (arms-down idle, carry, climb reach, badge present), with a shadowed render; the donor's `bendcheck` and `rigcheck` ported. | done 2026-12-03 (below): voxel weights, sleeve rule, the graft into the game's founder |
 | 2 Weights in the Creator | `Character Creator.cmd` -> `Tools/creator.ps1`, mirroring `Build/SeaLevelAgreement` -> `Build/CharacterCreator`. A `-slaCreator` mode with the orbit studio ("Blender view"), the body steps' screens, the Weights tab (brush, smooth, lock, mirror, the heat view) and "Post to game" (install + build + reopen). | built and checked 2026-12-03 (below): `-slaCreatorCheck` PASS, frames looked at |
-| 3 Face | Head steps: points (markers) -> face rig -> neutral -> faces (the donor's 22 faces + 14 shapes, retargeted to the game's moods and the 11 speech shapes). The cast face core (joint faces, blink, look, acting springs) under `FounderActor`'s outside API, plus the Face tab. | not started |
-| 4 Animations | Generators for every clip the game needs (list below). The cast clip/tune core, the Animation tab (offsets, hold poses, preview) and the first-person preview on the harbour. | not started |
-| 5 The rest | Materials and Paint (an optional `_BaseMap` in Stylized), Shape, checks for each step and tab, the HANDOFF and FOUNDER rows, parent TOOL_GUIDE / TOOL_CATALOG + `update_inventory.py`. | not started |
+| 3 Face | Face markers and tuning into the game's own face builder (the forge), the expressions as data (`faces.json` -> `Founder.faces.json`, read by `FounderActor`), and the Face tab (expressions live on the founder; markers; Build face). The donor's head steps were tried first and do not fit this head (below). | built 2026-12-03 (below, "Slice 3: what was built") |
+| 4 Animations | The game's motions tunable as data (`poses.json` -> `Founder.poses.json`), two new motions the game already flags (winch, crane), hold poses with faces, and the Animate tab (live, Blender and first-person views). | built 2026-12-03 (below, "Slice 4") |
+| 5 The rest | Materials, Paint (an optional paint layer in Stylized on a second UV set), Shape, checks for each tab, the HANDOFF rows, parent TOOL_GUIDE / TOOL_CATALOG + `update_inventory.py`. | built 2026-12-03 (below, "Slice 5") |
 
 The plan was to keep the forge-built founder as the game's default until the Creator-built one passed `sla.sh founder`
 and the owner had seen it. It passed (70/0, with the whole suite) and is installed in the working tree, **uncommitted**:
@@ -163,14 +163,207 @@ eye shells, 11 / 12 arms (T-pose), 6 / 13 legs, 38 polo, 28 shorts, 36 / 42 clog
     inside the 410 panel. The grids and toolbars now fill the width they get, and both scroll views scroll up and down
     only. The chosen button of every grid is the view bar's orange.
 
+## Slice 3 plan: the face (started 2026-12-03)
+
+The owner (2026-12-03): keep going in the order face, animations, the rest. The owner's goal for the face: place the
+markers, run the auto face, get a weighted, expressive face, then tweak it in the Creator.
+
+- **Stage A, headless (first; no Unity, the game's founder untouched).** Copy the donor's head steps (`head_import`,
+  `head_parts`, `head_eyes`, `head_points`, `head_rig`, `head_neutral`, `head_faces`, with `partsguess` and `whole_skin`)
+  into `CharacterWork/Creator/py`, changed as little as possible. Profile `heads/founder_face` from the same
+  `Founder_Character.fbx` (the donor's "whole face" route, as its unified bear and beaver): `face_source` taken from the
+  body profile's neck and head points, not by hand. Run import -> faces, then ONE shadowed sheet (EEVEE with a sun)
+  beside today's forge face: neutral, blink, the four moods, speech open / wide / round.
+- **One mouth and one pair of eyes.** The forge closes the modelled-open mouth harmonically (`mouthOpenModel`); the donor
+  closes it with the Jaw plus a `jawOpenFix` key. The forge builds rigid lids; the donor weights the lid skin to lid
+  joints (lid fans). Different rest meshes: shapes from one cannot be laid on the other. The Stage A sheet decides, and the
+  choice is written here.
+- **Runtime contract, kept narrow.** The 11 shape names the game drives stay (the head step writes them), as do `Speak`,
+  the test probes and the four moods on the wire (no new protocol). Only the moods, lids and blink become data: a `faces`
+  table in the founder's rig manifest, with today's presets as the fallback when it is absent. `CastActor` is not
+  ported.
+- **Stage B, the Creator:** head profiles in the Creator: the face Points screen (the donor's 30 face markers), the Face
+  tab (pose each face's joints, preview the moods and speech), the Weights tab on the face (its locks revisited: the
+  donor locks Jaw / Eye / Lid).
+- **Stage C, into the game (last, behind a gate):** the face joints, weights and faces grafted into the game's founder;
+  `FounderActor` reads the `faces` table. Installed only after `check-props` and `founder` pass on it in one pass. Hats
+  were fitted to the forge's head: re-checked if the neutral face moves the head skin.
+- Watch: donor joint names (`Lid.Up.L`) against the game's (`LidUp.L`); Unity's four bones a vertex with about 25 more
+  face joints; the donor's eye shader is not in SLA.
+
+## Slice 3: what was built (2026-12-03)
+
+**The donor's head steps were run first and rejected for this head.** `heads/founder_face` (the founder's head cut from
+`Founder_Character.fbx` at z 0.70, import through faces with the 36 default faces) made the sheet
+`CharacterWork/Profiles/heads/founder_face/build/review/face_sheet.png` (`py/sla_face_sheet.py`): the blink tore the face,
+panic stretched the head top, the jaw dropped the chin skin, the eyes came out as plain white balls and the neutral left
+the mouth open. Three of these faults are in the structure, so no tuning fixes them:
+- *Eyes:* the founder has no lid skin. Its eyes are three shells (top cap, iris band, bottom cap), and the caps are the
+  lids. The donor's EYES step cut sockets into the skin, and the RIG step then took those cuts for the eye openings
+  (`head_rig.log`: openings of 134° and 167°, a blink of 90-112°). Its lid weights spread over the face (Lid.Lo.L 965
+  vertices).
+- *Scale:* every donor reach is in eye radii, and this eye is about a fifth of the head's height. Cheeks (1.8 r), brows
+  (1.5 r) and lids (1.3 r) each cover most of the face; the brows pull a browless forehead.
+- *Mouth:* the forge already welds the cavity at the lip loop, closes the mouth harmonically and makes the 11 shapes the
+  game plays. Rebuilding that on a 437-vertex head would only repeat it.
+The game's own face (the forge's: fitted eye shells, rigid lid shells turned about each eye's centre, the harmonic
+close; `Docs/evidence/founder/frames/founder_expr_*.png`) is the face to keep. **Decision:** the face slice makes the
+forge's face tunable and the expressions data. The donor's 30-joint face rig is not used for the founder, and the
+`head_*` copies stay in `py/` for a future character with lid skin. The face as one mouth and one pair of eyes: the
+forge's.
+
+- **The forge takes face markers and tuning** (`Tools/CharacterForge/forge_founder.py --face <profile.json>`, each value
+  optional):
+  - each eye's centre, radius and open-lid edges (its eyeball and both lid shells are rebuilt on that sphere);
+  - the Jaw's hinge and chin;
+  - the jaw's weights over the skin between the lips (`jaw_weights` start, width, neck fade);
+  - the closed lips' seam;
+  - each of the 11 shapes' strength.
+  `--face-auto <json>` writes the forge's own fit (the Face tab's starting values). **With no markers it is the same face
+  bit for bit**: `Founder_forge.blend` against `ArtSource/Blender/Founder.blend` showed 0.0 difference in every vertex,
+  every one of the 11 shapes, every weight group and every bone. A test with markers (the left eye 3 mm up and 5% bigger,
+  its lid edge +5°, the hinge 10 mm back, the seam 0.2, the jaw share starting at 0.3, the left smile 1.5×) moved only the
+  head (z 1.28-1.75 m) and the joints named.
+- **`creator.sh body <n> face [install]`:** the forge with the profile's `face` block into `build/game/Founder_forge.blend`
+  (plus `face_auto.json`), then the graft on that blend. The graft uses `Founder_forge.blend` whenever it exists and
+  `ArtSource/Blender/Founder.blend` otherwise. It also writes `build/game/founder.castmesh` (the Face tab's model: all 34
+  joints, the 11 shapes, the FND_ materials). With `install` it copies the profile's `faces.json` to
+  `Assets/SLA/Resources/SLA/Characters/Founder.faces.json`. The forge and the graft take 9 s.
+- **Expressions as data:** `faces.json` (profile) -> `Founder.faces.json` (Resources). It holds the four moods by name
+  (deadpan, pleased, suspicious, panic: keys 1-4, no protocol change) and eight more faces (happy, sad, angry, surprised,
+  smug, wince, sleepy, focused) for the Creator and later hold poses. Each face has its lids per side, jaw, side-eye, eyes
+  up/down and shape weights; the file also sets the blink's lid angles and the jaw's widest angle. `FounderActor` reads it
+  (`FounderActor.Faces`) and keeps its coded presets as the fallback (no file, a face missing). `FaceOverride` plays any
+  face by name, eased in and out; `BlinkNow()` blinks. The seed file's moods equal the presets, so the game is unchanged
+  until the owner edits them.
+- **The Face tab (Creator, 4th tab)** shows the face step's founder (`founder.castmesh`) or the game's installed founder.
+  - *Expressions:* the faces, sliders for every value, Blink, Talk (a voice-like level into `Speak`), "Eyes on me", new
+    face (a copy) and delete (not the moods), Save faces (Ctrl+S).
+  - *Face build:* the markers as offsets from the fit (eye R / L: move in mm, size %, the lid edges; Jaw hinge; Chin),
+    with overlay dots (each eye's centre, its ring and lid edges, the hinge, the chin), the jaw weights, the seam and the
+    shape strengths. Save markers (`py/sla_face.py` -> profile `face`), then Build face (save, the face step as a dry
+    run, reload).
+  - *Post to game* saves the faces and the markers, then runs `face install` when the profile has a face block or a
+    face build, else `game install` as before.
+- **Not in this slice:** painting the face's weights with the brush (the Weights tab works on the Creator body, which has
+  no face; the jaw's share is tuned by its three values). There are no brow joints and no new shapes: more expression
+  range belongs in the forge's `add_shapes`, not in donor joints, because the 4-weight cap already drops weight.
+
+## Slice 4: what was built (2026-12-03)
+
+The founder has no clips: `FounderActor` poses every joint in code each frame (locomotion, hands, look, face, badge).
+Porting the donor's clip system (`CastActor`, `anim_defs`, baked clips) would mean a second animation system beside one
+the tests already cover. Instead, as with the face, **the motions became data on top of the coded ones**:
+- **`poses.json`** (profile) -> `Resources/SLA/Characters/Founder.poses.json` (copied on install; without it, only the
+  coded motions):
+  - `motions`: the game's ten: idle, walk, run, carry, point, badge, swim and climb (coded), plus **winch** and **crane**,
+    which are new. The wire already carried `PFlags.Winching` and `PFlags.Crane`, but nothing played them; `Views` now
+    sets `FounderActor.Winch` and `.Crane` from the flags, with no protocol change. Each motion's tuning is a rotation
+    per body joint, *added* to the coded pose and weighted by how much of that motion is playing, plus wiggles (a joint
+    swung about one axis: degrees, per second, offset). The winch's crank is two wiggles a quarter-turn apart.
+  - `holds`: named poses eased in over whatever the founder does, each with a face from `faces.json` and a hip drop:
+    wave, shrug, thumbs_up, salute, cross_arms, hands_on_hips, think, celebrate, sit. They are first-pass numbers for the
+    owner to tune. `FounderActor.HoldPose` plays one; nothing in play sets it yet (emotes would need a wire field).
+- **The Animate tab (Creator, 5th tab)**, on the founder the Face tab shows:
+  - the motion or hold, played moving or held at a step;
+  - a joint grid (17 body joints), Bend / Turn / Tilt sliders, mirror to the other side, wiggles per joint;
+  - for a hold: its face and its hip drop; new hold (a copy), delete;
+  - reset joint or pose, Back to saved, Save poses (Ctrl+S);
+  - the Blender view or First person (the game's eye height and FOV);
+  - Post to game saves it and installs it.
+- The Preview tab's poses gained Winch and Crane.
+- **Limits:** the tuning adds rotations, so it changes a motion's look but not its timing (stride, speed and cycle stay
+  coded). A hold has no root motion beyond the hip drop, and there are no keyframed clips.
+
+**Checked 2026-12-03 (18:24-18:28, one end pass on the final code):**
+- `Tools/creator.ps1 -Check <dir> -Post`: RESULT PASS, 35 checks. The new ones:
+  - *Face:* panic, a face beyond the moods, blink, talk, a live edit, the faces.json round trip, the markers' block.
+  - *Animate:* winch cranks, crane, a live edit, a hold plays, the poses.json round trip.
+  - *Post:* went through `face install` and installed both tables.
+- On that build: `check-props` 249/0, `founder` 70/0, 0 exceptions.
+
+Frames looked at (`Docs/evidence/creator/creator_1*.png`, `creator_2*.png`): the moods, blink, talk, markers, winch and
+crane from the side (hands forward at the crank and the levers), salute, first person. Two faults the earlier pass's
+frames showed were fixed before this pass:
+- salute and cross_arms were written as if arm rotations were local; they are in the chest's axes, down the chain;
+- the face markers stayed on screen in the Animate tab.
+Not yet driven by the owner's mouse.
+
+## Slice 5: what was built (2026-12-03)
+
+Three tabs after Animate, on the same founder (the face step's `build/game/founder.castmesh`). Each saves into the
+profile; Post to game saves what is unsaved and installs it with the rest.
+- **Materials (6th tab).** The founder's 17 `FND_` materials:
+  - per material: colour, gloss, metal, grime, live on the model;
+  - "Drop this override", Back to saved, Save (Ctrl+S);
+  - saved to the profile's `materials.json`, as overrides of the forge's `MAT` / `GRIME` tables;
+  - the install writes `Assets/SLA/Art/Characters/Founder.materials.json` (the forge's values + the overrides), and
+    `CharacterImport` builds the materials from it.
+  - `FND_Skin` and `FND_Polo` are tinted per player by the wardrobe (a property block), so their colour shows only where
+    nothing tints them; the tab says so. Their gloss and grime still count.
+- **Paint (7th tab).** A colour layer over the materials:
+  - The forge makes a second UV set, "Paint" (Smart UV Project, even texel density). The first set stays the box UVs,
+    so nothing that uses them changes. Geometry, weights, shapes and bones were compared before and after: bit-identical.
+  - `SLA/Stylized` gained `_PaintMap` (on UV2) and `_Paint` (0 by default). Every other prop renders as before.
+  - The brush is a ball in 3D: it paints every texel whose place on the body is inside it, so a stroke crosses UV
+    seams without a break. Paint, erase, pick, mirror, size, strength, hardness, swatches, undo / redo (12), clear.
+  - Saved as the profile's `paint/paint.png` (1024 x 1024, gutters dilated 2 texels). The install copies it to
+    `Assets/SLA/Art/Characters/Founder.paint.png`; `CharacterImport` puts it on every founder material. Without a paint
+    file the install removes the old one and the layer is off.
+- **Shape (8th tab).** Sculpting the rest mesh:
+  - grab (in the screen's plane), inflate, deflate, smooth, restore; size, strength, mirror (on by default), undo / redo (20);
+  - points that share a place move together, so UV seams don't tear;
+  - saved as the profile's `shape.json`: `[rest x, y, z, offset x, y, z]` per moved point, in Blender axes;
+  - the graft moves the game's mesh and every face shape (Basis included) by it, matching points by rest place
+    (0.1 mm). It logs how many points it found, and the tab says when saved sculpting no longer matches (new topology);
+  - bones and weights stay where they are.
+- **Paint and Shape work on the founder at rest** (bind pose, blend shapes zeroed), with a mesh collider on the body
+  only in those two tabs. Materials shows the founder standing with a neutral face.
+- **Tabs:** eight, in two rows.
+- **Not in this slice:** texture painting of roughness or normals; adding or removing topology (that stays in Blender,
+  on `Founder_Character.fbx`, then the steps again); paint brushes beyond a soft round ball.
+
+**Checked 2026-12-03:**
+- *First end pass (18:40-18:44):*
+  - 47 PASS, 1 FAIL: only 3834 of 15380 points had a mirror partner within 3 mm. The owner's mesh is not symmetric point
+    for point, so Shape's mirror now works by place, as the brushes already did.
+  - A review then found Grab with mirror on moving centreline points twice as far as the hand. Each point now takes the
+    larger of its two shares, split between the two moves, and a check grabs in the middle (peak 19.5 mm for a 20 mm drag).
+- *The looks through the owner's loop, for real (18:51-18:54):*
+  - the check's saved edits were put into the profile (red shorts, two yellow dabs, a 20 mm belly), then
+    `creator.sh body founder_body face install`, the build, and `sla.sh founder --visible`;
+  - the graft found 21 of 21 sculpted points and moved them with every shape;
+  - `Founder.materials.json` carried the override, `Founder.paint.png` was installed, and `FND_*.mat` got `_Paint: 1`
+    and the texture;
+  - founder 70/0. In the game frames (`Docs/evidence/creator/creator_27_*.png`) every founder wears red shorts and the
+    dabs sit at the collar with soft edges;
+  - the three files were then removed again.
+  - Paint edges: unpainted texels are (0,0,0,0) and the shader divides the filtered colour by the filtered alpha, so a
+    stroke's edge keeps its colour instead of darkening (erase and save clear colour under zero alpha).
+- *Final end pass on the final code (18:54-18:57):*
+  - build OK;
+  - Creator check RESULT PASS, 48 checks: Materials 3, Paint 5, Shape 5 new; Post through `face install` put the clean
+    founder back: no paint, shorts dark grey, `Founder.materials.json` as committed;
+  - `check-props` 249/0, `founder` 70/0, 0 exceptions.
+  - Afterwards, two small fixes, checked with `cscheck` and a build only: the check's own paint save no longer leaves an
+    empty `paint/` folder, and Save makes the folder only when it writes.
+- *Frames looked at* (`creator_24..26*.png`): red shorts live, the dabs soft and unbroken, the inflated belly smooth
+  from the front and the side.
+  - The first frames showed the colour boxes near black (GUI.color on a dark box); they now draw a tinted white texture.
+  - A 6 cm test inflate was spiky: the torso is coarse, about 20 points in a 12 cm ball. Sculpt the body with a large,
+    soft brush; finer work there needs more topology (Blender).
+- **Post takes the face route whenever the profile has looks** (`materials.json`, `paint/paint.png` or `shape.json`).
+  Without `build/game/Founder_forge.blend` (a fresh clone: `build/` is ignored), the plain graft starts from
+  `ArtSource/Blender/Founder.blend`, which has no Paint UV set.
+
 ## Decisions and limits (said plainly to the owner)
 
-- **Topology.** The donor's Shape tab moves vertices (sculpt-style offsets stored in `tune/shape.json`). It does not add or remove
+- **Topology.** The Shape tab (like the donor's) moves vertices; the offsets are stored in the profile's `shape.json`. It does not add or remove
   vertices, edges or faces. Real topology work (retopo, loop cuts, decimation) happens in Blender. The pipeline then
-  re-imports that mesh as the profile's source and re-runs the steps; the tune layers are re-applied by nearest rest point.
-- **Textures.** `SLA/Stylized` has only `_BaseColor` + vertex tint: there is no base-map slot. The Paint tab needs a
-  textured "Skin" material (`_BaseMap`). Plan: add an optional `_BaseMap` (white default) to Stylized so every existing
-  prop renders the same. The per-player body/polo tint keeps multiplying through the property block.
+  re-imports that mesh as the profile's source and re-runs the steps. Sculpting is matched by exact rest place, so after a topology change the graft and the tab report what no longer matches.
+- **Textures.** `SLA/Stylized` had only `_BaseColor` + vertex tint. Slice 5 added an optional paint layer instead of a
+  base map: `_PaintMap` on UV2 with `_Paint` 0 by default, so every existing prop renders the same. The paint lies over
+  the material colour, and over the per-player skin and polo tint.
 - **One actor.** No second avatar system. `FounderActor` keeps its public surface and test probes; the internals move
   from the forge's 34-joint enum to name-matched library bones.
 - **Weights plugin.** `vhd.exe` (Voxel Heat Diffuse Skinning, Mesh Online, paid, GPL-3.0-or-later) is found under
@@ -180,7 +373,7 @@ eye shells, 11 / 12 arms (T-pose), 6 / 13 legs, 38 polo, 28 shorts, 36 / 42 clog
 - **Python.** System `py -3.11` (numpy, scipy, Pillow present). No copied kit venv. Blender from
   `E:\SteamLibrary\steamapps\common\Blender\blender.exe` (5.1), headless only.
 - **Git.** Before anything under `CharacterWork/` is committed: ignore `Profiles/*/build/`, and add LFS rules for
-  `.castmesh`, `.npz` and the paint `.bin` files. The donor build script's `git checkout --` on whitespace-only changes is
+  `.castmesh` and `.npz`. The paint is a PNG in the profile (`paint/paint.png`). The donor build script's `git checkout --` on whitespace-only changes is
   not ported.
 - **Safety.** "Post to game" refuses while `Temp/UnityLockfile` exists or a `Build/` player is running. Automated
   Creator runs are muted (visible while the owner asks to watch: `--visible`) and never touch PlayerPrefs. The donor saves the panel width in PlayerPrefs; here the

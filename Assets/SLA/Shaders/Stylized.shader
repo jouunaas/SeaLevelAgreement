@@ -21,6 +21,8 @@ Shader "SLA/Stylized"
         _Marks("Waterline marks (0 = never wet: interior, held items)", Range(0, 1)) = 1
         _Highlight("Interaction highlight", Range(0, 1)) = 0
         _VertexTint("Vertex colour is tint (rgb) + AO (a), for ground and greybox", Range(0, 1)) = 0
+        [NoScaleOffset] _PaintMap("Paint (UV2: rgb colour, a coverage; the Creator's Paint tab)", 2D) = "white" {}
+        _Paint("Paint amount (0: none)", Range(0, 1)) = 0
         [Enum(UnityEngine.Rendering.CullMode)] _Cull("Cull", Float) = 2
     }
     SubShader
@@ -30,13 +32,14 @@ Shader "SLA/Stylized"
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
         CBUFFER_START(UnityPerMaterial)
-        float4 _BaseColor, _EmissionColor; float _Metallic, _Smoothness, _AO, _Grime, _Wrap, _Sheen, _Marks, _Highlight, _Cull, _VertexTint;
+        float4 _BaseColor, _EmissionColor; float _Metallic, _Smoothness, _AO, _Grime, _Wrap, _Sheen, _Marks, _Highlight, _Cull, _VertexTint, _Paint;
         CBUFFER_END
         float _SLA_SeaLevel, _SLA_StartLevel, _SLA_ShadowDither;
-        struct Attributes { float4 positionOS:POSITION; float3 normalOS:NORMAL; float4 color:COLOR; UNITY_VERTEX_INPUT_INSTANCE_ID };
+        TEXTURE2D(_PaintMap); SAMPLER(sampler_PaintMap);
+        struct Attributes { float4 positionOS:POSITION; float3 normalOS:NORMAL; float4 color:COLOR; float2 uv1:TEXCOORD1; UNITY_VERTEX_INPUT_INSTANCE_ID };
         struct Varyings
         {
-            float4 positionCS:SV_POSITION; float3 positionWS:TEXCOORD0; float3 normalWS:TEXCOORD1; float4 color:TEXCOORD2; half fog:TEXCOORD3;
+            float4 positionCS:SV_POSITION; float3 positionWS:TEXCOORD0; float3 normalWS:TEXCOORD1; float4 color:TEXCOORD2; half fog:TEXCOORD3; float2 uv1:TEXCOORD4;
             UNITY_VERTEX_INPUT_INSTANCE_ID UNITY_VERTEX_OUTPUT_STEREO
         };
         Varyings Vert(Attributes i)
@@ -45,7 +48,7 @@ Shader "SLA/Stylized"
             o.positionWS = TransformObjectToWorld(i.positionOS.xyz);
             o.positionCS = TransformWorldToHClip(o.positionWS);
             o.normalWS = TransformObjectToWorldNormal(i.normalOS);
-            o.color = i.color;
+            o.color = i.color; o.uv1 = i.uv1;
             o.fog = ComputeFogFactor(o.positionCS.z);
             return o;
         }
@@ -82,6 +85,7 @@ Shader "SLA/Stylized"
                 float3 v = GetWorldSpaceNormalizeViewDir(i.positionWS);
                 float3 P = i.positionWS;
                 float3 alb = _BaseColor.rgb * lerp(float3(1, 1, 1), i.color.rgb, _VertexTint);
+                if (_Paint > 0) { half4 pm = SAMPLE_TEXTURE2D(_PaintMap, sampler_PaintMap, i.uv1); alb = lerp(alb, saturate(pm.rgb / max(pm.a, 0.004)), pm.a * _Paint); }   // the Creator's paint layer (unpainted texels are 0,0,0,0: dividing by the filtered alpha keeps a stroke's edge its own colour, not darkened)
                 float smooth = _Smoothness, metal = _Metallic;
                 float aoIn = lerp(i.color.r, i.color.a, _VertexTint);
                 float ao = lerp(1, aoIn, _AO);

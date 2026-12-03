@@ -38,6 +38,26 @@ NO_SAVE = "--nosave" in args
 if "--blend" in args:
     BLEND = args[args.index("--blend") + 1]
 SEAM = 0.15                # the closed lips meet this far down from the upper lip (the lower jaw does the rest)
+# (2026-12-03, the Character Creator's Face tab: Docs/CREATOR_PORT.md slice 3) `--face <json>`: the owner's face markers and
+# tuning, each optional (absent: the forge's own fit, as before). The file is a body profile.json (its "face" block) or the
+# block itself. Places are in the forge's final frame (Blender axes, metres, after the scale: the Creator body's frame).
+#   eyes.<R|L>: centre [x,y,z], r, up_edge, low_edge (deg: the open lids' edges, from straight ahead, + up)
+#   jaw: hinge [x,y,z], chin [x,y,z] (the Jaw joint's head and tail)
+#   jaw_weights: start (0.35), width (0.30) of the jaw's share between the lips, neck_fade (0.55 mouth widths)
+#   seam (0.15): where the closed lips meet, from the upper lip;  shapes: {shape name: strength (1)}
+FACE = {}
+if "--face" in args:
+    with open(args[args.index("--face") + 1], encoding="utf-8") as _f:
+        FACE = json.load(_f)
+    FACE = FACE.get("face", FACE) if isinstance(FACE, dict) else {}
+    SEAM = float(FACE.get("seam", SEAM))
+
+
+AUTO = {"eyes": {}, "jaw": {}}   # the forge's own fit, before the markers (`--face-auto <json>`: the Face tab's defaults)
+
+
+def face_vec(v):
+    return Vector([float(c) for c in v]) if isinstance(v, (list, tuple)) and len(v) == 3 else None
 
 
 def log(*a):
@@ -357,6 +377,8 @@ def interp_pts(pts, x):
 def jaw_share(me, U, Lo, cl, cr, W, dn):
     """MokkiWeekend head_rig: share = d_up/(d_up+d_lo) through smoothstep((raw-0.35)/0.30). The bean has no chin
     line, so the share also fades out towards the neck loop (inside the collar the neck never follows the jaw)."""
+    jw = FACE.get("jaw_weights") or {}
+    jw_start, jw_width, jw_neck = float(jw.get("start", 0.35)), max(float(jw.get("width", 0.30)), 1e-3), max(float(jw.get("neck_fade", 0.55)), 1e-3)
     adj = L.edge_graph(me)
     du = L.geo(adj, [v for v in U if v not in (cl, cr)])
     dl = L.geo(adj, [v for v in Lo if v not in (cl, cr)])
@@ -366,8 +388,8 @@ def jaw_share(me, U, Lo, cl, cr, W, dn):
             share.append(0.0)
             continue
         raw = du[i] / max(du[i] + dl[i], 1e-9)
-        s = L.smoothstep((raw - 0.35) / 0.30)
-        s *= L.smoothstep(dn[i] / (0.55 * W))
+        s = L.smoothstep((raw - jw_start) / jw_width)
+        s *= L.smoothstep(dn[i] / (jw_neck * W))
         share.append(s)
     for v in U:
         share[v] = 0.0
@@ -594,6 +616,10 @@ def build_armature(s, eyes, mouth_c, W, P, head_obj):
         bone("LidLo." + side, e["c"], e["c"] + e["f"] * e["r"] * 0.8, "Head", roll_up=Vector((0, 0, 1)))
     hinge = Vector((mouth_c.x, mouth_c.y + 0.75 * W, mouth_c.z + 0.30 * W))
     chin = Vector((mouth_c.x, mouth_c.y - 0.05 * W, mouth_c.z - 0.45 * W))
+    AUTO["jaw"] = {"hinge": [round(v, 5) for v in hinge], "chin": [round(v, 5) for v in chin]}
+    fj = FACE.get("jaw") or {}
+    hinge, chin = face_vec(fj.get("hinge")) or hinge, face_vec(fj.get("chin")) or chin
+    if fj: log("jaw from the face markers: hinge", tuple(round(v, 4) for v in hinge), "chin", tuple(round(v, 4) for v in chin))
     bone("Jaw", hinge, chin, "Head", roll_up=Vector((0, 0, 1)))
     bone("Tongue", Vector((mouth_c.x, mouth_c.y + 0.45 * W, mouth_c.z - 0.15 * W)), Vector((mouth_c.x, mouth_c.y + 0.05 * W, mouth_c.z - 0.15 * W)), "Jaw", roll_up=Vector((0, 0, 1)))
     band = centroid(P[3])
@@ -746,19 +772,22 @@ def add_shapes(body, b2h, h2b, arcs, W, mouth_c, opened, share, tooth_body, toot
     glip = L.geo(adj, U + Lo, 0.9 * W)
     tooth_set, tongue_set = set(tooth_body), set(tongue_body)
 
+    strength = {str(k): float(v) for k, v in (FACE.get("shapes") or {}).items()}
+
     def key(name, fn):
         k = body.shape_key_add(name=name, from_mix=False)
+        st = strength.get(name, 1.0)
         data = np.empty(len(me.vertices) * 3)
         me.vertices.foreach_get("co", data)
         moved = 0
         for v in me.vertices:
             d = fn(v.index, v.co)
             if d is not None and d.length > 1e-7:
-                data[v.index * 3:v.index * 3 + 3] = (v.co + d)[:]
+                data[v.index * 3:v.index * 3 + 3] = (v.co + d * st)[:]
                 moved += 1
         k.data.foreach_set("co", data)
         k.value = 0.0
-        log("  shape", name, "moves", moved)
+        log("  shape", name, "moves", moved, "" if st == 1.0 else "(strength %.2f)" % st)
 
     def open_model(i, co):
         if b2h[i] >= 0:
@@ -805,6 +834,18 @@ def build():
     check_map(P)
     eyes = eye_frames(P)
     s = scale_all(eyes)
+    for side, e in eyes.items():
+        AUTO["eyes"][side] = {"centre": [round(v, 5) for v in e["c"]], "r": round(e["r"], 5), "up_edge": round(e["up_edge"], 2), "low_edge": round(e["low_edge"], 2)}
+    for side, fe in (FACE.get("eyes") or {}).items():           # the owner's eye markers (after the scale: the final frame)
+        if side not in eyes or not isinstance(fe, dict):
+            continue
+        e = eyes[side]
+        e["c"] = face_vec(fe.get("centre")) or e["c"]
+        e["r"] = float(fe.get("r", e["r"]))
+        e["up_edge"] = float(fe.get("up_edge", e["up_edge"]))
+        e["low_edge"] = float(fe.get("low_edge", e["low_edge"]))
+        log("eye", side, "from the face markers: centre", tuple(round(v, 4) for v in e["c"]), "r", round(e["r"], 4),
+            "lid edges", round(e["up_edge"], 1), round(e["low_edge"], 1))
     tuck_neck(P[2], P[38])
 
     head, lip_idx, neck_idx, mouth_c, W = mouth_setup(P[2], P[9], P[29], P[25])
@@ -888,6 +929,7 @@ def build():
     mod.object = arm
     add_shapes(body, b2h, h2b, arcs, W, mouth_c, opened, share, tooth_body, tooth_shift, tongue_body)
     uvs(body)
+    paint_uvs(body)
     ao(body)
     for p in body.data.polygons:
         p.use_smooth = True
@@ -934,6 +976,26 @@ def uvs(body):
             co = me.vertices[me.loops[li].vertex_index].co
             a, b = [(co.y, co.z), (co.x, co.z), (co.x, co.y)][ax]
             uv[li].uv = (a * 4.0, b * 4.0)
+
+
+def paint_uvs(body):
+    """(2026-12-03, the Creator's Paint tab) a second UV set, "Paint": every face its own place (Smart UV Project, even
+    texel density), for the paint layer SLA/Stylized lays over the material colours (_PaintMap on UV2). The first set
+    stays the box UVs (the card face, any tiling)."""
+    me = body.data
+    lay = me.uv_layers.new(name="Paint")
+    me.uv_layers.active = lay
+    for o in bpy.context.scene.objects:
+        o.select_set(False)
+    body.select_set(True)
+    bpy.context.view_layer.objects.active = body
+    bpy.ops.object.mode_set(mode="EDIT")
+    bpy.ops.mesh.select_all(action="SELECT")
+    bpy.ops.uv.smart_project(angle_limit=math.radians(60), island_margin=0.006, area_weight=0.0, correct_aspect=True, scale_to_bounds=False)
+    bpy.ops.object.mode_set(mode="OBJECT")
+    me.uv_layers.active = me.uv_layers[0]
+    me.uv_layers[0].active_render = True   # (the box UVs stay the first set everywhere: the FBX's and the castmesh's order)
+    log("paint uvs: %d faces on the second UV set" % len(me.polygons))
 
 
 def ao(body):
@@ -1013,6 +1075,10 @@ def main():
             with open(os.path.join(d, "Founder.rig.json"), "w") as f:
                 json.dump(man, f, indent=1)
         write_materials(os.path.join(OUT_DIR, "Founder.materials.json"))
+    if "--face-auto" in args:
+        AUTO["mouth"] = {"centre": [round(v, 5) for v in mouth_c], "width": round(W, 5)}
+        with open(args[args.index("--face-auto") + 1], "w", encoding="utf-8") as f:
+            json.dump(AUTO, f, indent=1)
     export(arm, body, OUT_FBX)
     log("done: %d vertices, %d triangles, %d bones, %d shapes" % (man["vertices"], man["triangles"], len(man["bones"]), len(man["shapes"])))
 

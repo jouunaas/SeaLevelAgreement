@@ -48,12 +48,12 @@ namespace SLA.Creator
         Vector3 _fpPos = new Vector3(0, Player.Eye, 2.4f); float _fpYaw = 180f, _fpPitch = 8f;
         bool _hideUi, _bonesOn;
         // ---- tabs
-        int _tab = 1; static readonly string[] Tabs = { "Body", "Weights", "Preview" };
+        int _tab = 1; static readonly string[] Tabs = { "Body", "Weights", "Preview", "Face", "Animate", "Materials", "Paint", "Shape" };
         string _status = "", _warn = "";
         Vector2 _scroll;
         // ---- the game's poses (FounderActor's inputs)
         int _pose = 1; float _phase = 0.9f, _aim, _turn; bool _moving, _poseDirty = true;
-        static readonly string[] Poses = { "T-pose", "Idle", "Walk", "Run", "Carry", "Point", "Badge", "Swim", "Climb" };
+        static readonly string[] Poses = { "T-pose", "Idle", "Walk", "Run", "Carry", "Point", "Badge", "Swim", "Climb", "Winch", "Crane" };
 
         // ================================================================ start
 
@@ -179,6 +179,7 @@ namespace SLA.Creator
                     _actor != null && _actor.StandIns.Length > 0 ? " (the game's face and gear joints stood in for: " + _actor.StandIns.Length + ")" : "");
                 PtLoad();
                 WtBuild();
+                if (_tab >= FaceTab) _model.SetActive(false);   // (the Face tab and the ones after it show the founder's face model instead)
             }
             catch (Exception e) { Debug.LogException(e); _status = "Could not open " + f + ": " + e.Message; }
         }
@@ -211,10 +212,10 @@ namespace SLA.Creator
                 _poseDirty = false; _collDirty = true; return;
             }
             bool loco = _pose == 2 || _pose == 3 || _pose == 7 || _pose == 8;
-            if (!_poseDirty && !(_moving && (loco || _pose == 1))) return;
+            if (!_poseDirty && !(_moving && (loco || _pose == 1 || _pose >= 9))) return;
             var a = _actor;
             a.Velocity = _model.transform.forward * (_pose == 2 ? 1.6f : _pose == 3 ? Player.RunSpeed : 0f);
-            a.Holding = _pose == 4; a.Pointing = _pose == 5; a.Presenting = _pose == 6; a.Swim = _pose == 7; a.Climb = _pose == 8;
+            a.Holding = _pose == 4; a.Pointing = _pose == 5; a.Presenting = _pose == 6; a.Swim = _pose == 7; a.Climb = _pose == 8; a.Winch = _pose == 9; a.Crane = _pose == 10;
             a.AimPitch = _aim;
             a.PhaseHold = _moving ? -1f : _phase;
             if (Mathf.Abs(_turn) > 0.5f)
@@ -265,9 +266,9 @@ namespace SLA.Creator
             {
                 if (ctrl)
                 {
-                    if (Input.GetKeyDown(KeyCode.Z)) { if (_tab == 1) WtUndoRedo(true); }
-                    if (Input.GetKeyDown(KeyCode.Y)) { if (_tab == 1) WtUndoRedo(false); }
-                    if (Input.GetKeyDown(KeyCode.S)) { if (_tab == 1) WtSave(); else if (_tab == 0 && PtScreenOn) PtSave(); }
+                    if (Input.GetKeyDown(KeyCode.Z)) { if (_tab == 1) WtUndoRedo(true); else if (_tab == PaintTab) PaintUndoRedo(true); else if (_tab == ShapeTab) ShapeUndoRedo(true); }
+                    if (Input.GetKeyDown(KeyCode.Y)) { if (_tab == 1) WtUndoRedo(false); else if (_tab == PaintTab) PaintUndoRedo(false); else if (_tab == ShapeTab) ShapeUndoRedo(false); }
+                    if (Input.GetKeyDown(KeyCode.S)) { if (_tab == 1) WtSave(); else if (_tab == 0 && PtScreenOn) PtSave(); else if (_tab == FaceTab) { if (_faceBuild) { if (_faceMkDirty && !Busy) Queue(FaceSaveMarkersJob()); } else FaceSaveTable(); } else if (_tab == AnimTab) AnimSave(); else if (_tab == MatTab) MatSave(); else if (_tab == PaintTab) PaintSave(); else if (_tab == ShapeTab) ShapeSave(); }
                 }
                 else
                 {
@@ -283,6 +284,7 @@ namespace SLA.Creator
             _hover = !overUi && _view == 0 && Ray(_cam.ScreenPointToRay(mp), out _hitRest, out _hitWorld, out _hitNormal, out _hitPart);
             if (_tab == 1) WtUpdate(overUi, alt, typing, ctrl); else WtShow(false);   // (the heat map belongs to the Weights tab)
             if (_tab == 0 && PtScreenOn) PtUpdate(overUi);
+            if (_tab == FaceTab) FaceUpdate(); else if (_tab == AnimTab) AnimUpdate(); else if (_tab >= MatTab) LookUpdate(overUi, ctrl, alt);
             if (_view == 0) OrbitUpdate(overUi, alt); else FirstPersonUpdate(overUi);
             OverlayUpdate();
         }
@@ -398,7 +400,7 @@ namespace SLA.Creator
             }
             if (!_model && _boneLines.Count > 0) { foreach (var (l, _, _) in _boneLines) if (l) Destroy(l.gameObject); _boneLines.Clear(); }
             // the brush ring where the mouse is, in the tab that has a brush
-            float r = _tab == 1 ? WtBrushRadius : 0f;
+            float r = _tab == 1 ? WtBrushRadius : LookBrushRadius;
             bool ring = r > 0 && _hover && _view == 0;
             _ring.enabled = ring;
             if (ring)
@@ -406,7 +408,7 @@ namespace SLA.Creator
                 var n = _hitNormal.sqrMagnitude > 0.5f ? _hitNormal : -_cam.transform.forward;
                 var u = Vector3.Cross(n, Mathf.Abs(n.y) < 0.9f ? Vector3.up : Vector3.right).normalized; var v = Vector3.Cross(n, u);
                 for (int i = 0; i < 48; i++) { float a = i / 48f * Mathf.PI * 2f; _ring.SetPosition(i, _hitWorld + n * 0.002f + (u * Mathf.Cos(a) + v * Mathf.Sin(a)) * r); }
-                _ring.sharedMaterial = WtInverseNow ? _hotMat : _ringMat;
+                _ring.sharedMaterial = (_tab == 1 && WtInverseNow) || (_tab == PaintTab && _pTool == 1) || (_tab == ShapeTab && _sTool == 2) ? _hotMat : _ringMat;
             }
             PtOverlay();
         }
@@ -505,8 +507,18 @@ namespace SLA.Creator
             if (GameRunning()) { _status = "Close the game first (a player from Build/SeaLevelAgreement is running): the build replaces it."; return; }
             if (WtDirty && !WtSave()) return;
             if (PtDirty) { _status = "Save the points first (Body tab > Points)."; return; }
-            Queue(Creator("Rig " + _name + " (your weights laid on)", "body " + _name + " rig", c => { if (c == 0) LoadModel(); }),
-                  Creator("Into the game's founder", "body " + _name + " game install"),
+            if (_fsetDirty && !FaceSaveTable()) return;
+            if (_psetDirty && !AnimSave()) return;
+            if (_matDirty && !MatSave()) return;
+            if (_pDirty && !PaintSave()) return;
+            if (_sDirty && !ShapeSave()) return;
+            bool face = FaceInPost;
+            var pre = new List<Job>();
+            if (_faceMkDirty) pre.Add(FaceSaveMarkersJob());
+            pre.Add(Creator("Rig " + _name + " (your weights laid on)", "body " + _name + " rig", c => { if (c == 0) LoadModel(); }));
+            Queue(pre.ToArray());
+            Queue(face ? Creator("The face and the body into the game's founder", "body " + _name + " face install", c => { if (c == 0) { FaceLoadMarkers(); FaceLoadModel(); if (_tab >= FaceTab) FaceEnter(); } })
+                       : Creator("Into the game's founder", "body " + _name + " game install"),
                   new Job { title = "Build the game", exe = _bash, args = "-c \"cd '" + Unix(_root) + "' && bash Tools/sla.sh build\"", cwd = _root,
                             then = c => { if (c == 0) _posted = DateTime.Now.ToString("HH:mm", CultureInfo.InvariantCulture); } });
         }
@@ -605,13 +617,25 @@ namespace SLA.Creator
             GUILayout.Label("Character Creator", _sTitle);
             GUILayout.Label(_kind + " / " + _name + (_modelFile.Length > 0 ? "   (" + Path.GetFileName(_modelFile) + ")" : ""), _sSmall);
             if (_warn.Length > 0) GUILayout.Label(_warn, _sWarn);
-            int t = GUILayout.Toolbar(_tab, Tabs, _sBtn, GUILayout.Height(30));
-            if (t != _tab) { _tab = t; _poseDirty = true; }
+            int t = GUILayout.SelectionGrid(_tab, Tabs, 4, _sBtn, GUILayout.Height(56));
+            if (t != _tab) SetTab(t);
             _scroll = GUILayout.BeginScrollView(_scroll, false, false, GUIStyle.none, GUI.skin.verticalScrollbar, GUILayout.Height(620));   // leaves the footer room for the step log, a warning and Post
-            if (_tab == 0) BodyGui(); else if (_tab == 1) WtGui(); else PreviewGui();
+            if (_tab == 0) BodyGui(); else if (_tab == 1) WtGui(); else if (_tab == 2) PreviewGui(); else if (_tab == FaceTab) FaceGui(); else if (_tab == AnimTab) AnimGui(); else if (_tab == MatTab) MatGui(); else if (_tab == PaintTab) PaintGui(); else ShapeGui();
             GUILayout.EndScrollView();
             FooterGui();
             GUILayout.EndArea();
+        }
+
+        void SetTab(int t)
+        {
+            if (t == _tab) return;
+            bool wasF = _tab >= FaceTab, isF = t >= FaceTab;   // (the Face tab and the ones after it show the whole founder)
+            if (wasF && !isF) FaceLeave();
+            _tab = t; _poseDirty = true;
+            if (isF && !wasF) FaceEnter();
+            if (_tab == FaceTab) FocusFace();
+            else if (_tab == AnimTab || (_tab >= MatTab && !(wasF && _pivot.y > 0.3f))) { SetView(0); _pivot = new Vector3(0, 0.95f, 0); _dist = 4.2f; _yaw = 150f; _pitch = 6f; }
+            if (_tab != PaintTab && _tab != ShapeTab && _fCol) _fCol.enabled = false; else if (_fCol) _fCol.enabled = true;
         }
 
         void ViewBar(float W)
@@ -694,7 +718,7 @@ namespace SLA.Creator
             GUI.enabled = true;
             GUILayout.EndHorizontal();
             GUILayout.Label(_posted != null ? "Posted at " + _posted + ": the game has your founder. Play the game to test him."
-                : "Post to game: save, rig again with your weights and points, graft into the game's founder, build the player (a few minutes; the Unity Editor closed).", _sSmall);
+                : "Post to game: save, rig again with your weights and points, graft into the game's founder with your face, expressions, motions and holds, build the player (a few minutes; the Unity Editor closed).", _sSmall);
         }
     }
 }

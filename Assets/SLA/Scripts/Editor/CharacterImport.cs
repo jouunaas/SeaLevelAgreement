@@ -54,6 +54,15 @@ namespace SLA.EditorTools
                 var mi = AssetImporter.GetAtPath(fbx) as ModelImporter;
                 if (mi == null) continue;
                 var defs = PropPipeline.ParseMaterials(File.ReadAllText(json));
+                // (2026-12-03, the Creator's Paint tab) <name>.paint.png beside the FBX: the paint layer on every slot (UV2)
+                string paintPath = fbx.Replace(".fbx", ".paint.png");
+                Texture2D paint = null;
+                if (File.Exists(paintPath))
+                {
+                    if (AssetImporter.GetAtPath(paintPath) is TextureImporter ti && (ti.wrapMode != TextureWrapMode.Clamp || !ti.sRGBTexture || ti.maxTextureSize < 2048 || ti.textureCompression != TextureImporterCompression.CompressedHQ))
+                    { ti.wrapMode = TextureWrapMode.Clamp; ti.sRGBTexture = true; ti.alphaIsTransparency = false; ti.maxTextureSize = 2048; ti.textureCompression = TextureImporterCompression.CompressedHQ; ti.mipmapEnabled = true; ti.SaveAndReimport(); }
+                    paint = AssetDatabase.LoadAssetAtPath<Texture2D>(paintPath);
+                }
                 var existing = mi.GetExternalObjectMap();
                 bool changed = false;
                 foreach (var kv in defs)
@@ -74,6 +83,7 @@ namespace SLA.EditorTools
                     m.SetFloat("_Wrap", skin ? 0.55f : 0.35f);   // soft, a little subsurface-ish on the bean
                     m.SetFloat("_Sheen", skin ? 0.35f : kv.Key == "FND_Polo" ? 0.3f : 0.2f);
                     m.SetColor("_EmissionColor", Color.black);
+                    m.SetTexture("_PaintMap", paint); m.SetFloat("_Paint", paint ? 1f : 0f);
                     m.enableInstancing = true;
                     EditorUtility.SetDirty(m);
                     var sid = new AssetImporter.SourceAssetIdentifier(typeof(Material), kv.Key);
