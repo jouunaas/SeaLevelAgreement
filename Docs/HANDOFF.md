@@ -1,22 +1,24 @@
 # Sea Level Agreement: handoff
 
 **2026-12-03: the founder.** Every player is now the owner's founder character (`Founder_Character.fbx`): rigged,
-with a voice-driven mouth (crew voice chat, push to talk on V), gaze and blinks, four expressions (1-4), colours and
+with a voice-driven mouth (crew voice chat, push to talk on V), gaze and blinks, four expressions (Alt+1–4), colours and
 hats in a wardrobe on the title screen and in the pause menu, and a badge (HOLD B) that clocks you in at the
 terminal. Its own handoff, with controls, paths, tests, what is not verified and how to add a hat or a palette:
-**[FOUNDER.md](FOUNDER.md)**. Wire protocol `sla-3` (the founder merged with the raft expansion below): older builds cannot join.
+**[FOUNDER.md](FOUNDER.md)**. Wire protocol `sla-4` supports the founder, hotbar and batched deliveries.
 
 ## Raft expansion, 2026-12-03
 
 - The existing monitor’s Shop orders an empty cabinet, server module, table and PC kit. Receive them on the marked
-  deck area, use **E** to pick up, **Q** to rotate, **E / left-click** to place, and **G** to return a carried item to
-  its delivery spot. Assemble the server in the cabinet and the PC on the table. Use **E** on the PC to link it.
+  deck area. Use **E** to pick up, **1–5** to select a hotbar slot, **Q** to rotate, and **E / left-click** to place.
+  Orders placed within 20 seconds of the first go into one drone parcel. The shop shows **In delivery** until impact.
+  Press the selected number again to empty your hand. Assemble the server in the cabinet and the PC on the table.
+  Use **E** on the PC to link it. **F8** opens the live post-processing panel beside the raft view.
 - The monitor’s **Performance** tab shows operating health, cooling, compute, uplink, subscribers and revenue.
   Edit `Assets/StreamingAssets/public_prompts.txt` for prompts and `Assets/SLA/Resources/SLA/post_processing.json`
   for the look. An installed game reads its own `SeaLevelAgreement_Data/StreamingAssets/public_prompts.txt`.
 - The dock ladder is centred at the north end beside the relocated low bracket. The gravel spit starts below it.
-- The two C# assemblies compiled with Unity’s cached project references. A managed smoke check passed 15 assertions
-  for ordering, assembly, placement rules, disconnect recovery and cooling-gated revenue. Blender exported all six
+- The two C# assemblies compiled with Unity’s cached project references. A managed smoke check passed 22 assertions
+  for ordering, hotbar selection and swapping, assembly, placement rules, disconnect recovery and cooling-gated revenue. Blender exported all six
   models. The [prop preview](evidence/datacenter/forged-props.png) was reviewed. The solo and duo pacing traces reached
   the finale. In that session Unity's batch build exited 198 with an Editor licensing error.
 - **Verified after the merge with the founder (2026-12-03, this machine):** the build, `check-props` 249/0 (the six

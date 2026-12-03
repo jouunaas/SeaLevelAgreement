@@ -11,10 +11,10 @@ namespace SLA.Net
     {
         public HardwareState State;
         public sbyte Holder;
+        public byte HotbarSlot;
+        public bool Selected, SetDown;
         public short Turns;
-        public int Order;
         public Vector2 DeckPosition;
-        public float Flight;
     }
 }
 
@@ -25,6 +25,8 @@ namespace SLA.Sim
     public static class DataCenter
     {
         public const int Count = (int)HardwareKind.Count;
+        public const int HotbarSize = 5;
+        public const int IntakeCrate = Count;
         public const float DeliveryRelease = 3f, DeliveryImpact = 4f, DeliveryEnd = 6f, PlacementReach = 4.5f;
         public const float RackCoolingReach = 3.25f;
 
@@ -32,7 +34,8 @@ namespace SLA.Sim
         public static string ShopId(HardwareKind kind) => ShopIds[(int)(kind == HardwareKind.ExtraServer ? HardwareKind.Server : kind)];
         public static int ShopSlot(string id) => System.Array.IndexOf(ShopIds, id);
         public static int OrderSlot(in WorldWire w, int slot) =>
-            slot == (int)HardwareKind.Server && Placed(w, HardwareKind.Server) ? (int)HardwareKind.ExtraServer : slot;
+            slot == (int)HardwareKind.Server && (w.Hardware[slot].State >= HardwareState.Held ||
+                w.Hardware[(int)HardwareKind.ExtraServer].State != HardwareState.Unordered) ? (int)HardwareKind.ExtraServer : slot;
 
         public static bool IsServer(HardwareKind kind) =>
             kind is HardwareKind.Server or HardwareKind.ExtraServer;
@@ -71,8 +74,9 @@ namespace SLA.Sim
 
         public static Vector2 DropSpot(Layout l, HardwareKind kind)
         {
-            int slot = (int)(kind == HardwareKind.ExtraServer ? HardwareKind.Server : kind);
-            return l.DronePad + new Vector2(slot % 2 == 0 ? -.67f : .67f, slot < 2 ? -.59f : .59f);
+            if (kind == HardwareKind.ExtraServer) return l.DronePad + new Vector2(0, .59f);
+            int slot = (int)kind;
+            return l.DronePad + new Vector2(slot % 2 == 0 ? -.76f : .76f, slot < 2 ? -.59f : .59f);
         }
 
         public static bool Placed(in WorldWire w, HardwareKind kind) =>
@@ -80,15 +84,31 @@ namespace SLA.Sim
 
         public static int Held(in WorldWire w, sbyte player)
         {
-            for (int i = 0; i < Count; i++)
-                if (w.Hardware[i].State == HardwareState.Held && w.Hardware[i].Holder == player) return i;
+            for (int i = 0; i < w.Hardware.Length; i++)
+                if (w.Hardware[i].State == HardwareState.Held && w.Hardware[i].Holder == player && w.Hardware[i].Selected) return i;
             return -1;
+        }
+
+        public static int InHotbar(in WorldWire w, sbyte player, int slot)
+        {
+            var crate = w.Items[Slot.Crate];
+            if (crate.Holder == player && crate.Mount == slot && crate.State is ItemState.Held or ItemState.Stowed) return IntakeCrate;
+            for (int i = 0; i < w.Hardware.Length; i++)
+                if (w.Hardware[i].State == HardwareState.Held && w.Hardware[i].Holder == player && w.Hardware[i].HotbarSlot == slot) return i;
+            return -1;
+        }
+
+        public static bool CanPickUp(in WorldWire w, HardwareKind kind)
+        {
+            var state = w.Hardware[(int)kind].State;
+            var child = MountedPart(kind);
+            return state == HardwareState.Delivered || (state == HardwareState.Placed && child != HardwareKind.Count && !Placed(w, child));
         }
 
         public static Vector3 Position(Layout l, in WorldWire w, HardwareKind kind)
         {
             var item = w.Hardware[(int)kind];
-            if (item.State != HardwareState.Placed) return l.OnFloat(DropSpot(l, kind), w.FloatY);
+            if (item.State != HardwareState.Placed) return l.OnFloat(item.SetDown ? item.DeckPosition : DropSpot(l, kind), w.FloatY);
             var support = Support(kind);
             if (support == HardwareKind.Count) return l.OnFloat(item.DeckPosition, w.FloatY);
             var parent = w.Hardware[(int)support];

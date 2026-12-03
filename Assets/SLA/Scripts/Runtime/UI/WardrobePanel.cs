@@ -124,7 +124,7 @@ namespace SLA.UI
             }
             LabUi.Text(new Rect(pv.x, pv.yMax + 2 * s, pv.width, 20 * s), "DRAG TO TURN · SCROLL TO ZOOM", 13 * s, LabUi.Dim, TextAnchor.MiddleCenter);
 
-            // ---- expressions (in game: keys 1-4; the crew sees them)
+            // ---- expressions (in game: Alt+1–4; the crew sees them)
             for (int i = 0; i < 4; i++)
             {
                 var r = new Rect(pv.x + (i % 2) * 112 * s, pv.yMax + 26 * s + (i / 2) * 40 * s, 108 * s, 34 * s);

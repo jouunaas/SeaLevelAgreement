@@ -26,9 +26,9 @@ namespace SLA.Game
         public sbyte Me;
         public bool Playing;
         public string Status;
-        public bool TerminalOpen, Paused, FinaleCamera;
+        public bool TerminalOpen, Paused, FinaleCamera, PostTuning;
         public float FinaleT;
-        public bool UiOpen => TerminalOpen || Paused || (Hud && Hud.ResultShowing);
+        public bool UiOpen => TerminalOpen || Paused || PostTuning || (Hud && Hud.ResultShowing);
         public bool IsHostSide => Sim != null;
         public float Speed = 1;
 
@@ -227,16 +227,26 @@ namespace SLA.Game
             if (Sim != null) HostStep();
             else if (_buf.Count > 0 && _buf.Sample(NetClock.RenderTime, out var s)) W = s;
 
-            Cursor.lockState = !UiOpen && !FinaleCamera && Application.isFocused && !Args.Automated ? CursorLockMode.Locked : CursorLockMode.None;
-            Cursor.visible = Cursor.lockState != CursorLockMode.Locked;
+            if (!Args.Automated && !FinaleCamera && !TerminalOpen && !Hud.ResultShowing && Input.GetKeyDown(KeyCode.F8))
+                TogglePostTuning();
             if (!Args.Automated && Input.GetKeyDown(KeyCode.Escape))
             {
-                if (TerminalOpen) CloseTerminal();
+                if (PostTuning) TogglePostTuning();
+                else if (TerminalOpen) CloseTerminal();
                 else if (Hud.ResultShowing) Hud.DismissResult();
                 else Paused = !Paused;
             }
+            Cursor.lockState = !UiOpen && !FinaleCamera && Application.isFocused && !Args.Automated ? CursorLockMode.Locked : CursorLockMode.None;
+            Cursor.visible = Cursor.lockState != CursorLockMode.Locked;
             if (Pump) Pump.Set(W.Primed, W.Flow, W.Air, (W.Flags & (int)HarbourFlags.EverPrimed) != 0);
             UpdateFinale();
+        }
+
+        public void TogglePostTuning()
+        {
+            PostTuning = !PostTuning;
+            Paused = false;
+            if (!PostTuning) Look.I.SetPreview(true, Player.Cam);
         }
 
         void HostStep()
@@ -305,13 +315,8 @@ namespace SLA.Game
                 w.Reels = (ReelWire[])b.Reels.Clone();
                 for (int i = 0; i < w.Reels.Length; i++) w.Reels[i].Payout = Mathf.Lerp(a.Reels[i].Payout, b.Reels[i].Payout, t);
             }
-            if (a.Hardware != null && b.Hardware != null)
-            {
-                w.Hardware = (HardwareWire[])b.Hardware.Clone();
-                for (int i = 0; i < w.Hardware.Length; i++)
-                    if (a.Hardware[i].Flight > 0 && b.Hardware[i].Flight > 0)
-                        w.Hardware[i].Flight = Mathf.Lerp(a.Hardware[i].Flight, b.Hardware[i].Flight, t);
-            }
+            if (a.DeliveryFlight > 0 && b.DeliveryFlight >= a.DeliveryFlight)
+                w.DeliveryFlight = Mathf.Lerp(a.DeliveryFlight, b.DeliveryFlight, t);
             return w;
         }
 
@@ -390,7 +395,6 @@ namespace SLA.Game
         public void DropHeld(Vector3 at)
         {
             if (HeldBy(Me) >= 0) Act(new MAct { Verb = Verb.Drop, V = at, W = Vector3.zero });
-            if (DataCenter.Held(W, Me) >= 0) Act(new MAct { Verb = Verb.HardwareReturn });
         }
 
         /// <summary>My outfit changed (the customise panel): into the profile, to the host, onto everyone's view of me.</summary>

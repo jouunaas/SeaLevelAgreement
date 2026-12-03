@@ -567,10 +567,18 @@ namespace SLA.Sim
                     int i = a.A;
                     if (i < 0 || i >= Slot.Count || i == Slot.Heavy) break;
                     ref var it = ref W.Items[i];
-                    if (it.State == ItemState.Gone || it.State == ItemState.Hooked || it.State == ItemState.Coupled) break;
+                    if (it.State is ItemState.Gone or ItemState.Hooked or ItemState.Coupled or ItemState.Stowed) break;
                     if (it.State == ItemState.Held) { if (it.Holder != p) RefuseOnce(p, NameOf(it.Holder) + " HAS IT"); break; }
-                    if (HeldBy(p) >= 0 || DataCenter.Held(W, p) >= 0) { RefuseOnce(p, "YOUR HANDS ARE FULL"); break; }
                     if (Vector3.Distance(Eye(p), it.Pos) > 3.4f) break;
+                    if (i == Slot.Crate)
+                    {
+                        if (!TryHotbarPickup(p, it.Pos, out byte slot, out bool equip)) break;
+                        it.State = equip ? ItemState.Held : ItemState.Stowed;
+                        it.Holder = p;
+                        it.Mount = (sbyte)slot;
+                        break;
+                    }
+                    if (HeldBy(p) >= 0 || DataCenter.Held(W, p) >= 0) { RefuseOnce(p, "YOUR HANDS ARE FULL"); break; }
                     it.State = ItemState.Held; it.Holder = p; it.Mount = -1;
                     break;
                 }
@@ -583,7 +591,7 @@ namespace SLA.Sim
                     ref var it = ref W.Items[i];
                     var hand = HandPose(p, i, out _);
                     var at = Vector3.Distance(a.V, hand) < 2.5f ? a.V : hand;
-                    it.State = ItemState.Free; it.Holder = -1; it.Pos = at;
+                    it.State = ItemState.Free; it.Holder = it.Mount = -1; it.Pos = at;
                     _vel[i] = Vector3.ClampMagnitude(a.W, a.Verb == Verb.Throw ? 9f : 3f);
                     break;
                 }
@@ -647,7 +655,7 @@ namespace SLA.Sim
                     }
                     else if (hardware >= 0)
                     {
-                        W.Hardware[hardware] = new HardwareWire { State = HardwareState.Queued, Holder = -1, Order = ++W.HardwareOrders };
+                        QueueHardware(hardware);
                     }
                     else if (item.id == "salvage") Salvage(false);
                     Ev(EventKind.Purchase, p, -item.price, default, NameOf(p) + " BOUGHT " + item.title);
@@ -719,7 +727,7 @@ namespace SLA.Sim
                 }
                 case Verb.HardwareGrab: GrabHardware(p, a.A); break;
                 case Verb.HardwarePlace: PlaceHardware(p, a); break;
-                case Verb.HardwareReturn: ReturnHardware(p); break;
+                case Verb.HardwareSelect: SelectHardware(p, a.A); break;
                 case Verb.HardwareLink: LinkHardware(p); break;
                 case Verb.Dev:
                     Dev(p, a);
@@ -783,10 +791,10 @@ namespace SLA.Sim
             for (int i = 0; i < Slot.Count; i++)
             {
                 ref var it = ref W.Items[i];
-                if (it.State == ItemState.Held && it.Holder == id)
+                if ((it.State is ItemState.Held or ItemState.Stowed) && it.Holder == id)
                 {
                     var at = LastValid.TryGetValue(id, out var lv) ? lv : L.OnFloat(L.Spawn, W.FloatY);
-                    it.State = ItemState.Free; it.Holder = -1; it.Pos = at + Vector3.up * 0.4f; _vel[i] = Vector3.zero;
+                    it.State = ItemState.Free; it.Holder = it.Mount = -1; it.Pos = at + Vector3.up * 0.4f; _vel[i] = Vector3.zero;
                 }
             }
             if (W.CraneOperator == id) W.CraneOperator = -1;
@@ -798,13 +806,26 @@ namespace SLA.Sim
         {
             Array.Resize(ref W.Hardware, DataCenter.Count);
             for (int i = 0; i < W.Hardware.Length; i++)
+            {
                 if (W.Hardware[i].State == HardwareState.Held)
                 {
-                    W.Hardware[i].State = HardwareState.Delivered;
-                    W.Hardware[i].Holder = -1;
+                    ReleaseHardware(ref W.Hardware[i]);
                 }
+                else if (W.Hardware[i].State == HardwareState.Delivering && W.DeliveryFlight <= 0)
+                {
+                    // Saves from the single-parcel version have no shared flight clock.
+                    W.Hardware[i].State = HardwareState.Queued;
+                }
+            }
             _lastFloatY = W.FloatY;
             _everSputter = Has(HarbourFlags.FirstFailure);
+            if (W.Items[Slot.Crate].State == ItemState.Stowed)
+            {
+                ref var crate = ref W.Items[Slot.Crate];
+                crate.State = ItemState.Resting;
+                crate.Holder = crate.Mount = -1;
+                crate.Pos = L.DeliveryPad;
+            }
             for (int i = 0; i < Slot.Count; i++) if (W.Items[i].State == ItemState.Held || W.Items[i].State == ItemState.Hooked) { W.Items[i].State = ItemState.Free; W.Items[i].Holder = -1; }
             W.CraneOperator = -1; W.CraneHooked = -1;
             W.Players = new PlayerWire[0];

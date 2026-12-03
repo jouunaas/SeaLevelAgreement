@@ -23,22 +23,83 @@ namespace SLA.World
         public static float UnderwaterTint;   // 0..1, the HUD draws a teal veil when the eye dips (should be rare)
 
         [System.Serializable]
-        sealed class PostSettings
+        public sealed class PostSettings
         {
             public string antialiasing = "SubpixelMorphologicalAntiAliasing", antialiasingQuality = "High";
             public bool colorDithering = true;
             public float shadowDitherStrength = .045f, postExposure = .25f, contrast = 10, saturation = 14, temperature = 6, tint = 2;
             public float bloomIntensity = .3f, bloomThreshold = 1.1f, vignetteIntensity = .2f;
         }
-        readonly PostSettings _post = new();
+        public PostSettings Post { get; private set; }
+        bool _previewPost = true;
+        public bool PreviewPost => _previewPost;
+        static string PostPath => System.IO.Path.Combine(Application.persistentDataPath, "post_processing.json");
+
+        static PostSettings ReadPostDefaults()
+        {
+            var post = new PostSettings();
+            var settings = Resources.Load<TextAsset>("SLA/post_processing");
+            if (settings) JsonUtility.FromJsonOverwrite(settings.text, post);
+            return post;
+        }
+
+        public string SavePost()
+        {
+            try
+            {
+                System.IO.File.WriteAllText(PostPath, JsonUtility.ToJson(Post, true));
+                return "Saved on this device";
+            }
+            catch (System.Exception e) when (e is System.IO.IOException || e is System.UnauthorizedAccessException)
+            {
+                Debug.LogWarning(e.Message);
+                return "Could not save post settings";
+            }
+        }
+
+        public void ResetPost(Camera camera)
+        {
+            Post = ReadPostDefaults();
+            ApplyPost(camera);
+        }
+
+        public void SetPreview(bool enabled, Camera camera)
+        {
+            _previewPost = enabled;
+            ApplyPost(camera);
+        }
+
+        public void ApplyPost(Camera camera)
+        {
+            Shader.SetGlobalFloat("_SLA_ShadowDither", _previewPost ? Mathf.Clamp01(Post.shadowDitherStrength) : 0f);
+            if (Profile.TryGet<ColorAdjustments>(out var ca))
+            {
+                ca.postExposure.value = Post.postExposure;
+                ca.contrast.value = Post.contrast;
+                ca.saturation.value = Post.saturation;
+            }
+            if (Profile.TryGet<WhiteBalance>(out var wb))
+            {
+                wb.temperature.value = Post.temperature;
+                wb.tint.value = Post.tint;
+            }
+            if (Profile.TryGet<Bloom>(out var bloom))
+            {
+                bloom.threshold.value = Post.bloomThreshold;
+                bloom.intensity.value = Post.bloomIntensity;
+            }
+            if (Profile.TryGet<Vignette>(out var vig)) vig.intensity.value = Post.vignetteIntensity;
+            if (camera) ConfigureCamera(camera);
+        }
 
         public void ConfigureCamera(Camera camera)
         {
             var data = camera.GetUniversalAdditionalCameraData();
-            data.renderPostProcessing = true;
-            data.dithering = _post.colorDithering;
-            if (System.Enum.TryParse(_post.antialiasing, true, out AntialiasingMode aa)) data.antialiasing = aa;
-            if (System.Enum.TryParse(_post.antialiasingQuality, true, out AntialiasingQuality quality)) data.antialiasingQuality = quality;
+            data.renderPostProcessing = _previewPost;
+            data.dithering = _previewPost && Post.colorDithering;
+            data.antialiasing = _previewPost && System.Enum.TryParse(Post.antialiasing, true, out AntialiasingMode aa)
+                ? aa : AntialiasingMode.None;
+            if (System.Enum.TryParse(Post.antialiasingQuality, true, out AntialiasingQuality quality)) data.antialiasingQuality = quality;
         }
 
         static readonly int SeaLevelId = Shader.PropertyToID("_SLA_SeaLevel");
@@ -65,9 +126,19 @@ namespace SLA.World
 
         void Make(float startLevel)
         {
-            var settings = Resources.Load<TextAsset>("SLA/post_processing");
-            if (settings) JsonUtility.FromJsonOverwrite(settings.text, _post);
-            Shader.SetGlobalFloat("_SLA_ShadowDither", Mathf.Clamp01(_post.shadowDitherStrength));
+            Post = ReadPostDefaults();
+            if (!Args.Automated)
+            {
+                try
+                {
+                    if (System.IO.File.Exists(PostPath)) JsonUtility.FromJsonOverwrite(System.IO.File.ReadAllText(PostPath), Post);
+                }
+                catch (System.Exception e) when (e is System.IO.IOException || e is System.UnauthorizedAccessException || e is System.ArgumentException)
+                {
+                    Debug.LogWarning(e.Message);
+                    Post = ReadPostDefaults();
+                }
+            }
             Shader.SetGlobalFloat(StartLevelId, startLevel);
             // ---- sun: late morning, from behind the arrival camera's left shoulder (the float looks north at the boat)
             var sunGo = new GameObject("Sun");
@@ -99,15 +170,16 @@ namespace SLA.World
             // ---- post: Thalassophobia AboveWater grade (Neutral tonemapping forced at runtime there), warmed for the harbour
             Profile = ScriptableObject.CreateInstance<VolumeProfile>();
             var tm = Profile.Add<Tonemapping>(true); tm.mode.value = TonemappingMode.Neutral;
-            var ca = Profile.Add<ColorAdjustments>(true); ca.postExposure.value = _post.postExposure; ca.contrast.value = _post.contrast; ca.saturation.value = _post.saturation;
-            var wb = Profile.Add<WhiteBalance>(true); wb.temperature.value = _post.temperature; wb.tint.value = _post.tint;
-            var bloom = Profile.Add<Bloom>(true); bloom.threshold.value = _post.bloomThreshold; bloom.intensity.value = _post.bloomIntensity; bloom.scatter.value = 0.7f;
-            var vig = Profile.Add<Vignette>(true); vig.intensity.value = _post.vignetteIntensity; vig.smoothness.value = 0.45f;
+            Profile.Add<ColorAdjustments>(true);
+            Profile.Add<WhiteBalance>(true);
+            Profile.Add<Bloom>(true).scatter.value = .7f;
+            Profile.Add<Vignette>(true).smoothness.value = .45f;
             var smh = Profile.Add<ShadowsMidtonesHighlights>(true); smh.shadows.value = new Vector4(0.96f, 1.0f, 1.05f, 0f); smh.highlights.value = new Vector4(1.04f, 1.0f, 0.95f, 0f);
             var volGo = new GameObject("Post");
             volGo.transform.SetParent(transform);
             Volume = volGo.AddComponent<Volume>();
             Volume.isGlobal = true; Volume.priority = 1; Volume.sharedProfile = Profile;
+            ApplyPost(null);
 
             // ---- the ocean: Thalassophobia's FFT sea, calmed for a harbour
             var oceanGo = new GameObject("Ocean");

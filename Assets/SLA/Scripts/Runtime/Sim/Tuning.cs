@@ -22,6 +22,7 @@ namespace SLA.Sim
         public int launchSubscribers, requestsPerSubscriber, maxSubscribers, payPerRequest, uplinkMbps;
         public Contract[] contracts;
         public ShopItem[] shop;
+        public float deliveryWaitSeconds;
 
         static Tuning _i;
         public static Tuning I => _i ??= Load(Resources.Load<TextAsset>("SLA/tuning").text);
@@ -46,6 +47,7 @@ namespace SLA.Sim
             };
             var b = j.Arr("basin");
             var service = j.Obj("publicService");
+            t.deliveryWaitSeconds = Mathf.Max(0, j.F("deliveryWaitSeconds", 20));
             t.publicRequestSeconds = service.F("requestSeconds");
             t.publicRackLoad = service.F("idleRackLoad");
             t.extraServerCapacity = service.F("extraServerCapacity");

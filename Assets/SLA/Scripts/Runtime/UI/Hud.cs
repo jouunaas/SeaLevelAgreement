@@ -70,12 +70,13 @@ namespace SLA.UI
         {
             if (!G.Playing) { Title(); return; }
             if (G.W.Racks == null) { Joining(); return; }
+            if (G.PostTuning && !G.FinaleCamera) { PostPreview(); return; }
             if (SLA.World.Look.UnderwaterTint > 0.01f) LabUi.Box(new Rect(0, 0, HudScreen.W, HudScreen.H), new Color(0.05f, 0.25f, 0.27f, SLA.World.Look.UnderwaterTint * 0.6f));
             if (Hidden) return;
             if (G.FinaleCamera) { Finale(); return; }
             if (G.TerminalOpen) { Terminal(); return; }
             DrawPublicPrompts();
-            WorkOrder(); Balance(); Tip(); Prompt(); ToolPanel(); Crosshair(); Tags(); Toasts(); Crew(); MyBadge();
+            WorkOrder(); Balance(); Tip(); Prompt(); ToolPanel(); Crosshair(); Tags(); Toasts(); Crew(); MyBadge(); Hotbar();
             if (G.W.Phase == 2 && !_resultSeen) Result();
             if (G.Paused) Pause();
         }
@@ -93,7 +94,7 @@ namespace SLA.UI
             float s = S, W = HudScreen.W, H = HudScreen.H;
             float e = 1 - (1 - _present) * (1 - _present);
             float cw = 200 * s, ch = cw * BadgePrinter.H / BadgePrinter.W;
-            var r = new Rect(W * .5f + 150 * s, H - ch * .92f * e - 10 * s + (1 - e) * 40 * s, cw, ch);
+            var r = new Rect(W * .5f + 150 * s, H - (ch * .92f + 55 * s) * e - 10 * s + (1 - e) * 40 * s, cw, ch);
             LabUi.Box(new Rect(r.x + 6 * s, r.y + 8 * s, r.width, r.height), new Color(0, 0, 0, .35f));
             LabUi.Box(new Rect(r.x - 3 * s, r.y - 3 * s, r.width + 6 * s, r.height + 6 * s), new Color(.12f, .13f, .15f));
             LabUi.Image(r, _myCard, Color.white);
@@ -127,7 +128,8 @@ namespace SLA.UI
             LabUi.Text(new Rect(p.x, y, p.width, 24 * s), $"LAN OR DIRECT IP · TCP PORT {Session.I?.Port ?? Session.DefaultPort} · UP TO {Session.MaxPlayers} CREW", 15 * s, LabUi.Dim, TextAnchor.MiddleCenter);
             if (!string.IsNullOrEmpty(G.Status))
                 LabUi.Text(new Rect(0, p.yMax + 18 * s, W, 30 * s), G.Status, 20 * s, LabUi.Red, TextAnchor.MiddleCenter, true, 2 * s);
-            LabUi.Text(new Rect(0, H - 40 * s, W - 20 * s, 24 * s), "WASD MOVE · SHIFT RUN · SPACE JUMP · E USE · Q REEL IN · G DROP · RMB THROW · F PING · HOLD R WINCH · HOLD B BADGE · 1-4 FACE · V TALK · ESC MENU", 15 * s, LabUi.Dim, TextAnchor.MiddleCenter);
+            LabUi.Text(new Rect(0, H - 61 * s, W - 20 * s, 24 * s), "WASD MOVE · SHIFT RUN · SPACE JUMP · E USE · Q REEL IN · G DROP · RMB THROW · F PING · HOLD R WINCH", 15 * s, LabUi.Dim, TextAnchor.MiddleCenter);
+            LabUi.Text(new Rect(0, H - 40 * s, W - 20 * s, 24 * s), "1–5 HOTBAR · ALT+1–4 EXPRESSIONS · HOLD B BADGE · V TALK · F8 LIVE POST · ESC MENU", 15 * s, LabUi.Dim, TextAnchor.MiddleCenter);
         }
 
         GUIStyle _field;
@@ -279,7 +281,7 @@ namespace SLA.UI
                 LabUi.Text(new Rect(0, H * .5f + 44 * s, W, 26 * s), "RECOVERY WINCH", 19 * s, LabUi.Gold, TextAnchor.MiddleCenter, true, 1.5f * s);
             }
             if (!string.IsNullOrEmpty(p.Hint))
-                LabUi.Text(new Rect(0, H - 58 * s, W, 30 * s), p.Hint, 19 * s, LabUi.White, TextAnchor.MiddleCenter, true, 1.5f * s);
+                LabUi.Text(new Rect(0, H - 102 * s, W, 30 * s), p.Hint, 19 * s, LabUi.White, TextAnchor.MiddleCenter, true, 1.5f * s);
         }
 
         static float KeyW(string key, float s)
@@ -542,15 +544,15 @@ namespace SLA.UI
             LabUi.Box(new Rect(0, 0, W, H), new Color(0, 0, 0, .5f));
             bool invite = Session.IsHost;
             bool wardrobe = FounderActor.Available;
-            var p = new Rect(wardrobe ? W * .5f - 470 * s : W * .5f - 220 * s, H * .5f - 170 * s, 440 * s, (invite ? 410 : 340) * s); LabUi.Panel(p, s, true);
+            var p = new Rect(wardrobe ? W * .5f - 470 * s : W * .5f - 220 * s, H * .5f - 195 * s, 440 * s, (invite ? 465 : 395) * s); LabUi.Panel(p, s, true);
             if (wardrobe) WardrobePanel.Draw(new Rect(W * .5f + 10 * s, H * .5f - 320 * s, 520 * s, WardrobePanel.Height(true) * s), s, true);
             LabUi.Text(new Rect(p.x, p.y + 16 * s, p.width, 44 * s), "PAUSED", 34 * s, LabUi.White, TextAnchor.MiddleCenter, true);
             if (invite)
             {
                 // what a friend types into JOIN: this machine's LAN address(es); over the internet, the public address with
                 // TCP 7788 forwarded (shown here only, never sent anywhere)
-                LabUi.Text(new Rect(p.x + 30 * s, p.y + 326 * s, p.width - 60 * s, 26 * s), "FRIENDS JOIN WITH", 16 * s, LabUi.Dim);
-                LabUi.Text(new Rect(p.x + 30 * s, p.y + 350 * s, p.width - 60 * s, 30 * s), $"{LocalAddresses} · PORT {Session.I?.Port ?? Session.DefaultPort}", 20 * s, LabUi.Gold, TextAnchor.MiddleLeft, true);
+                LabUi.Text(new Rect(p.x + 30 * s, p.y + 389 * s, p.width - 60 * s, 26 * s), "FRIENDS JOIN WITH", 16 * s, LabUi.Dim);
+                LabUi.Text(new Rect(p.x + 30 * s, p.y + 413 * s, p.width - 60 * s, 30 * s), $"{LocalAddresses} · PORT {Session.I?.Port ?? Session.DefaultPort}", 20 * s, LabUi.Gold, TextAnchor.MiddleLeft, true);
             }
             if (LabUi.Button(new Rect(p.x + 30 * s, p.y + 80 * s, p.width - 60 * s, 50 * s), "RESUME", 24 * s, s, LabUi.Line, new Color(0, 0, 0, .3f), true, LabUi.White)) G.Paused = false;
             LabUi.Text(new Rect(p.x + 30 * s, p.y + 140 * s, 200 * s, 30 * s), $"MOUSE {Settings.Sensitivity:0.00}", 20 * s, LabUi.White);
@@ -558,6 +560,7 @@ namespace SLA.UI
             if (LabUi.Button(new Rect(p.x + 320 * s, p.y + 140 * s, 80 * s, 34 * s), "+", 24 * s, s, LabUi.Line, new Color(0, 0, 0, .3f), true, LabUi.White)) Settings.Sensitivity = Mathf.Min(4f, Settings.Sensitivity + 0.1f);
             if (LabUi.Button(new Rect(p.x + 30 * s, p.y + 196 * s, p.width - 60 * s, 50 * s), Session.IsGuest ? "LEAVE THE HARBOUR" : "SAVE AND LEAVE", 24 * s, s, LabUi.Line, new Color(0, 0, 0, .3f), true, LabUi.White)) G.Leave();
             if (LabUi.Button(new Rect(p.x + 30 * s, p.y + 262 * s, p.width - 60 * s, 50 * s), "QUIT TO DESKTOP", 24 * s, s, LabUi.Line, new Color(0, 0, 0, .3f), true, LabUi.White)) G.Quit();
+            if (LabUi.Button(new Rect(p.x + 30 * s, p.y + 328 * s, p.width - 60 * s, 46 * s), "LIVE POST PROCESSING [F8]", 21 * s, s, LabUi.Line, LabUi.PanelBg, true, LabUi.White)) G.TogglePostTuning();
         }
 
         void Finale()
