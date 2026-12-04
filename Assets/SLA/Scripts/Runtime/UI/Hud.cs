@@ -78,13 +78,6 @@ namespace SLA.UI
         {
             if (!G.Playing) { Title(); return; }
             if (G.W.Racks == null) { Joining(); return; }
-            if (G.ArrivalFade > 0)
-            {
-                var screen = new Rect(0, 0, HudScreen.W, HudScreen.H);
-                LabUi.Box(screen, new Color(.02f, .05f, .07f, G.ArrivalFade));
-                LabUi.Text(screen, "OPEN OCEAN", 40 * S, new Color(.97f, .97f, .95f, G.ArrivalFade), TextAnchor.MiddleCenter, true);
-                return;
-            }
             if (G.PostTuning && !G.FinaleCamera) { PostPreview(); return; }
             if (SLA.World.Look.UnderwaterTint > 0.01f) LabUi.Box(new Rect(0, 0, HudScreen.W, HudScreen.H), new Color(0.05f, 0.25f, 0.27f, SLA.World.Look.UnderwaterTint * 0.6f));
             if (Hidden) return;
@@ -123,25 +116,22 @@ namespace SLA.UI
             float s = S, W = HudScreen.W, H = HudScreen.H;
             LabUi.Box(new Rect(0, 0, W, H), new Color(0.01f, 0.05f, 0.06f, 0.55f));
             LabUi.Text(new Rect(0, H * .16f, W, 110 * s), "SEA LEVEL AGREEMENT", 92 * s, LabUi.White, TextAnchor.MiddleCenter, true, 4 * s);
-            LabUi.Text(new Rect(0, H * .16f + 104 * s, W, 36 * s), "COOL THE DOG RACKS. DRAIN THE HARBOUR. NOBODY ASKED WHY.", 24 * s, LabUi.Gold, TextAnchor.MiddleCenter, false, 2 * s);
             bool wardrobe = FounderActor.Available;
-            var p = new Rect(wardrobe ? W * .5f - 540 * s : W * .5f - 260 * s, H * .37f, 520 * s, 380 * s);
+            var p = new Rect(wardrobe ? W * .5f - 540 * s : W * .5f - 260 * s, H * .37f, 520 * s, 332 * s);
             if (wardrobe) WardrobePanel.Draw(new Rect(W * .5f + 20 * s, H * .37f, 520 * s, WardrobePanel.Height(false) * s), s, false);
             LabUi.Panel(p, s, true);
             float y = p.y + 22 * s;
             LabUi.Text(new Rect(p.x + 24 * s, y, 200 * s, 30 * s), "YOUR NAME", 18 * s, LabUi.Dim); y += 30 * s;
             if (!LabUi.Recording) NameField = GUI.TextField(new Rect(p.x + 24 * s, y, p.width - 48 * s, 34 * s), NameField ?? "", 16, Field(s));
             y += 50 * s;
-            if (LabUi.Button(new Rect(p.x + 24 * s, y, p.width - 48 * s, 48 * s), "PLAY SOLO", 26 * s, s, LabUi.Line, new Color(0, 0, 0, .3f), true, LabUi.White)) G.StartSolo(false);
-            y += 58 * s;
-            if (LabUi.Button(new Rect(p.x + 24 * s, y, (p.width - 58 * s) / 2, 48 * s), "HOST CO-OP", 24 * s, s, LabUi.Line, new Color(0, 0, 0, .3f), true, LabUi.White)) G.StartHost(false);
+            if (LabUi.Button(new Rect(p.x + 24 * s, y, (p.width - 58 * s) / 2, 48 * s), "START GAME", 24 * s, s, LabUi.Line, new Color(0, 0, 0, .3f), true, LabUi.White)) G.StartHost(false);
             if (LabUi.Button(new Rect(p.x + 34 * s + (p.width - 58 * s) / 2, y, (p.width - 58 * s) / 2, 48 * s), "CONTINUE", 24 * s, s, LabUi.Line, new Color(0, 0, 0, .3f), SaveGame.Exists, LabUi.White)) G.StartHost(true);
             y += 66 * s;
-            LabUi.Text(new Rect(p.x + 24 * s, y, 300 * s, 26 * s), "JOIN A FRIEND (IP ADDRESS)", 18 * s, LabUi.Dim); y += 28 * s;
-            if (!LabUi.Recording) IpField = GUI.TextField(new Rect(p.x + 24 * s, y, p.width - 180 * s, 40 * s), IpField ?? "", 40, Field(s));
+            LabUi.Text(new Rect(p.x + 24 * s, y, 300 * s, 26 * s), "JOIN A FRIEND", 18 * s, LabUi.Dim); y += 28 * s;
+            if (!LabUi.Recording) IpField = GUI.TextField(new Rect(p.x + 24 * s, y, p.width - 180 * s, 40 * s), IpField ?? "", 96, Field(s));
             if (LabUi.Button(new Rect(p.xMax - 148 * s, y, 124 * s, 40 * s), "JOIN", 22 * s, s, LabUi.Line, new Color(0, 0, 0, .3f), true, LabUi.White)) G.Join(IpField);
             y += 54 * s;
-            LabUi.Text(new Rect(p.x, y, p.width, 24 * s), $"LAN OR DIRECT IP · TCP PORT {Session.I?.Port ?? Session.DefaultPort} · UP TO {Session.MaxPlayers} CREW", 15 * s, LabUi.Dim, TextAnchor.MiddleCenter);
+            LabUi.Text(new Rect(p.x, y, p.width, 24 * s), $"START GAME HOSTS A SESSION FOR UP TO {Session.MaxPlayers} PLAYERS", 16 * s, LabUi.Dim, TextAnchor.MiddleCenter);
             if (!string.IsNullOrEmpty(G.Status))
                 LabUi.Text(new Rect(0, p.yMax + 18 * s, W, 30 * s), G.Status, 20 * s, LabUi.Red, TextAnchor.MiddleCenter, true, 2 * s);
             LabUi.Text(new Rect(0, H - 61 * s, W - 20 * s, 24 * s), "WASD MOVE · SHIFT RUN · SPACE JUMP · E USE · Q REEL IN · G DROP · RMB THROW · F PING · HOLD R WINCH", 15 * s, LabUi.Dim, TextAnchor.MiddleCenter);
@@ -239,7 +229,7 @@ namespace SLA.UI
             bool Has(HarbourFlags f) => (W.Flags & (int)f) != 0;
             var head = W.Items[Slot.Head];
             var startup = StartupTip(W);
-            if (W.Phase >= 1 && !Startup.CanDepart(W)) return null;
+            if (W.Phase >= 1) return null;
             if (startup != null) return startup;
             if (Startup.AtSea(W))
             {
@@ -443,7 +433,6 @@ namespace SLA.UI
             LabUi.Panel(frame, s, true, new Color(0, 0, 0, .2f), LabUi.ScreenLine);
             bool atSea = Startup.AtSea(Wd);
             bool supplyOnly = Wd.Startup.Enabled && !atSea;
-            bool canDepart = Startup.CanDepart(Wd);
             string title = atSea ? "RAFT COMPUTE TERMINAL" : supplyOnly ? "SUPPLY TERMINAL" : "HARBOUR COMPUTE · TERMINAL 1";
             LabUi.Text(new Rect(frame.x + 28 * s, frame.y + 14 * s, 700 * s, 44 * s), title, 34 * s, LabUi.ScreenLine, TextAnchor.MiddleLeft, true);
             LabUi.Text(new Rect(frame.x, frame.y + 14 * s, frame.width - 28 * s, 44 * s), $"BALANCE ${Wd.Money:N0}", 30 * s, LabUi.ScreenText, TextAnchor.MiddleRight, true);
@@ -456,13 +445,7 @@ namespace SLA.UI
                 if (LabUi.Button(r, TerminalTabs[i], 21 * s, s, LabUi.ScreenLine, i == Tab ? LabUi.ScreenPanel : new Color(0, 0, 0, .25f))) Tab = i;
             }
             var body = new Rect(frame.x + 28 * s, frame.y + 132 * s, frame.width - 56 * s, frame.height - 200 * s);
-            if (canDepart)
-            {
-                var start = new Rect(body.x, body.y + 58 * s, Mathf.Min(270 * s, body.width), 54 * s);
-                LabUi.Text(new Rect(body.x, body.y, body.width, 40 * s), "TUTORIAL COMPLETE · READY TO DEPART", 25 * s, LabUi.ScreenText);
-                if (LabUi.Button(start, "START GAME", 26 * s, s, LabUi.ScreenLine, LabUi.ScreenPanel)) G.StartGame();
-            }
-            else if (supplyOnly) EquipmentShop(body, s);
+            if (supplyOnly) EquipmentShop(body, s);
             else if (Tab == 0) Contracts(body, s);
             else if (Tab == 1) EquipmentShop(body, s);
             else if (Tab == 2) Samples(body, s);
@@ -528,8 +511,16 @@ namespace SLA.UI
         void CrewTab(Rect body, float s)
         {
             float y = body.y;
-            LabUi.Text(new Rect(body.x, y, body.width, 34 * s), Session.Online ? (Session.IsHost ? $"HOSTING ON PORT {Session.I.Port}. FRIENDS JOIN WITH YOUR IP ADDRESS." : "CONNECTED TO THE HOST'S HARBOUR.") : "SOLO HARBOUR. HOST CO-OP FROM THE TITLE TO PLAY WITH FRIENDS.", 21 * s, LabUi.ScreenText);
-            y += 50 * s;
+            if (Session.IsHost)
+            {
+                Invite(new Rect(body.x, y, Mathf.Min(body.width, 430 * s), 96 * s), s);
+                y += 105 * s;
+            }
+            else
+            {
+                LabUi.Text(new Rect(body.x, y, body.width, 34 * s), Session.Online ? "CONNECTED TO THE HOST'S RAFT." : "SOLO SESSION", 21 * s, LabUi.ScreenText);
+                y += 50 * s;
+            }
             if (!Session.Online) return;
             foreach (var p in Session.Peers.Values)
             {
@@ -581,22 +572,34 @@ namespace SLA.UI
             }
         }
 
+        float _copiedInviteUntil;
+
+        void Invite(Rect area, float s)
+        {
+            string primary = LocalAddresses.Split(' ')[0];
+            bool ready = System.Net.IPAddress.TryParse(primary, out _);
+            string endpoint = ready ? $"{primary}:{Session.I.Port}" : $"TCP PORT {Session.I.Port}";
+            LabUi.Text(new Rect(area.x, area.y, area.width, 24 * s), "FRIENDS CAN JOIN WHILE YOU PLAY", 16 * s, LabUi.White);
+            LabUi.Text(new Rect(area.x, area.y + 24 * s, area.width, 24 * s), endpoint, 20 * s, LabUi.Gold);
+            string label = Time.unscaledTime < _copiedInviteUntil ? "JOIN ADDRESS COPIED" : "COPY JOIN ADDRESS";
+            if (LabUi.Button(new Rect(area.x, area.y + 51 * s, area.width, 35 * s),
+                label, 18 * s, s, LabUi.Line, LabUi.PanelBg, ready, LabUi.White))
+            {
+                GUIUtility.systemCopyBuffer = endpoint;
+                _copiedInviteUntil = Time.unscaledTime + 2.5f;
+            }
+        }
+
         void Pause()
         {
             float s = S, W = HudScreen.W, H = HudScreen.H;
             LabUi.Box(new Rect(0, 0, W, H), new Color(0, 0, 0, .5f));
             bool invite = Session.IsHost;
             bool wardrobe = FounderActor.Available;
-            var p = new Rect(wardrobe ? W * .5f - 470 * s : W * .5f - 220 * s, H * .5f - 195 * s, 440 * s, (invite ? 465 : 395) * s); LabUi.Panel(p, s, true);
+            var p = new Rect(wardrobe ? W * .5f - 470 * s : W * .5f - 220 * s, H * .5f - 195 * s, 440 * s, (invite ? 495 : 395) * s); LabUi.Panel(p, s, true);
             if (wardrobe) WardrobePanel.Draw(new Rect(W * .5f + 10 * s, H * .5f - 320 * s, 520 * s, WardrobePanel.Height(true) * s), s, true);
-            LabUi.Text(new Rect(p.x, p.y + 16 * s, p.width, 44 * s), "PAUSED", 34 * s, LabUi.White, TextAnchor.MiddleCenter, true);
-            if (invite)
-            {
-                // what a friend types into JOIN: this machine's LAN address(es); over the internet, the public address with
-                // TCP 7788 forwarded (shown here only, never sent anywhere)
-                LabUi.Text(new Rect(p.x + 30 * s, p.y + 389 * s, p.width - 60 * s, 26 * s), "FRIENDS JOIN WITH", 16 * s, LabUi.Dim);
-                LabUi.Text(new Rect(p.x + 30 * s, p.y + 413 * s, p.width - 60 * s, 30 * s), $"{LocalAddresses} · PORT {Session.I?.Port ?? Session.DefaultPort}", 20 * s, LabUi.Gold, TextAnchor.MiddleLeft, true);
-            }
+            LabUi.Text(new Rect(p.x, p.y + 16 * s, p.width, 44 * s), "SESSION MENU", 34 * s, LabUi.White, TextAnchor.MiddleCenter, true);
+            if (invite) Invite(new Rect(p.x + 30 * s, p.y + 389 * s, p.width - 60 * s, 90 * s), s);
             if (LabUi.Button(new Rect(p.x + 30 * s, p.y + 80 * s, p.width - 60 * s, 50 * s), "RESUME", 24 * s, s, LabUi.Line, new Color(0, 0, 0, .3f), true, LabUi.White)) G.Paused = false;
             LabUi.Text(new Rect(p.x + 30 * s, p.y + 140 * s, 200 * s, 30 * s), $"MOUSE {Settings.Sensitivity:0.00}", 20 * s, LabUi.White);
             if (LabUi.Button(new Rect(p.x + 230 * s, p.y + 140 * s, 80 * s, 34 * s), "−", 24 * s, s, LabUi.Line, new Color(0, 0, 0, .3f), true, LabUi.White)) Settings.Sensitivity = Mathf.Max(0.2f, Settings.Sensitivity - 0.1f);

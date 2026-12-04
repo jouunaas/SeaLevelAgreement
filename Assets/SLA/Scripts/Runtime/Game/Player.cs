@@ -650,8 +650,7 @@ namespace SLA.Game
                         if (_scanHeld > 0.35f && Time.unscaledTimeAsDouble >= _nextScan) { _nextScan = Time.unscaledTimeAsDouble + 1.0; G.Act(new MAct { Verb = Verb.Badge }); }
                         break;
                     }
-                    PromptKey = "E"; Prompt = W.Startup.Enabled ? Startup.CanDepart(W) ? "OPEN MAIN TERMINAL TO START THE GAME" :
-                        Startup.AtSea(W) ? "TERMINAL: SHOP, CREW, PERFORMANCE" : "OPEN SUPPLY SHOP" :
+                    PromptKey = "E"; Prompt = W.Startup.Enabled ? "TERMINAL: SHOP, CREW, PERFORMANCE" :
                         "TERMINAL: CONTRACTS, SHOP, PERFORMANCE" + (W.Contract >= 0 && W.Operator < 0 ? "   (HOLD B: SCAN YOUR BADGE)" : "");
                     if (In.UseDown) G.OpenTerminal();
                     break;

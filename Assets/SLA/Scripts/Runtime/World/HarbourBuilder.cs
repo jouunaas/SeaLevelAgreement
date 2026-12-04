@@ -23,7 +23,7 @@ namespace SLA.World
         public void SetAtSea(bool atSea)
         {
             AtSea = atSea;
-            Shore.gameObject.SetActive(!atSea);
+            if (Shore) Shore.gameObject.SetActive(!atSea);
             SalvageBarrel.gameObject.SetActive(atSea);
             var look = Look.I;
             if (!look || !look.Ocean) return;
@@ -79,19 +79,25 @@ namespace SLA.World
         static Layout L;
         public const int WorldLayer = 0;
 
-        public static Harbour Build(Layout layout)
+        public static Harbour Build(Layout layout, bool legacyHarbour)
         {
             L = layout;
-            var h = new Harbour { Root = new GameObject("Harbour").transform };
-            h.Shore = new GameObject("Shore and harbour structures").transform;
-            h.Shore.SetParent(h.Root, false);
+            var h = new Harbour { Root = new GameObject("Raft world").transform };
             h.Ground = (x, z) => h.AtSea ? -100f : Bed(x, z);
-            BuildTerrain(h.Shore);
-            BuildQuay(h.Shore);
-            BuildPilings(h.Shore);
+            if (legacyHarbour)
+            {
+                h.Shore = new GameObject("Shore and harbour structures").transform;
+                h.Shore.SetParent(h.Root, false);
+                BuildTerrain(h.Shore);
+                BuildQuay(h.Shore);
+                BuildPilings(h.Shore);
+            }
             BuildFloat(h);
-            BuildGangway(h);
-            BuildBoat(h);
+            if (legacyHarbour)
+            {
+                BuildGangway(h);
+                BuildBoat(h);
+            }
             return h;
         }
 
@@ -503,7 +509,7 @@ namespace SLA.World
                 Box(f, "Strake", new Vector3(0, -0.16f, s * (hz + 0.04f)), new Vector3(hx * 2, 0.14f, 0.1f), Pal.Rubber, false, null, true);
                 BuildWing(h, s < 0 ? 0 : 1, s);
             }
-            foreach (var p in L.Pilings)
+            foreach (var p in h.Shore ? L.Pilings : System.Array.Empty<Vector2>())
             {
                 var c = new Vector3(p.x, 0, p.y);
                 Box(f, "Collar arm", new Vector3(p.x * 0.5f + Mathf.Sign(p.x) * hx * 0.5f, -0.12f, p.y), new Vector3(Mathf.Abs(Mathf.Abs(p.x) - hx) + 0.3f, 0.16f, 0.5f), Pal.SteelDark, false, null, true);
@@ -577,7 +583,7 @@ namespace SLA.World
             AlignSocket(h.BracketHigh, "Seat", L.SeatHigh(L.DeckStart));
             h.BracketHigh.name = "Bracket high";
             MakeInteract(h.BracketHigh, Interactable.K.BracketHigh, 0, new Vector3(0, -0.45f, 0.15f), new Vector3(1.2f, 1.5f, 1.0f));
-            h.BracketLow = BuildLowBracket(h.Shore);
+            if (h.Shore) h.BracketLow = BuildLowBracket(h.Shore);
             // the pump pad (where the heavy pump couples) and the recovery winch post
             var pad = new Vector3(L.PumpPad.x, 0, L.PumpPad.y);
             h.PumpPad = Box(f, "Pump pad", pad + new Vector3(0, 0.015f, 0), new Vector3(1.6f, 0.03f, 1.6f), Pal.Hazard, false, null, true).transform;

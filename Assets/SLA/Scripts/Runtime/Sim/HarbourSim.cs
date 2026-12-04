@@ -506,7 +506,7 @@ namespace SLA.Sim
                 Set(HarbourFlags.FloatGrounded);
                 Ev(EventKind.Clank, -1, 0, new Vector3(0, fy, 0), "CLANK. THE FLOAT IS HANGING ON ITS PILING COLLARS.");
             }
-            if (!Has(HarbourFlags.SpitWalkable) && Drop >= T.revealWalkDrop)
+            if (!atSea && !Has(HarbourFlags.SpitWalkable) && Drop >= T.revealWalkDrop)
             {
                 Set(HarbourFlags.SpitWalkable);
                 Ev(EventKind.Reveal, -1, 0, L.Spit[L.Spit.Length - 1], "THE SPIT IS DRY: YOU CAN WALK OUT TO THE WORKBOAT");
@@ -650,8 +650,8 @@ namespace SLA.Sim
                     var item = T.shop[si];
                     if (!Startup.CanBuy(W, item.id))
                     {
-                        RefuseOnce(p, Startup.CanDepart(W) ? "START THE GAME AT THE MAIN TERMINAL TO UNLOCK UPGRADES"
-                            : "COMPLETE THE LAPTOP TUTORIAL FIRST");
+                        RefuseOnce(p, W.Startup.Enabled && W.Startup.ManualCompleted == 0
+                            ? "COMPLETE YOUR FIRST LAPTOP REQUEST" : "THIS UPGRADE ISN'T AVAILABLE YET");
                         break;
                     }
                     bool watercraft = item.id == JetSki.ShopId;
@@ -769,7 +769,6 @@ namespace SLA.Sim
                 case Verb.TakeSalvage: TakeSalvage(p, a.A); break;
                 case Verb.UpgradePc: UpgradePc(p); break;
                 case Verb.ExpandDeck: ExpandDeck(p, a.A); break;
-                case Verb.Depart: Depart(p); break;
                 case Verb.JetSkiBoard: BoardJetSki(p); break;
                 case Verb.JetSkiDrive: DriveJetSki(p, a); break;
                 case Verb.JetSkiLeave: LeaveJetSki(p); break;

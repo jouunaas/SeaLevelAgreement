@@ -15,8 +15,6 @@ namespace SLA.Dev
             if (!Check("preview_player", G.Playing && P)) yield break;
             P.Scripted = true;
             Log("INFO preview fixture: open ocean with an installed desktop PC and nearby salvage");
-            G.Sim.StartBusiness();
-            G.Sim.W.Flags |= (int)HarbourFlags.AtSea;
             G.Sim.W.Startup.DepartedAt = G.Sim.W.SimTime;
             G.Sim.W.Startup.NextDrift = 5000;
             G.Sim.W.Hardware[(int)HardwareKind.Computer] = new HardwareWire
@@ -26,7 +24,7 @@ namespace SLA.Dev
             G.Sim.W.Hardware[(int)HardwareKind.Laptop] = new HardwareWire { State = HardwareState.Placed };
             G.Sim.W.Startup.LaptopOpened = true;
             G.Sim.W.Startup.ManualCompleted = 1;
-            yield return WaitFor(() => G.H.AtSea && G.ArrivalFade == 0, 5);
+            yield return WaitFor(() => G.H.AtSea, 5);
             Check("stylized_water_material", World.Look.I.Ocean.Stylized);
             P.Teleport(OnDeck(-.35f, 4.65f), -35);
             P.Pitch = 1;

@@ -134,6 +134,20 @@ def wait_file(path, seconds, procs=()):
     return os.path.exists(path)
 
 
+def startup_coop(exe, out, extra):
+    port = 17888
+    host = launch(exe, out, "host", ["-slaTest=startup-coop", "-slaHost", f"-slaPort={port}", "-slaTimeout=250",
+        "-slaSave=" + os.path.join(out, "host-harbour.json"), "-slaProfile=" + os.path.join(out, "host-profile.json")] + extra)
+    if not wait_file(os.path.join(out, "host", "invite.go"), 180, (host,)):
+        host.wait(timeout=260)
+        return role_checks(out, "host") + [(False, "guest: host never reached the live tutorial invite")]
+    guest = launch(exe, out, "guest", ["-slaTest=startup-coop", f"-slaJoin=127.0.0.1:{port}", "-slaTimeout=60",
+        "-slaSave=" + os.path.join(out, "guest-harbour.json"), "-slaProfile=" + os.path.join(out, "guest-profile.json")] + extra)
+    guest.wait(timeout=70)
+    host.wait(timeout=90)
+    return role_checks(out, "host") + role_checks(out, "guest")
+
+
 def syncs(out, role):
     rows = []
     for l in read(out, role):
@@ -321,7 +335,7 @@ def main():
     try:
         checks = {"probe-net": probe_net, "first": first, "first-solo": first_solo, "slice": slice_solo,
               "coop": coop, "drop": drop, "coopfour": coopfour, "save": save, "bench": bench, "founder": founder,
-              "datacenter": datacenter, "startup": startup}[scenario](exe, out, extra)
+              "datacenter": datacenter, "startup": startup, "startup-coop": startup_coop}[scenario](exe, out, extra)
     finally:
         run_visible.window_prefs_restore(snap)
     lines = [("PASS " if ok else "FAIL ") + text for ok, text in checks]

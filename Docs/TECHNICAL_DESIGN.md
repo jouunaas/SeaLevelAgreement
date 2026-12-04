@@ -41,17 +41,22 @@ Tools/                     sla.sh, coop.py, run_hidden.py, contact_sheet.py, pac
 
 ## Boot and modes
 
+The title and new games build an offshore raft. **Start Game** and **Continue** host a session that accepts joins
+during play. The tutorial is part of the session snapshot. The first laptop payout unlocks later shop orders.
+The old land geometry is built only by the archived harbour scenarios. Loading an old harbour save relocates
+the raft offshore and rehomes legacy intake equipment.
+
 `Boot.Awake` makes reports culture-invariant, sets the frame cap, mutes automated runs, starts a watchdog
 (`-slaTimeout`, 420 s by default) and logs any exception as a `FAIL` line. It then picks a mode from the command line:
 
 | Flag | Mode |
 |---|---|
-| (none) | title screen → solo / host / join / continue |
+| (none) | title screen → Start Game / Continue / Join |
 | `-slaProbe=ocean` | `ProbeOcean`: the water sweep, prop placement and marks frames |
 | `-slaProbe=net -slaRole=host\|guest\|bogus` | `ProbeNet`: two players and a wrong-version client |
 | `-slaTest=<scenario> -slaRole=...` | `TestDriver`: scripted crew for co-op tests (see Verification) |
 | `-slaTour` | the capture tour: a scripted solo run through every beat, frames at each |
-| `-slaHost`, `-slaJoin=<ip>`, `-slaContinue` | skip the title screen |
+| `-slaHost`, `-slaJoin=<host[:port]>`, `-slaContinue` | skip the title screen |
 | `-slaName`, `-slaPid`, `-slaPort` | identity and port (tests run several players on one machine) |
 | `-slaCapture=<dir>` | where reports and frames go; also mutes |
 | `-slaSpeed=<k>` | multiplies harbour time (tests only; the host's sim step, not `Time.timeScale`) |
@@ -85,7 +90,7 @@ With Stylized Water 3 installed, the offshore material draws the same swell as t
 clips the hull in its fragment pass. The private repository includes the patched 3.3.4 shader and configured
 material. Project setup regenerates the material and can reapply the bridge after reimporting 3.3.4.
 
-Protocol `sla-10` carries salvage stacks, the shared barrel contents, the five-tier GPU state and the voyage start
+Protocol `sla-11` carries salvage stacks, the shared barrel contents, the five-tier GPU state and the voyage start
 time. The host checks range, stock, slot availability and the installed GPU tier. Cargo returns to the barrel
 when a player disconnects or a save is loaded. Pre-barrel plank and tape stock become barrel stock and old GPU
 pickups become stored tier 1 cards. Ambient schools use the shared clock, and the shark pass uses the saved voyage
@@ -103,7 +108,7 @@ waterline receding across the sloped bed through the whole −4 m sweep. The off
 
 ## Simulation (host only)
 
-New games use the shared startup state in wire protocol `sla-10`. It includes subscriber names, strikes, request
+New games use the shared startup state in wire protocol `sla-11`. It includes subscriber names, strikes, request
 text, identifiers and timers, resources, drifting items, and the two deck attachments. The host reads manually typed
 request templates and applicant names from the subscriber text files in StreamingAssets. It checks nearby laptop
 use and validates the typed prompt with case, punctuation, and extra whitespace normalized. Timers use real seconds.
@@ -183,7 +188,7 @@ player only.
 Topology: one host (listen server), up to three guests, LAN or direct IP over **Telepathy (TCP 7788)**. No relay
 and no Steam lobby (a paper design only, see `GAME_DESIGN.md` Slice boundaries). Steam is used only to say who a
 player is (auth ticket, persona name, avatar; see [The founder](#the-founder-avatar-voice-identity-badge)). Wire
-protocol `sla-10` (Founder outfits, identity, voice and badge scans, raft equipment, the ocean transition, jet ski state, raids and salvage inventory). The host's pause menu shows
+protocol `sla-11` (Founder outfits, identity, voice and badge scans, raft equipment, jet ski state, raids and salvage inventory). The host's pause menu shows
 what a friend types into JOIN (`Hud.LocalAddresses`): up to two IPv4 addresses of interfaces that are up, adapters
 with an IPv4 gateway first (Windows can list an unreachable Hyper-V "Default Switch" first), 169.254 skipped. Shown
 on screen only; never sent anywhere. The `coop` host checks it and saves `host_pause_invite.png`.

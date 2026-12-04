@@ -14,7 +14,8 @@ original shop vac.
 
 ## From laptop to data centre
 
-A new game starts at the harbour with $50 and a supply terminal. Order the $20 work table and $30 laptop and assemble them.
+**Start Game** opens an online session on the raft in open ocean with $50 and a supply terminal. Friends can join
+while the tutorial is in progress. Order the $20 work table and $30 laptop and assemble them.
 The tutorial tracks the delivery, placement, and first laptop opening. The laptop has **Subscription Service** and
 **Subscriber AI Prompts** tabs. Accept a subscription to get a timed request, type the prompt the subscriber asked
 for, and wait for the render to earn $65. Submitting a wrong or empty prompt, or missing the deadline, fails that request.
@@ -22,9 +23,8 @@ A corner notification shows the subscriber's name and strike count. At three str
 takes their slot after a short wait. The host can edit the laptop's names and prompts in `Assets/StreamingAssets/subscriber_names.txt`
 and `subscriber_prompts.txt`, with one entry per line.
 
-The first successful render tells the crew to return to the main terminal and select **Start Game**. Their raft
-arrives in open ocean with no land in sight. The desk, laptop, subscribers and earnings carry over, and the equipment
-shop opens when the crew arrives. The PC fits beside the laptop and connects to the installed server. Adding the first
+The first successful render unlocks the rest of the supply shop on the same raft. The PC fits beside the laptop
+and connects to the installed server. Adding the first
 server brings the seawater equipment onto the raft once it has room. Until then the desk can go anywhere on clear
 deck, and players can move the assembled desk or rack as units to clear space when prompted. Prime the pump to run
 the public service and see its automated prompt bubbles. The laptop can still earn while the automated service is offline.
@@ -43,8 +43,8 @@ Planks, tape and recovered GPUs occupy hotbar slots. The shared deck barrel stor
 hull repair draw from the barrel and the acting player's hotbar. Floating GPUs come in five tiers. Select a better
 GPU and click the desktop PC to install it and improve public request throughput. Superseded cards return to
 the barrel, where they can be stored for future salvage.
-The open ocean stays at the same mean waterline as the rig vaporizes water. The legacy harbour scenarios below describe
-the original contract loop used by older saves and regression tests.
+The open ocean stays at the same mean waterline as the rig vaporizes water. The harbour contract loop below
+describes the archived regression scenarios.
 
 The open-ocean shop sells a one-seat jet ski for $195. It rises from under the water along the starboard side
 and bobs before it can be boarded. Look at the seat and press **E** to board. **W** accelerates, **S** brakes and

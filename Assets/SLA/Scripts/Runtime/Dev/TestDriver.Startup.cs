@@ -12,18 +12,16 @@ namespace SLA.Dev
         {
             yield return WaitFor(() => G.Playing && P != null, 10);
             if (!Check("new_business", G.Playing && P != null && G.W.Startup.Enabled && G.W.Board.Length == 0 &&
-                G.H.Shore.gameObject.activeSelf && !Startup.AtSea(G.W))) yield break;
+                !G.H.Shore && !G.H.Boat && !G.H.Gangway && G.H.AtSea && Startup.AtSea(G.W))) yield break;
             P.Scripted = true;
+            yield return null;
+            Shot("ocean_tutorial_start", true);
             if (!Check("starter_affordable", G.W.Money >= HardwarePrice(HardwareKind.Table) + HardwarePrice(HardwareKind.Laptop))) yield break;
             yield return Walk(OnDeck(-1.25f, -.45f));
             int money = G.W.Money;
             G.Buy(G.T.ShopIndex("pc"));
             yield return null;
             if (!Check("advanced_purchase_locked", G.W.Money == money && HardwareStatus(HardwareKind.Computer) == HardwareState.Unordered)) yield break;
-            G.StartGame();
-            yield return null;
-            if (!Check("departure_locked_before_tutorial", !Startup.AtSea(G.W))) yield break;
-
             yield return OrderHardware(HardwareKind.Table, HardwareKind.Laptop);
             yield return GrabHardware(HardwareKind.Table);
             if (_failed) yield break;
@@ -67,6 +65,12 @@ namespace SLA.Dev
             G.Act(new MAct { Verb = Verb.AcceptSubscriber, A = 0 });
             yield return WaitFor(() => G.W.Startup.Jobs[0].State == PromptState.Waiting, 2);
             if (!Check("subscriber_waiting", G.W.Startup.Jobs[0].State == PromptState.Waiting)) yield break;
+            if (Session.IsHost)
+            {
+                System.IO.File.WriteAllText(System.IO.Path.Combine(Capture.Dir, "invite.go"), "Join the live tutorial");
+                yield return WaitFor(() => G.W.Players.Length == 2, 20);
+                if (!Check("friend_joined_during_tutorial", G.W.Players.Length == 2 && G.W.Startup.ManualCompleted == 0)) yield break;
+            }
             var job = G.W.Startup.Jobs[0];
             G.Act(new MAct { Verb = Verb.SubmitPrompt, A = 0, B = job.Request, Text = Startup.RequestedPrompt(job) });
             yield return WaitFor(() => G.W.Startup.Jobs[0].State == PromptState.Rendering, 2);
@@ -74,7 +78,7 @@ namespace SLA.Dev
             Shot("laptop_render", true);
             yield return WaitFor(() => G.W.Startup.ManualCompleted == 1, G.T.renderSeconds + 3);
             if (!Check("first_manual_payout", G.W.Startup.ManualCompleted == 1 && G.W.Money == G.T.manualPay &&
-                Startup.CanDepart(G.W) && !Startup.CanBuy(G.W, "pc"))) yield break;
+                Startup.AtSea(G.W) && Startup.CanBuy(G.W, "pc"))) yield break;
             G.LaptopOpen = false;
             var tableBefore = HardwarePosition(HardwareKind.Table);
             var laptopBefore = HardwarePosition(HardwareKind.Laptop);
@@ -82,16 +86,13 @@ namespace SLA.Dev
             Face(G.H.Terminal.position + Vector3.up * 1.14f);
             yield return null;
             yield return PressUse();
-            if (!Check("open_departure_terminal", G.TerminalOpen && G.Hud.NextTip().Contains("START GAME"), P.Prompt)) yield break;
-            Shot("departure_terminal", true);
-            G.StartGame();
-            yield return WaitFor(() => G.H.AtSea && G.ArrivalFade == 0, 4);
-            if (!Check("open_ocean_arrival", Startup.AtSea(G.W) && !G.H.Shore.gameObject.activeInHierarchy &&
-                !G.TerminalOpen && Startup.CanBuy(G.W, "pc") && G.W.Board.Length == 0)) yield break;
+            if (!Check("open_upgrade_terminal", G.TerminalOpen && G.Hud.NextTip().Contains("PC KIT"), P.Prompt)) yield break;
+            Shot("ocean_upgrades", true);
+            G.CloseTerminal();
             if (!Check("starter_setup_preserved", HardwarePosition(HardwareKind.Table) == tableBefore &&
                 HardwarePosition(HardwareKind.Laptop) == laptopBefore && G.W.Money == G.T.manualPay &&
                 G.W.Subscribers == 1)) yield break;
-            Shot("open_ocean_arrival", true);
+            Shot("ocean_tutorial_complete", true);
             if (Args.Has("-slaSeaFrames")) yield return SeaFrames();
 
             yield return WaitFor(() => (P.Flags & PFlags.Grounded) != 0, 2);
@@ -137,9 +138,23 @@ namespace SLA.Dev
             Shot("swimmer_surface", true);
         }
 
+        IEnumerator StartupGuest()
+        {
+            yield return WaitFor(() => G.Playing && P && G.W.Startup.Enabled, 16);
+            if (!Check("guest_spawned_offshore", G.Playing && P && G.H.AtSea && !G.H.Shore &&
+                Session.IsGuest && G.Me > 0)) yield break;
+            if (!Check("guest_has_current_tutorial_state", DataCenter.Placed(G.W, HardwareKind.Table) &&
+                DataCenter.Placed(G.W, HardwareKind.Laptop) && G.W.Startup.Jobs[0].State == PromptState.Waiting &&
+                G.W.Startup.ManualCompleted == 0 && !Startup.CanBuy(G.W, "pc"))) yield break;
+            Shot("joined_live_tutorial", true);
+            yield return WaitFor(() => G.W.Startup.ManualCompleted > 0, 22);
+            Check("guest_sees_shared_payout_and_unlock", G.W.Startup.ManualCompleted == 1 && G.W.Money == G.T.manualPay &&
+                Startup.CanBuy(G.W, "pc"));
+        }
+
         IEnumerator SeaFrames()
         {
-            yield return WaitFor(() => G.Playing && G.H.AtSea && P && G.ArrivalFade == 0, 10);
+            yield return WaitFor(() => G.Playing && G.H.AtSea && P, 10);
             if (!Check("preview_at_sea", G.Playing && G.H.AtSea && P)) yield break;
             P.Scripted = true;
             float yaw = P.Yaw, pitch = P.Pitch;

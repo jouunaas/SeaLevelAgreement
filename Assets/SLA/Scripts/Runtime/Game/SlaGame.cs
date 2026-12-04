@@ -29,10 +29,8 @@ namespace SLA.Game
         public string Status;
         public bool TerminalOpen, LaptopOpen, BarrelOpen, Paused, FinaleCamera, PostTuning;
         public float FinaleT;
-        float _arrivalUntil;
-        public float ArrivalFade => Mathf.Clamp01((_arrivalUntil - Time.unscaledTime) * 2f);
         public bool RepairOpen => Raid.Repairing(W, Me);
-        public bool UiOpen => TerminalOpen || LaptopOpen || BarrelOpen || RepairOpen || Paused || PostTuning || ArrivalFade > .4f || (Hud && Hud.ResultShowing);
+        public bool UiOpen => TerminalOpen || LaptopOpen || BarrelOpen || RepairOpen || Paused || PostTuning || (Hud && Hud.ResultShowing);
         RaidView _raidView;
         public bool IsHostSide => Sim != null;
         public Pose JetSkiPose => JetSkiView.HullPose(W, T, L, IsHostSide ? _acc : 0f);
@@ -43,6 +41,9 @@ namespace SLA.Game
         double _nextBroadcast, _nextSave, _joinStarted;
         static string _lastEnd;
         static bool _autoStarted;
+        // The archived drainage scenarios use the old map for regression testing.
+        static bool LegacyHarbour => Args.Has("-slaTour") || Args.Get("-slaTest") is
+            "first" or "slice" or "datacenter" or "coop" or "coopfour" or "drop" or "save" or "founder" or "bench";
         bool _joining;   // not "_joinStarted > 0": a -slaJoin from Start runs at unscaled time 0 (first-failure duo run, 2026-12-02)
         readonly SnapshotBuffer<WorldWire> _buf = new(LerpWorld, (s, _) => s);
         bool _haveWorld;
@@ -59,7 +60,8 @@ namespace SLA.Game
             Identity.Hook(this);
             VoiceChat.Ensure();
             Look.Build(T.startSeaLevel);
-            H = HarbourBuilder.Build(L);
+            H = HarbourBuilder.Build(L, LegacyHarbour);
+            H.SetAtSea(true);
             V = new GameObject("Views").AddComponent<Views>();
             V.Build();
             DataViews = new GameObject("Data centre").AddComponent<DataCenterViews>();
@@ -123,7 +125,9 @@ namespace SLA.Game
 
         public void StartHost(bool load)
         {
+            SaveName();
             Session.I.Host();
+            if (!Session.IsHost) { Status = "COULDN'T START THE SESSION"; return; }
             Begin(load);
             Debug.Log($"[SLA] hosting on port {Session.I.Port}");
         }
@@ -139,8 +143,18 @@ namespace SLA.Game
                 SubscriberPrompts = ReadLines("subscriber_prompts.txt", 110),
                 HardwareBlocked = DataViews.PlacementBlocked, HardwareOccluded = DataViews.PlacementOccluded, BedAt = H.Ground,
             };
-            if (load && SaveGame.Load(out var w)) { Sim.W = w; Sim.AfterLoad(); Hud?.Toast("HARBOUR LOADED"); }
-            else if (!Args.Has("-slaTour") && (!Args.Has("-slaTest") || Args.Get("-slaTest") == "startup")) Sim.StartBusiness();
+            if (load && SaveGame.Load(out var w))
+            {
+                Sim.W = w;
+                Sim.AfterLoad();
+                if (!LegacyHarbour)
+                {
+                    if (Sim.W.Startup.Enabled) Sim.StartOffshore();
+                    else Sim.StartBusiness(preservePlant: true);
+                }
+                Hud?.Toast("RAFT LOADED");
+            }
+            else if (!LegacyHarbour) Sim.StartBusiness();
             Me = Session.Online ? Session.Self : (sbyte)0;
             if (Me < 0) Me = 0;
             W = Sim.W;
@@ -169,12 +183,17 @@ namespace SLA.Game
 
         public void Join(string address)
         {
+            if (!Session.TryJoinAddress(address, out var host, out var port))
+            {
+                Status = "ENTER A JOIN ADDRESS, SUCH AS 192.168.1.20:7788";
+                return;
+            }
             SaveName();
             if (!Args.Automated) PlayerPrefs.SetString("sla.ip", address);
-            Status = $"CONNECTING TO {address}:{Session.I.Port}…";
+            Status = $"CONNECTING TO {host}:{port ?? Session.I.Port}…";
             _joining = true; _joinStarted = Time.unscaledTimeAsDouble;
             _buf.Clear(); _haveWorld = false;
-            Session.I.Join(address);
+            Session.I.Join(host, port);
         }
 
         void SaveName()
@@ -190,13 +209,13 @@ namespace SLA.Game
             H.SetAtSea(Startup.AtSea(W));
             gameObject.AddComponent<MarineLife>();
             H.Float.position = new Vector3(0, W.FloatY, 0);
-            Player = Player.Spawn(SpawnPoint(), 0f);
+            Player = Player.Spawn(SpawnPoint(), H.AtSea ? 180f : 0f);
             Player.Pitch = 6f;
         }
 
         public Vector3 SpawnPoint()
         {
-            var p = L.OnFloat(L.Spawn, W.Racks != null ? W.FloatY : L.DeckStart);
+            var p = L.OnFloat(Startup.AtSea(W) ? L.OffshoreSpawn : L.Spawn, W.Racks != null ? W.FloatY : L.DeckStart);
             return p + new Vector3((Me % 4) * 0.8f, 0.15f, (Me / 4) * 0.8f);
         }
 
@@ -238,7 +257,7 @@ namespace SLA.Game
                 }
                 else if (_joining && Time.unscaledTimeAsDouble - _joinStarted > 12 && Session.Self < 0)
                 {
-                    _joining = false; Status = Session.LastEndReason ?? "COULDN'T REACH THAT HARBOUR. IS THE HOST RUNNING AND THE PORT OPEN?";
+                    _joining = false; Status = Session.LastEndReason ?? "COULDN'T REACH THAT SESSION. CHECK THE JOIN ADDRESS AND PORT.";
                     Session.I.Leave();
                 }
                 if (_titleCam) _titleCam.transform.rotation = Quaternion.Euler(14f, 28f + Mathf.Sin(Time.time * 0.05f) * 6f, 0);
@@ -249,7 +268,6 @@ namespace SLA.Game
 
             if (Sim != null) HostStep();
             else if (_buf.Count > 0 && _buf.Sample(NetClock.RenderTime, out var s)) W = s;
-            if (Startup.AtSea(W) && !H.AtSea) ArriveAtSea();
             PoseRaft();
 
             if (!Args.Automated && RepairOpen)
@@ -316,37 +334,6 @@ namespace SLA.Game
             Shader.SetGlobalMatrix("_SLABridgeToLocal", raft.worldToLocalMatrix);
             Shader.SetGlobalVector("_SLABridgeHull", hull);
             Shader.SetGlobalVector("_SLABridgeWings", wings);
-        }
-
-        void ArriveAtSea()
-        {
-            float rise = W.FloatY - H.Float.position.y;
-            H.SetAtSea(true);
-            H.Float.position = new Vector3(0, W.FloatY, 0);
-            TerminalOpen = LaptopOpen = Paused = PostTuning = false;
-            Look.I.SetPreview(true, Player.Cam);
-            var feet = Player.transform.position;
-            bool onDeck = (Player.Flags & (PFlags.Swimming | PFlags.Climbing | PFlags.Winching | PFlags.Crane)) == 0 &&
-                (L.OnFloatRect(feet) || OnExtension(feet));
-            if (!onDeck)
-            {
-                var landing = new Vector2((Me % 2 - .5f) * .70f, L.DockLadder.y - 1.24f + Me / 2 * .68f);
-                feet = L.OnFloat(landing, W.FloatY + .15f);
-            }
-            else feet.y += rise;
-            float pitch = Player.Pitch;
-            Player.Teleport(feet, Player.Yaw);
-            Player.Pitch = pitch;
-            Session.SendOwn(Player.Wire);
-            _arrivalUntil = Time.unscaledTime + 1.15f;
-            if (Sim != null && !Args.Automated) SaveGame.Save(Sim.W);
-
-            bool OnExtension(Vector3 point)
-            {
-                int side = point.x < 0 ? 0 : 1;
-                return Startup.HasWing(W, side) && Mathf.Abs(point.x) <= L.FloatHalfX + L.ExpansionWidth &&
-                    Mathf.Abs(point.z) <= L.ExpansionHalfLength;
-            }
         }
 
         public void TogglePostTuning()
@@ -527,12 +514,6 @@ namespace SLA.Game
             Synth.Play("click", null, 0.5f);
         }
         public void CloseTerminal() { TerminalOpen = false; }
-
-        public void StartGame()
-        {
-            Session.SendOwn(Player.Wire);
-            Act(new MAct { Verb = Verb.Depart });
-        }
 
         public void OpenLaptop()
         {

@@ -15,7 +15,7 @@ namespace SLA.World
         public float QuayFaceZ, QuayTop, QuayMinX, QuayMaxX, QuayBackZ;
         public Vector3 GangwayQuay; public float GangwayFloatZ, GangwayWidth;
         public Vector3 DeliveryPad;
-        public Vector2[] Racks; public Vector2 Tower, Pump, PumpPad, Terminal, Spawn, BracketHigh, Winch;
+        public Vector2[] Racks; public Vector2 Tower, Pump, PumpPad, Terminal, Spawn, OffshoreSpawn, BracketHigh, Winch;
         public Vector2[] Reels;
         public float BracketHighInletBelowDeck, BracketLowInletY;
         public Vector3 BoatPos; public float BoatYaw, BoatHeel, BoatLength, BoatBeam;
@@ -58,6 +58,7 @@ namespace SLA.World
             var expansion = j.Obj("deckExpansion"); l.ExpansionWidth = expansion.F("width"); l.ExpansionHalfLength = expansion.F("halfLength");
             l.Tower = V2(d["tower"]); l.Pump = V2(d["pump"]); l.PumpPad = V2(d["pumpPad"]); l.Terminal = V2(d["terminal"]);
             l.Spawn = V2(d["spawn"]); l.BracketHigh = V2(d["bracketHigh"]); l.Winch = V2(d["winch"]); l.Cradle = V2(d["cradle"]);
+            l.OffshoreSpawn = d.TryGetValue("offshoreSpawn", out var offshoreSpawn) ? V2(offshoreSpawn) : new Vector2(-1.25f, 2.8f);
             l.BracketHighInletBelowDeck = j.F("bracketHighInletBelowDeck"); l.BracketLowInletY = j.F("bracketLowInletY");
             var b = j.Obj("workboat"); l.BoatPos = V3(b["pos"]); l.BoatYaw = b.F("yaw"); l.BoatHeel = b.F("heel"); l.BoatLength = b.F("length"); l.BoatBeam = b.F("beam");
             var c = j.Obj("crane"); l.CraneBase = V3(c["base"]); l.CranePost = c.F("post"); l.CraneJib = c.F("jib"); l.LuffMin = c.F("luffMin"); l.LuffMax = c.F("luffMax");

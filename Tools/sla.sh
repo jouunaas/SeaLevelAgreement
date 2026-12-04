@@ -19,6 +19,7 @@
 #   Tools/sla.sh slice [dir]           hidden, muted: a solo bot plays the whole slice to the result card (no dev verbs)
 #   Tools/sla.sh datacenter [dir]      hidden, muted: earn, order, place, link and serve a public request (no dev verbs)
 #   Tools/sla.sh startup [dir]         hidden, muted: order a starter kit, earn from the laptop, test ladder and swim
+#   Tools/sla.sh startup-coop [dir]    hidden, muted: a friend joins the open-ocean tutorial during the first request
 #   Tools/sla.sh forge <script|all>    headless Blender: Tools/PropForge/forge_<script>.py (FBX + .blend + preview sheet)
 #   Tools/sla.sh roundtrip <Name>      reopen ArtSource/Blender/<Name>.blend, nudge, re-export (then check-props)
 #   Tools/sla.sh check-props           batch Unity: import forged props, compare sockets/materials/colliders (Logs/props-check.txt)
@@ -78,7 +79,7 @@ case "$cmd" in
     d="${1:-Captures/latest}"; shift || true; fresh "$d"
     RUNP "$EXE" -slaCapture="$(W "$ROOT/$d")" -slaTour -slaSolo -slaSpeed=8 -slaTimeout=900 -logFile "$(W "$ROOT/$d/player.log")" "$@"
     cat "$d/report.txt"; grep -a "Exception" "$d/player.log" | head -5 ;;
-  probe-net|coop|coopfour|drop|first|first-solo|slice|save|founder|datacenter|startup)
+  probe-net|coop|coopfour|drop|first|first-solo|slice|save|founder|datacenter|startup|startup-coop)
     d="${1:-Captures/$cmd}"; fresh "$d"
     py -3.11 Tools/coop.py "$cmd" "$EXE" "$ROOT/$d" ;;
   bench)

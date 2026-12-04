@@ -42,12 +42,11 @@ namespace SLA.UI
 
         string StartupTip(in WorldWire w)
         {
-            if (Startup.CanDepart(w)) return "TUTORIAL COMPLETE. GO TO THE MAIN TERMINAL AND SELECT START GAME.";
             if (!w.Startup.Enabled || DataCenter.Ready(w)) return null;
             var desk = w.Hardware[(int)HardwareKind.Table].State;
             var laptop = w.Hardware[(int)HardwareKind.Laptop].State;
             if (desk == HardwareState.Unordered || laptop == HardwareState.Unordered)
-                return "OPEN THE SUPPLY TERMINAL ON YOUR LEFT AND ORDER A WORK TABLE AND STARTER LAPTOP.";
+                return "OPEN THE GREEN SUPPLY TERMINAL AND ORDER A WORK TABLE AND STARTER LAPTOP.";
             if (desk < HardwareState.Delivered || laptop < HardwareState.Delivered)
                 return "YOUR STARTER KIT IS IN DELIVERY. WATCH THE MARKED LANDING AREA.";
             if (desk != HardwareState.Placed) return "PICK UP THE TABLE, SELECT ITS HOTBAR SLOT, AND PLACE IT ON THE DECK.";

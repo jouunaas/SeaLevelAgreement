@@ -20,7 +20,8 @@ polish (custom shader tuning, set dressing, more props).
 ### Risk order inside M1-M3
 
 The laptop opening is covered by `sla.sh startup`, which exercises the first order, table placement, failure and
-cancellation, manual payment, departure with the fitted laptop, ladder step-off, jump release, and swimming in a hidden player.
+cancellation, manual payment, the upgrade unlock on the same raft, ladder step-off, jump release, and swimming in a hidden player.
+`sla.sh startup-coop` runs the same opening with a guest who joins by address and port during the laptop tutorial.
 `Tools/pacing.py --startup` reports the opening
 budget and the manual work needed for automation.
 

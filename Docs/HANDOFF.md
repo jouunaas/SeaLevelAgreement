@@ -1,5 +1,20 @@
 # Sea Level Agreement: handoff
 
+## Open-ocean start and live joins
+
+**Start Game** starts a host session on the open-ocean raft. The title backdrop and the opening tutorial use the raft
+without building land, pilings or the dock. The first laptop payout unlocks the rest of the supply shop in the
+same session. **Continue** puts old harbour saves offshore and preserves fitted deck equipment, earnings and
+subscriber progress.
+
+Open **Esc** or the terminal's **Crew** tab and use **Copy Join Address**. A friend pastes the address under
+**Join a Friend** while the host keeps playing. The invite shows the host's LAN address and TCP port.
+Across networks, use a reachable address and forward the host's port where needed. Session protocol is `sla-11`.
+
+The hidden Windows `startup-coop` run passed 33 checks. The guest joined over loopback during the first laptop
+request and saw the same equipment, payout and shop unlock.
+[Opening raft](evidence/offshore-start/ocean_tutorial_start.png) · [Test summary](evidence/offshore-start/summary.txt)
+
 ## Stylized sea, wildlife and salvage
 
 The private repository includes Stylized Water 3 **3.3.4**, the generated offshore material and the four animated
@@ -38,12 +53,7 @@ Use **E** to board, **W/S** to accelerate or brake and reverse, **A/D** to steer
 The terminal can recall an unattended ski. The [Blender preview](evidence/jet-ski/forge.png) was reviewed.
 The C# checks passed for purchase, motion, rider ownership, collision and recovery. The in-game ride is pending.
 
-The harbour is the tutorial. After the first paid laptop request, use **Start Game** at the main terminal to take
-the same raft into open ocean. The desk, laptop, subscribers and earnings carry over. The voyage is saved and shared
-with the crew. Once at sea, expand the raft and upgrade the automatic AI service. The managed check passed 70
-assertions, including terminal reach, the saved voyage state and a steady mean waterline. Departure also passed in the solo startup playthrough.
-
-The title backdrop now matches a fresh harbour, with cooling equipment appearing after the first server is fitted
+The title backdrop matches a fresh offshore raft, with cooling equipment appearing after the first server is fitted
 and space is clear. Heavy cooling loads bring thicker steam, waterline mist, heat shimmer and drifting fish.
 The fish model was forged and reviewed in [the Blender sheet](evidence/cooling/fish.png). The effects still need
 an in-game render check.
@@ -380,9 +390,8 @@ reviewed by the owner. The first visible launch is also the first click-through.
 - **Rebuild**: from this folder in Git Bash, `bash Tools/sla.sh build` (about 1.5 minutes). Close the Unity Editor on
   this project and every running copy of the game from `Build\` first.
 - **Title screen**:
-  - **PLAY SOLO**: a fresh harbour, no network.
-  - **HOST CO-OP**: a fresh harbour that friends can join. **CONTINUE**: the host's autosave, also open to friends.
-  - **JOIN A FRIEND**: type the host's IP address and press **JOIN**.
+  - **START GAME**: a fresh offshore session that friends can join. **CONTINUE**: the host's autosave.
+  - **JOIN A FRIEND**: paste the host's join address and press **JOIN**.
   - **YOUR NAME**: what the crew sees over your head. It starts as your Windows user name; change it here. With
     Steam running, your badge shows your Steam name and picture once the host has checked your Steam ticket (Valve's
     test app 480: Steam shows you as playing "Spacewar"; `-slaNoSteam` turns Steam off).
@@ -390,17 +399,14 @@ reviewed by the owner. The first visible launch is also the first click-through.
 
 ### Playing with a friend
 
-1. The host presses **HOST CO-OP** (or **CONTINUE**). The pause menu (Esc) shows "FRIENDS JOIN WITH" and the host's
-   LAN address(es) and port, for example `192.168.1.20 · PORT 7788`. It lists adapters with a gateway first, so a
-   Hyper-V "Default Switch" or VirtualBox adapter is not offered. If the address looks wrong, run `ipconfig` and use
-   the IPv4 address of the adapter that has a default gateway.
-2. The friend starts the same build, types that address under JOIN A FRIEND and presses **JOIN**. Up to 4 players.
-   Friends can join at any time; a late joiner gets the harbour exactly as it is (sea level, purchases, who holds
-   what).
+1. The host presses **Start Game** or **Continue**, then copies a join address such as `192.168.1.20:7788`
+   from the session menu (Esc) or terminal Crew tab.
+2. The friend starts the same build, pastes the address under **Join a Friend** and presses **Join**.
+   Up to four players share the raft. Late joiners get the live tutorial, orders, equipment and current earnings.
 3. Same house or LAN: should work as is; allow the game through Windows Firewall when Windows asks (on the host, at
    least). **Untested between two PCs**: every co-op test ran two to four copies on one PC over 127.0.0.1.
-4. Over the internet: the host forwards **TCP 7788** on their router to their PC and gives the friend their public IP.
-   There is no relay, Steam lobby or invite yet (designed, not built).
+4. Over the internet, the host forwards the session's TCP port (7788 by default) and shares a reachable public address.
+   The join field expects a direct address such as `host.example.com:7788`.
 5. If the host quits, guests go back to the title with the reason. The host's autosave keeps the harbour.
 6. If the title screen gets in the way, the same starts work from the command line (not muted, autosave on):
    `SeaLevelAgreement.exe -slaHost` (add `-slaContinue` to load the save), `SeaLevelAgreement.exe -slaJoin=<host IP>`,

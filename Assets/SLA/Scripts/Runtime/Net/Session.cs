@@ -16,7 +16,7 @@ namespace SLA.Net
     /// </summary>
     public sealed class Session : NetworkManager
     {
-        public const string Protocol = "sla-10";
+        public const string Protocol = "sla-11";
         public const ushort DefaultPort = 7788;
         public const int MaxPlayers = 4;
 
@@ -56,6 +56,7 @@ namespace SLA.Net
 
         public static string LastEndReason;
         bool _leaving;
+        ushort _listenPort;
 
         // ---- the founder: outfit and identity (SLA.Game sets these hooks; Session stays game-agnostic)
         /// <summary>My outfit (the profile's). Sent in the hello; changes go out with <see cref="SetLocalLook"/>.</summary>
@@ -81,6 +82,7 @@ namespace SLA.Net
             var n = root.AddComponent<Session>();
             var t = root.AddComponent<TelepathyTransport>();
             t.port = (ushort)Args.Int("-slaPort", DefaultPort);
+            n._listenPort = t.port;
             n.transport = t;
             n.autoCreatePlayer = false;
             n.maxConnections = MaxPlayers + 1;     // one extra so a fifth player can be told why, not just dropped
@@ -108,6 +110,7 @@ namespace SLA.Net
 
         public void Host()
         {
+            ((TelepathyTransport)transport).port = _listenPort;
             NetClock.Reset();
             Peers.Clear(); _byConn.Clear();
             _leaving = false;
@@ -118,8 +121,23 @@ namespace SLA.Net
             Debug.Log($"[SLA] session: hosting on port {Port} as {LocalName}");
         }
 
-        public void Join(string address)
+        public static bool TryJoinAddress(string input, out string address, out ushort? port)
         {
+            address = input?.Trim() ?? "";
+            port = null;
+            int colon = address.LastIndexOf(':');
+            if (colon >= 0)
+            {
+                if (!ushort.TryParse(address.Substring(colon + 1), out var number) || number == 0) return false;
+                port = number;
+                address = address.Substring(0, colon);
+            }
+            return Uri.CheckHostName(address) is UriHostNameType.IPv4 or UriHostNameType.Dns;
+        }
+
+        public void Join(string address, ushort? port = null)
+        {
+            ((TelepathyTransport)transport).port = port ?? _listenPort;
             NetClock.Reset();
             Peers.Clear(); _byConn.Clear();
             _leaving = false;

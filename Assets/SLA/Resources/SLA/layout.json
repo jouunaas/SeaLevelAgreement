@@ -21,6 +21,7 @@
   "reels": [ [-0.6, 3.5], [-2.1, 3.5] ],
   "terminal": [-2.45, -0.6],
   "spawn": [-0.6, -1.2],
+  "offshoreSpawn": [-1.25, 2.8],
   "bracketHigh": [-1.23, 6.12],
   "bracketHighInletBelowDeck": 1.05,
   "bracketLowInletY": -1.75,

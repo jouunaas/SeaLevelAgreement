@@ -75,13 +75,14 @@ namespace SLA.Sim
         public const int FailureLimit = 3;
 
         public static bool AtSea(in WorldWire w) => (w.Flags & (int)HarbourFlags.AtSea) != 0;
-        public static bool CanDepart(in WorldWire w) => w.Startup.Enabled && !AtSea(w) && w.Phase != 1 &&
-            w.Startup.ManualCompleted > 0 && DataCenter.Placed(w, HardwareKind.Table) && DataCenter.Placed(w, HardwareKind.Laptop);
         public static bool Plant(in WorldWire w) => !w.Startup.Enabled || w.Racks[0].Installed;
         public static bool HasWing(in WorldWire w, int side) => (w.Startup.DeckWings & (1 << side)) != 0;
-        public static bool ShopVisible(in WorldWire w, string id) => id == JetSki.ShopId || Raid.Supply(id) ? AtSea(w) : w.Startup.Enabled
-            ? AtSea(w) || id is "table" or "laptop"
-            : id != "laptop";
+        public static bool ShopVisible(in WorldWire w, string id)
+        {
+            if (w.Startup.Enabled && w.Startup.ManualCompleted == 0) return id is "table" or "laptop";
+            if (id == JetSki.ShopId || Raid.Supply(id)) return AtSea(w);
+            return w.Startup.Enabled || id != "laptop";
+        }
         public static bool CanBuy(in WorldWire w, string id) => ShopVisible(w, id) &&
             (id is not ("float" or "salvage") || Plant(w));
         public static float GpuSpeed(Tuning t, in WorldWire w) => 1f + w.Startup.PcGpuTier * t.gpuTierStep;
@@ -136,7 +137,7 @@ namespace SLA.Sim
         string[] Names => SubscriberNames?.Length > 0 ? SubscriberNames : Startup.Applicants;
         string[] ManualPrompts => SubscriberPrompts?.Length > 0 ? SubscriberPrompts : Startup.Prompts;
 
-        public void StartBusiness()
+        public void StartBusiness(bool preservePlant = false)
         {
             W.Startup = new StartupWire
             {
@@ -144,9 +145,12 @@ namespace SLA.Sim
                 NextDrift = T.firstDriftSeconds, DriftSeed = Environment.TickCount,
             };
             foreach (ref var job in W.Startup.Jobs.AsSpan()) AssignApplicant(ref job);
-            W.Racks[0].Installed = false;
-            W.Reels[0].Installed = false;
-            RefreshBoard();
+            if (!preservePlant)
+            {
+                W.Racks[0].Installed = false;
+                W.Reels[0].Installed = false;
+            }
+            StartOffshore();
         }
 
         bool AtLaptop(sbyte p) => W.Startup.Enabled && !Busy() &&
@@ -158,12 +162,11 @@ namespace SLA.Sim
             if (AtLaptop(p)) W.Startup.LaptopOpened = true;
         }
 
-        void Depart(sbyte p)
+        public void StartOffshore()
         {
-            if (!Startup.CanDepart(W) ||
-                Vector3.Distance(Eye(p), L.OnFloat(L.Terminal, W.FloatY) + Vector3.up) > 3.2f) return;
-
+            if (Startup.AtSea(W)) return;
             Set(HarbourFlags.AtSea);
+            W.Flags &= ~(int)HarbourFlags.FloatGrounded;
             W.Startup.DepartedAt = W.SimTime;
             W.Sea = T.startSeaLevel;
             W.FloatY = L.DeckStart;
@@ -174,13 +177,23 @@ namespace SLA.Sim
             ClearOperator();
             LastValid.Clear();
             if (W.Items[Slot.Heavy].State != ItemState.Coupled) W.Items[Slot.Heavy].State = ItemState.Gone;
-            if (W.Items[Slot.Head].State == ItemState.Latched)
+            ref var head = ref W.Items[Slot.Head];
+            if (head.State == ItemState.Latched)
             {
-                W.Items[Slot.Head].Mount = 0;
-                W.Items[Slot.Head].Pos = L.SeatHigh(W.FloatY);
+                head.Mount = 0;
+                head.Pos = L.SeatHigh(W.FloatY);
             }
-            if (W.Items[Slot.Crate].State == ItemState.Resting && !L.OnFloatRect(W.Items[Slot.Crate].Pos))
-                W.Items[Slot.Crate].Pos = IntakeDeliveryPoint;
+            else if (head.State is ItemState.Free or ItemState.Resting)
+            {
+                head.State = ItemState.Resting;
+                head.Pos = L.OnFloat(L.Reels[0] + new Vector2(.76f, -.55f), W.FloatY + .15f);
+            }
+            ref var crate = ref W.Items[Slot.Crate];
+            if (crate.State is ItemState.Free or ItemState.Resting)
+            {
+                crate.State = ItemState.Resting;
+                crate.Pos = IntakeDeliveryPoint;
+            }
             RefreshBoard();
         }
 

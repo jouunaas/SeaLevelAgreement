@@ -343,7 +343,7 @@ namespace SLA.Game
             H.Pump.gameObject.SetActive(plant);
             H.Tower.gameObject.SetActive(plant);
             H.BracketHigh.gameObject.SetActive(plant);
-            H.BracketLow.gameObject.SetActive(plant);
+            if (H.BracketLow) H.BracketLow.gameObject.SetActive(plant);
             _plantPipes.gameObject.SetActive(plant);
             // starter pump: shake with load, needle on flow, primer lever dips with the hold and glows while unprimed
             float load = W.Primed ? W.Flow : 0.1f;
