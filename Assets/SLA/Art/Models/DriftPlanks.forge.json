@@ -1,0 +1,24 @@
+{
+  "name": "DriftPlanks",
+  "tris": 420,
+  "sockets": {
+    "Socket_Pickup": {
+      "pos": [
+        -0.0,
+        0.19,
+        -0.0
+      ],
+      "fwd": [
+        -0.0,
+        0.0,
+        1.0
+      ],
+      "up": [
+        -0.0,
+        1.0,
+        -0.0
+      ]
+    }
+  },
+  "source": "ArtSource/Blender/DriftPlanks.blend"
+}

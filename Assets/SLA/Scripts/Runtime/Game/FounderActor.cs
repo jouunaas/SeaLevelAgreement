@@ -263,7 +263,7 @@ namespace SLA.Game
         public Vector3 Velocity;
         public bool Swim, Climb, Holding, Pointing;
         /// <summary>(2026-12-03) At a winch (cranking) / at the crane's controls (PFlags.Winching / PFlags.Crane).</summary>
-        public bool Winch, Crane;
+        public bool Winch, Crane, RidingJetSki;
         /// <summary>A hold pose of the poses table by name (the Creator's Animate tab; later emotes), eased in over whatever
         /// the founder is doing; its face plays unless <see cref="FaceOverride"/> is set. Null: none.</summary>
         public string HoldPose;
@@ -345,6 +345,7 @@ namespace SLA.Game
             // ---- 1 locomotion
             var vl = transform.InverseTransformDirection(Velocity);
             float speed = new Vector2(vl.x, vl.z).magnitude;
+            if (RidingJetSki) speed = 0;
             bool climb = Climb, swim = Swim && !climb;
             _swimW = snap ? (swim ? 1 : 0) : Ease(_swimW, swim ? 1 : 0, 5f, dt);
             _climbW = snap ? (climb ? 1 : 0) : Ease(_climbW, climb ? 1 : 0, 6f, dt);
@@ -473,6 +474,17 @@ namespace SLA.Game
             }
 
             // ---- 3 look (MokkiWeekend CastActor numbers)
+            if (RidingJetSki)
+            {
+                hipOffset.y -= .35f;
+                Pre(J.ThighL, R(Fw, 19f) * R(Rt, -54f));
+                Pre(J.ThighR, R(Fw, -19f) * R(Rt, -54f));
+                Pre(J.CalfL, R(Rt, 80f)); Pre(J.CalfR, R(Rt, 80f));
+                Pre(J.FootL, R(Rt, -21f)); Pre(J.FootR, R(Rt, -21f));
+                Pre(J.Spine, R(Rt, 13f));
+                Pre(J.UpperArmL, R(Rt, -57f)); Pre(J.UpperArmR, R(Rt, -57f));
+                Pre(J.ForeArmL, R(Rt, -13f)); Pre(J.ForeArmR, R(Rt, -13f));
+            }
             float lookYaw = 0, lookPitch = Mathf.Clamp(AimPitch, -60, 70);
             bool attending = _att != "" && Time.time - _attLast < 0.6f;     // released 0.6 s after the target stops being offered
             _attW = snap ? (attending ? 1 : 0) : Ease(_attW, attending ? 1 : 0, attending ? 5f : 2.5f, dt);

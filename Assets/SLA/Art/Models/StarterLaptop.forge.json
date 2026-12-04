@@ -1,0 +1,24 @@
+{
+  "name": "StarterLaptop",
+  "tris": 3060,
+  "sockets": {
+    "Socket_Screen": {
+      "pos": [
+        -0.0,
+        0.172,
+        -0.122
+      ],
+      "fwd": [
+        -0.0,
+        0.0,
+        1.0
+      ],
+      "up": [
+        -0.0,
+        1.0,
+        -0.0
+      ]
+    }
+  },
+  "source": "ArtSource/Blender/StarterLaptop.blend"
+}

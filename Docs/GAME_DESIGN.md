@@ -12,6 +12,48 @@ throws it into the sky as an enormous steam plume. The sea goes down. The intake
 get wet. Stage by stage the plant grows until it has run the ocean dry, and the crew finishes the last puddle with the
 original shop vac.
 
+## From laptop to data centre
+
+A new game starts at the harbour with $50 and a supply terminal. Order the $20 work table and $30 laptop and assemble them.
+The tutorial tracks the delivery, placement, and first laptop opening. The laptop has **Subscription Service** and
+**Subscriber AI Prompts** tabs. Accept a subscription to get a timed request, type the prompt the subscriber asked
+for, and wait for the render to earn $65. Submitting a wrong or empty prompt, or missing the deadline, fails that request.
+A corner notification shows the subscriber's name and strike count. At three strikes they cancel and a new applicant
+takes their slot after a short wait. The host can edit the laptop's names and prompts in `Assets/StreamingAssets/subscriber_names.txt`
+and `subscriber_prompts.txt`, with one entry per line.
+
+The first successful render tells the crew to return to the main terminal and select **Start Game**. Their raft
+arrives in open ocean with no land in sight. The desk, laptop, subscribers and earnings carry over, and the equipment
+shop opens when the crew arrives. The PC fits beside the laptop and connects to the installed server. Adding the first
+server brings the seawater equipment onto the raft once it has room. Until then the desk can go anywhere on clear
+deck, and players can move the assembled desk or rack as units to clear space when prompted. Prime the pump to run
+the public service and see its automated prompt bubbles. The laptop can still earn while the automated service is offline.
+
+The desktop PC can run the public service with both server modules fitted. As the cooling system carries the heat
+away, the tower blows a denser steam plume, heat shimmers above the machinery, and mist rolls across the water beside
+the raft. After sustained operation, pale fish float belly-up in the cooling outflow and drift away.
+
+Orange salvage floats drift across the water past the north ladder. Collect planks, duct tape, and occasional GPU
+upgrades with E. GPUs shorten laptop render time and speed up automated requests. Each side expansion costs four
+planks and two tape. Use E on a yellow bracket at the rail to build a section of usable deck.
+The open ocean stays at the same waterline as the rig vaporizes water. The legacy harbour scenarios below describe
+the original contract loop used by older saves and regression tests.
+
+The open-ocean shop sells a one-seat jet ski for $195. It rises from under the water along the starboard side
+and bobs before it can be boarded. Look at the seat and press **E** to board. **W** accelerates, **S** brakes and
+reverses, **A/D** steer, and **Shift** lets the stern slide through a turn. Press **E** or **Space** to hop into the water.
+The terminal can recall an unattended ski that has drifted away.
+
+Pirate launches can approach after the first server is fitted, with a grace period before the first roll. The two
+raiders fire at exposed players, the raft, and the desktop PC or server rack. If their boat is repelled, any floating
+rifles they dropped remain available for the crew to pick up. Riders and swimmers can reach them after the shooting stops.
+
+The terminal stocks a shared wrench, a flare gun with refillable flares, and bandages. Press **6** for the wrench,
+**7** for the flare gun, **8** for bandages, and **9** for a recovered rifle. **Left-click** fires or applies a bandage.
+With the wrench equipped, use **E** on the damaged PC to complete its timing challenge, on the rack to reconnect its
+ports in order, or at the recovery winch to patch the hull with planks and tape. Equipment repairs charge the crew
+after a successful repair. A failed component pauses the public service until repaired.
+
 **Central rule: success changes the physical worksite.** Every meaningful drop creates a problem, reveals a resource or
 opens a route. Every major upgrade visibly retires a chore the crew remembers doing by hand. The starter float, its
 piling height marks and the first dangling hose stay in view as long as the game lasts.
@@ -250,7 +292,8 @@ As built (2026-12-03; the HUD's bottom line repeats the essentials):
 
 | Input | Action |
 |---|---|
-| WASD, mouse | move, look; on a ladder W/S climb (climbing up past the float's deck steps you off onto it) |
+| WASD, mouse | move, look; W/S climbs the ladder without moving the view |
+| Space on a ladder | jump away from the rungs |
 | Shift | run |
 | Space | jump |
 | E | grab, latch or interact; HOLD E to prime the pump or pay out hose; E mounts the dock ladder |

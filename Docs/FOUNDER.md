@@ -90,7 +90,7 @@ hat swaps in place: no respawn, no face reset (the test checks the same instance
 
 **Persistence and replication.** Your outfit is saved in your profile (PlayerPrefs `sla.outfit`; tests use a file via
 `-slaProfile`) and sent in the hello. The host sanitises it (unknown hat ids become the bare head) and puts it in the
-roster, so late joiners, a rejoining player and everyone after a scene change get it. Wire protocol `sla-4` includes the raft hotbar and batched deliveries.
+roster, so late joiners, a rejoining player and everyone after a scene change get it. Wire protocol `sla-9` includes the shared raid state alongside raft and jet ski state.
 
 **Identity and the badge.** The host alone writes who a player is: Steam only after validating that player's Steam
 auth ticket (BeginAuthSession), otherwise the session name. Each client then prints the card locally: the Steam

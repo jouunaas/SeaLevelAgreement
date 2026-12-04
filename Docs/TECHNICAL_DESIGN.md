@@ -91,7 +91,30 @@ waterline receding across the sloped bed through the whole −4 m sweep. The off
 
 ## Simulation (host only)
 
-Hardware is part of the host-owned `WorldWire` snapshot and save. Protocol `sla-4` includes the order state, flight
+New games use the shared startup state in wire protocol `sla-9`. It includes subscriber names, strikes, request
+text, identifiers and timers, resources, drifting items, and the two deck attachments. The host reads manually typed
+request templates and applicant names from the subscriber text files in StreamingAssets. It checks nearby laptop
+use and validates the typed prompt with case, punctuation, and extra whitespace normalized. Timers use real seconds.
+After the first paid request, the main terminal shows **Start Game**. The host checks that the player is at the
+terminal and that the table and laptop are placed. A saved and replicated voyage flag hides the shore, pilings,
+gangway and workboat while keeping the existing raft and laptop business. Any crew member still off the deck
+returns to the raft. The open ocean holds the sea level steady while counting the water vaporized. The host installs
+cooling once the first server is fitted and the table and rack clear the equipment footprint. The legacy harbour
+contract loop remains available to older saves and its existing regression scenarios.
+
+The jet ski uses a separate host-owned state for its delivery timer, position, velocity, heading and rider.
+The host steps it at 30 Hz, with different drag along and across the hull. Drift lowers the lateral grip, and
+the hull slides along the raft edges and fitted extensions. Guests interpolate the snapshots. The local view
+follows the surface height and wave slope, draws a wake, and poses the driver with the hull. Saves retain the
+purchase and location. The seat clears on disconnect or continue.
+
+The host rolls for raids once a server is fitted at sea. It owns the boat phases, individual raiders, loot, crew damage,
+stock and repair session. Shots use the existing world cast for cover. Hull damage lowers freeboard, equipment damage
+reduces performance, and a failed component pauses public requests. The PC uses a timing challenge and the rack uses
+an ordered port sequence. Fees are charged at completion. Hull patches spend plank and tape stock immediately.
+Data and damage persist in the save. An active repair is released on disconnect or continue.
+
+Hardware is part of the host-owned `WorldWire` snapshot and save. The snapshot includes the order state, flight
 clock, owner, deck coordinates, rotation and public service counters. The first queued order starts the configurable
 delivery window. At takeoff, the host puts every queued item into one parcel and reveals them together at impact.
 Orders placed after takeoff start the next window.
@@ -148,7 +171,7 @@ player only.
 Topology: one host (listen server), up to three guests, LAN or direct IP over **Telepathy (TCP 7788)**. No relay
 and no Steam lobby (a paper design only, see `GAME_DESIGN.md` Slice boundaries). Steam is used only to say who a
 player is (auth ticket, persona name, avatar; see [The founder](#the-founder-avatar-voice-identity-badge)). Wire
-protocol `sla-4` (Founder outfits, identity, voice and badge scans, plus the data centre hotbar and batched deliveries). The host's pause menu shows
+protocol `sla-9` (Founder outfits, identity, voice and badge scans, raft equipment, the ocean transition, jet ski state and raids). The host's pause menu shows
 what a friend types into JOIN (`Hud.LocalAddresses`): up to two IPv4 addresses of interfaces that are up, adapters
 with an IPv4 gateway first (Windows can list an unreachable Hyper-V "Default Switch" first), 169.254 skipped. Shown
 on screen only; never sent anywhere. The `coop` host checks it and saves `host_pause_invite.png`.
@@ -189,12 +212,10 @@ refused with "That harbour runs a different version (sla-0-old here, sla-1 there
 
 ## Players and presence
 
-- **Local player**: first-person `CharacterController` (walk 3.2 m/s, run 5.4, jump 4.2 m/s, gravity 18), mouse look,
-  eye height 1.62 m, FOV 74. The dock ladder is an interactable in the middle of the north end: E mounts it (snapped to the
-  rungs, facing them), W/S climbs (2.2 m/s); climbing up past the deck teleports you onto the float at the ladder's
-  `Exit`, and climbing down past the foot steps you off onto the spit or the bed (`Ladder.ToFloat`, `Exit`).
-  Water: below `Sea + 0.1` with the feet the life vest holds the eye 0.35 m above the mean surface; swim at 1.6 m/s;
-  ladders still work. The camera never goes under water (`Look.UnderwaterTint` is a safety veil).
+- **Local player**: first-person `CharacterController` (walk 3.2 m/s, run 5.4, jump 5.15 m/s, gravity 18), mouse
+  look, eye height 1.62 m, FOV 74. E approaches the ladder rungs via controller movement. W/S climbs at 2.2 m/s.
+  At the top, the controller steps onto the deck and preserves look direction. Space pushes the player away and
+  briefly suppresses reattachment. The swimmer tracks a point 0.35 m above the local surface with no dive input.
 - **Recovery winch**: HOLD R for 3 s from anywhere: a cable line from the float's winch post reels the player along a
   straight arc back onto the deck (2.5 s), with collisions off. Always available.
 - **Remote players**: the founder since 2026-12-03 (next section and `Docs/FOUNDER.md`). The fallback, used only
@@ -258,8 +279,11 @@ Every machine shows its state on itself, so a friend can point at it:
   unprimed), engine shake scaled by load, audio (below).
 - **Racks**: a TEMP dial (30-100 °C, red arc from 70), a status light (white running, amber throttled, red tripped,
   dim idle), fan blades spinning at load, and a small world-space label with the rack's throughput %.
-- **Cooling tower**: the top fan spins with the heat dissipated; a steam particle plume whose rate, size and speed scale
-  with `min(H, C)` (a towering column at full load, nothing when the rig is stopped).
+- **Cooling tower**: the top fan spins with the heat dissipated. Normal steam scales with `min(H, C)`. A fully fitted
+  public service or a large contract cooling load thickens the plume, drives low mist over the wet outflow, and runs
+  the heat shimmer shader above the tower and cabinet. The shader samples the URP opaque texture before the water draw.
+  Up to five cosmetic fish bob with the ocean and drift away. These effects read the shared cooling state and run
+  locally without changing the simulation. The title backdrop uses the same equipment visibility as a fresh harbour.
 - **Terminal**: a green CRT screen on the float. E opens the terminal UI (contracts, shop, samples, crew).
 - **Height marks**: painted rings every 0.5 m on the four pilings, with numbers (`0.0` at the original line, then
   `0.5`, `1.0`…), and a bathtub ring on the quay wall from the `SLA/Stylized` shader (wet band, silt, salt line).

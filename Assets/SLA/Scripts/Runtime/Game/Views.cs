@@ -11,7 +11,7 @@ namespace SLA.Game
     /// "Machines on the float"): items, hoses, machine dials/lamps/fans/steam, the crane, crew avatars and ping markers.
     /// Reads <see cref="SlaGame.W"/> (the host's state, or a guest's interpolated snapshot) each frame.
     /// </summary>
-    public sealed class Views : MonoBehaviour
+    public sealed partial class Views : MonoBehaviour
     {
         SlaGame G => SlaGame.I;
         Harbour H => G.H;
@@ -32,6 +32,7 @@ namespace SLA.Game
         // ---- machines
         Transform _lever, _pumpBody, _pumpNeedle, _towerFan, _steamAt; Vector3 _pumpHome; Quaternion _lever0, _towerFan0;
         ParticleSystem _steam;
+        Material _steamMaterial;
         readonly List<(Transform t, Quaternion q0)>[] _rackFans = { new(), new() };
         readonly Renderer[] _rackLamp = new Renderer[2];
         readonly Transform[] _rackNeedle = new Transform[2];
@@ -75,6 +76,7 @@ namespace SLA.Game
             _hose[0] = Hose.Make(transform, "Hose 1", Pal.Hose, 0.055f);
             _hose[1] = Hose.Make(transform, "Hose 2", Pal.HoseBlue, 0.07f);
             BuildMachines();
+            BuildCoolingEffects();
         }
 
         static Bounds Bounds(Transform t)
@@ -142,10 +144,14 @@ namespace SLA.Game
                 Run(pipe, reel, pumpIn, 0.07f, Pal.Teal);
             }
             var rackIn = new Vector3(L.Racks[0].x + 0.5f, y, L.Racks[0].y);
-            Run(H.Float, new Vector3(L.Pump.x, y, L.Pump.y - 0.45f), rackIn, 0.06f, Pal.Teal);
-            Run(H.Float, rackIn + Vector3.up * .12f, new Vector3(L.Tower.x, y + .12f, L.Tower.y + .75f), .06f, Pal.Red);
-            if (hoseIn) HarbourBuilder.Cyl(H.Float, "Pump suction riser", new Vector3(pumpIn.x, y, pumpIn.z), hoseIn.position, 0.07f, Pal.Teal, false);
+            _plantPipes = new GameObject("Cooling plant pipes").transform;
+            _plantPipes.SetParent(H.Float, false);
+            Run(_plantPipes, new Vector3(L.Pump.x, y, L.Pump.y - 0.45f), rackIn, 0.06f, Pal.Teal);
+            Run(_plantPipes, rackIn + Vector3.up * .12f, new Vector3(L.Tower.x, y + .12f, L.Tower.y + .75f), .06f, Pal.Red);
+            if (hoseIn) HarbourBuilder.Cyl(_plantPipes, "Pump suction riser", new Vector3(pumpIn.x, y, pumpIn.z), hoseIn.position, 0.07f, Pal.Teal, false);
         }
+
+        Transform _plantPipes;
 
         /// <summary>An L-shaped deck pipe run (x first, then z) with flanges at the joints.</summary>
         static void Run(Transform parent, Vector3 a, Vector3 b, float r, string mat)
@@ -177,9 +183,9 @@ namespace SLA.Game
             return pivot;
         }
 
-        static ParticleSystem Steam(Transform at)
+        ParticleSystem Steam(Transform at, string name = "Steam")
         {
-            var go = new GameObject("Steam");
+            var go = new GameObject(name);
             go.transform.SetParent(at, false);
             go.transform.rotation = Quaternion.LookRotation(Vector3.up);
             var ps = go.AddComponent<ParticleSystem>();
@@ -203,15 +209,19 @@ namespace SLA.Game
             var vel = ps.velocityOverLifetime; vel.enabled = true; vel.space = ParticleSystemSimulationSpace.World;
             vel.x = new ParticleSystem.MinMaxCurve(0.5f); vel.y = new ParticleSystem.MinMaxCurve(0f); vel.z = new ParticleSystem.MinMaxCurve(0.35f);
             var r = go.GetComponent<ParticleSystemRenderer>();
-            var mat = new Material(Shader.Find("Universal Render Pipeline/Particles/Unlit"));
-            mat.SetColor("_BaseColor", Color.white);
-            mat.SetFloat("_Surface", 1); mat.SetFloat("_Blend", 0);
-            mat.SetOverrideTag("RenderType", "Transparent");
-            mat.SetInt("_SrcBlend", (int)UnityEngine.Rendering.BlendMode.SrcAlpha); mat.SetInt("_DstBlend", (int)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
-            mat.SetInt("_ZWrite", 0); mat.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
-            mat.renderQueue = 3000;
-            mat.SetTexture("_BaseMap", SoftDot());
-            r.sharedMaterial = mat;
+            if (!_steamMaterial)
+            {
+                var mat = new Material(Shader.Find("Universal Render Pipeline/Particles/Unlit"));
+                mat.SetColor("_BaseColor", Color.white);
+                mat.SetFloat("_Surface", 1); mat.SetFloat("_Blend", 0);
+                mat.SetOverrideTag("RenderType", "Transparent");
+                mat.SetInt("_SrcBlend", (int)UnityEngine.Rendering.BlendMode.SrcAlpha); mat.SetInt("_DstBlend", (int)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
+                mat.SetInt("_ZWrite", 0); mat.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+                mat.renderQueue = 3000;
+                mat.SetTexture("_BaseMap", SoftDot());
+                _steamMaterial = mat;
+            }
+            r.sharedMaterial = _steamMaterial;
             r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             var em = ps.emission; em.rateOverTime = 0;
             ps.Play();
@@ -239,17 +249,23 @@ namespace SLA.Game
 
         void LateUpdate()
         {
-            if (G == null || !G.Playing || G.W.Items == null) return;
+            if (G == null || G.W.Items == null) return;
             var W = G.W;
             float dt = Time.deltaTime;
+            if (!G.Playing)
+            {
+                UpdateMachines(W, dt);
+                return;
+            }
             H.Float.position = new Vector3(0, W.FloatY, 0);
-            HarbourBuilder.PoseGangway(H, W.FloatY);
+            if (!H.AtSea) HarbourBuilder.PoseGangway(H, W.FloatY);
             if (Look.I) Look.I.SeaLevel = W.Sea;
             UpdateAvatars(W, dt);
             UpdateItems(W, dt);
             UpdateHoses(W, dt);
+            UpdateCoolingEffects(W, dt);
             UpdateMachines(W, dt);
-            UpdateCrane(W);
+            if (!H.AtSea) UpdateCrane(W);
             for (int i = _pings.Count - 1; i >= 0; i--)
             {
                 var (t, until) = _pings[i];
@@ -271,7 +287,7 @@ namespace SLA.Game
             for (int i = 0; i < Slot.Count; i++)
             {
                 var it = W.Items[i]; var t = _item[i];
-                bool on = it.State is not (ItemState.Gone or ItemState.Stowed);
+                bool on = it.State is not (ItemState.Gone or ItemState.Stowed) && (i != Slot.Head || Startup.Plant(W));
                 if (t.gameObject.activeSelf != on) { t.gameObject.SetActive(on); _itemShown[i] = it.Pos; _itemRot[i] = it.Rot; }
                 if (!on) continue;
                 Vector3 pos; Quaternion rot;
@@ -319,6 +335,12 @@ namespace SLA.Game
 
         void UpdateMachines(WorldWire W, float dt)
         {
+            bool plant = Startup.Plant(W);
+            H.Pump.gameObject.SetActive(plant);
+            H.Tower.gameObject.SetActive(plant);
+            H.BracketHigh.gameObject.SetActive(plant);
+            H.BracketLow.gameObject.SetActive(plant);
+            _plantPipes.gameObject.SetActive(plant);
             // starter pump: shake with load, needle on flow, primer lever dips with the hold and glows while unprimed
             float load = W.Primed ? W.Flow : 0.1f;
             float t = Time.time;
@@ -357,7 +379,7 @@ namespace SLA.Game
             }
             _towerAngle += (0.15f + used / 1.4f) * 900f * dt;
             if (_towerFan) _towerFan.localRotation = Quaternion.AngleAxis(_towerAngle, Vector3.up) * _towerFan0;
-            var em = _steam.emission; em.rateOverTime = used > 0.02f ? 6f + used * 26f : 0f;
+            var em = _steam.emission; em.rateOverTime = used > 0.02f ? 6f + used * 26f + _exhaust * 37f : 0f;
             var main = _steam.main; main.startSpeed = new ParticleSystem.MinMaxCurve(0.8f + used, 1.4f + used * 1.4f);
             if (_screen)
             {
@@ -428,11 +450,20 @@ namespace SLA.Game
                 var prev = a.Shown;
                 a.Shown = Vector3.Lerp(a.Shown, a.Wire.Pos, k);
                 a.ShownYaw = Mathf.LerpAngle(a.ShownYaw, a.Wire.Yaw, k);
+                bool riding = JetSki.Riding(W, a.Id);
+                var rotation = Quaternion.Euler(0, a.ShownYaw, 0);
+                if (riding)
+                {
+                    var hull = G.JetSkiPose;
+                    a.Shown = JetSkiView.RiderFeet(hull);
+                    a.ShownYaw = W.JetSki.Yaw;
+                    rotation = hull.rotation;
+                }
                 float speed = dt > 0 ? new Vector2(a.Shown.x - prev.x, a.Shown.z - prev.z).magnitude / dt : 0;
                 var f = a.Wire.Flags;
-                if (a.Actor) { DriveFounder(a, W, prev, dt); continue; }
+                if (a.Actor) { DriveFounder(a, W, prev, rotation, riding, dt); continue; }
                 bool swim = (f & PFlags.Swimming) != 0, climb = (f & PFlags.Climbing) != 0;
-                a.Root.SetPositionAndRotation(a.Shown, Quaternion.Euler(0, a.ShownYaw, 0));
+                a.Root.SetPositionAndRotation(a.Shown, rotation);
                 float ph = Time.time * (speed > 3.5f ? 11f : 7.5f);
                 float sw = Mathf.Clamp01(speed / 3f);
                 a.Body.localRotation = Quaternion.Euler(swim ? 55f : climb ? -5f : sw * 6f, 0, 0);
@@ -455,15 +486,16 @@ namespace SLA.Game
         // ================================================================ founders
 
         /// <summary>One remote founder for this frame: motion, hands, expression, outfit, voice, attention, the badge.</summary>
-        void DriveFounder(Avatar a, WorldWire W, Vector3 prev, float dt)
+        void DriveFounder(Avatar a, WorldWire W, Vector3 prev, Quaternion rotation, bool riding, float dt)
         {
             var actor = a.Actor; var f = a.Wire.Flags;
-            a.Root.SetPositionAndRotation(a.Shown, Quaternion.Euler(0, a.ShownYaw, 0));
+            a.Root.SetPositionAndRotation(a.Shown, rotation);
             var v = dt > 0 ? (a.Shown - prev) / dt : Vector3.zero;
             if (v.sqrMagnitude > 400) v = Vector3.zero;                       // a snap (rejoin, a big correction)
             a.Vel = Vector3.Lerp(a.Vel, v, 1 - Mathf.Exp(-dt * 10f));
             actor.Velocity = a.Vel;
-            actor.Swim = (f & PFlags.Swimming) != 0; actor.Climb = (f & PFlags.Climbing) != 0;
+            actor.RidingJetSki = riding;
+            actor.Swim = !riding && (f & PFlags.Swimming) != 0; actor.Climb = !riding && (f & PFlags.Climbing) != 0;
             actor.Winch = (f & PFlags.Winching) != 0; actor.Crane = (f & PFlags.Crane) != 0;
             int held = G.HeldBy(a.Id);
             if (held != a.Held) { a.Held = held; a.HeldSince = held >= 0 ? Time.time : -9; }

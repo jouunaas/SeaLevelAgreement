@@ -119,6 +119,12 @@ def datacenter(exe, out, extra):
     return role_checks(out, "host")
 
 
+def startup(exe, out, extra):
+    p = launch(exe, out, "host", ["-slaTest=startup", "-slaSolo", "-slaTimeout=250"] + extra)
+    p.wait(timeout=310)
+    return role_checks(out, "host")
+
+
 def wait_file(path, seconds, procs=()):
     t0 = time.time()
     while not os.path.exists(path) and time.time() - t0 < seconds:
@@ -315,7 +321,7 @@ def main():
     try:
         checks = {"probe-net": probe_net, "first": first, "first-solo": first_solo, "slice": slice_solo,
               "coop": coop, "drop": drop, "coopfour": coopfour, "save": save, "bench": bench, "founder": founder,
-              "datacenter": datacenter}[scenario](exe, out, extra)
+              "datacenter": datacenter, "startup": startup}[scenario](exe, out, extra)
     finally:
         run_visible.window_prefs_restore(snap)
     lines = [("PASS " if ok else "FAIL ") + text for ok, text in checks]

@@ -67,7 +67,8 @@ namespace SLA.Net
     public enum HarbourFlags
     {
         None = 0, FloatBought = 1, FloatDeployed = 2, Rack2 = 4, HeavyCoupled = 8, FloatGrounded = 16, SpitWalkable = 32,
-        FinalUnlocked = 64, FinaleDone = 128, FirstFailure = 256, RushUnlocked = 512, EverPrimed = 1024, EverAccepted = 2048, EverPaid = 4096
+        FinalUnlocked = 64, FinaleDone = 128, FirstFailure = 256, RushUnlocked = 512, EverPrimed = 1024, EverAccepted = 2048, EverPaid = 4096,
+        AtSea = 8192
     }
 
     [System.Serializable]
@@ -119,6 +120,9 @@ namespace SLA.Net
         public bool WorkstationLinked;
         public int PublicRequests, Subscribers, PublicEarned;
         public float DeliveryWait, DeliveryFlight;
+        public StartupWire Startup;
+        public JetSkiWire JetSki;
+        public RaidWire Raid;
         public float PublicRequestTime;
     }
 
@@ -129,19 +133,20 @@ namespace SLA.Net
     {
         Grab, Drop, Throw, Latch, Hold, Accept, Buy, Overclock, CraneEnter, CraneInput, CraneLatch, CraneLeave, Ping, Winch, Dev,
         Badge,   // a badge scan at the contract terminal (the host checks reach, the presenting flag, the order)
-        HardwareGrab, HardwarePlace, HardwareSelect, HardwareLink
+        HardwareGrab, HardwarePlace, HardwareSelect, HardwareLink, OpenLaptop, AcceptSubscriber, SubmitPrompt, CollectDrift, ExpandDeck, Depart,
+        JetSkiBoard, JetSkiDrive, JetSkiLeave, JetSkiRecall, RaidUseTool, RaidLoot, RaidRepairStart, RaidRepairTap, RaidRepairCancel
     }
 
     /// <summary>Guest (or host) -> host: something I did. Hold-type verbs repeat at 10 Hz while held.</summary>
-    public struct MAct : NetworkMessage { public Verb Verb; public short A; public short B; public float F; public Vector3 V; public Vector3 W; }
+    public struct MAct : NetworkMessage { public Verb Verb; public short A; public short B; public float F; public Vector3 V; public Vector3 W; public string Text; }
 
     public enum EventKind : byte
     {
         Toast, Payout, Purchase, Refused, PrimeCaught, PrimeLost, Splutter, Clank, Splash, Yank, Couple, JobDone, RushFailed, Ping, Trip, Reveal, Finale,
         ClockIn,   // a badge scan made someone the order's operator (A = 1 new, 0 already)
-        DeliveryImpact, PublicPrompt
+        DeliveryImpact, PublicPrompt, SubscriberFailed, RaidShot, RaidRescue
     }
 
     /// <summary>Host -> all (or one): cosmetic one-shots. Nothing persistent travels here.</summary>
-    public struct MEvent : NetworkMessage { public EventKind Kind; public sbyte Player; public int A; public Vector3 Pos; public string Text; }
+    public struct MEvent : NetworkMessage { public EventKind Kind; public sbyte Player; public int A; public Vector3 Pos, End; public string Text; }
 }
