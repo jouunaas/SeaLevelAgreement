@@ -91,6 +91,7 @@ namespace SLA.Sim
         public bool Has(HarbourFlags f) => (W.Flags & (int)f) != 0;
         void Set(HarbourFlags f) => W.Flags |= (int)f;
         public float Drop => T.startSeaLevel - W.Sea;
+        Vector3 IntakeDeliveryPoint => Startup.AtSea(W) ? L.OnFloat(L.DronePad, W.FloatY) : L.DeliveryPad;
         public Tuning.Contract Active => W.Contract >= 0 ? T.contracts[W.Contract] : null;
 
         void Ev(EventKind k, sbyte player = -1, int a = 0, Vector3 pos = default, string text = null, sbyte only = -1) =>
@@ -265,7 +266,8 @@ namespace SLA.Sim
                         {
                             // drifts into the intake sump, sliding round the hull rather than under the deck (it once
                             // drifted across the float, "grounded" on the deck and lost the prime: slice 2026-12-02)
-                            var home = new Vector3(L.PitXZ.x, W.Sea, L.PitXZ.y);
+                            var home = Startup.AtSea(W) ? new Vector3(L.Reels[1].x, W.Sea, L.FloatHalfZ + 2f)
+                                : new Vector3(L.PitXZ.x, W.Sea, L.PitXZ.y);
                             it.Pos = Vector3.MoveTowards(it.Pos, home, 0.35f * dt);
                             it.Pos = OutsideFloat(it.Pos, 0.9f);
                         }
@@ -457,7 +459,7 @@ namespace SLA.Sim
             }
 
             W.Litres += used * T.litresPerCooling * dt;
-            W.Sea = (float)(T.startSeaLevel - _basin.LitresToDrop(W.Litres));
+            W.Sea = Startup.AtSea(W) ? T.startSeaLevel : (float)(T.startSeaLevel - _basin.LitresToDrop(W.Litres));
             W.SimTime += dt;
 
             if (c != null)
@@ -529,7 +531,7 @@ namespace SLA.Sim
 
         public bool Unlocked(int i)
         {
-            if (W.Startup.Enabled && !DataCenter.Ready(W)) return false;
+            if (W.Startup.Enabled) return false;
             var c = T.contracts[i];
             if (c.id == "final") return !T.finalUnlockNeedsHeavyPump || Has(HarbourFlags.HeavyCoupled);
             if (c.rush > 0) return Has(HarbourFlags.FloatDeployed) && Has(HarbourFlags.Rack2);
@@ -609,6 +611,7 @@ namespace SLA.Sim
                         break;
                     }
                     int mount = a.A == Target.BracketLow ? 1 : 0;
+                    if (mount == 1 && Startup.AtSea(W)) break;
                     var seat = mount == 0 ? L.SeatHigh(W.FloatY) : L.SeatLow;
                     if (Vector3.Distance(Eye(p), seat) > 3.0f) { RefuseOnce(p, "GET CLOSER TO THE BRACKET"); break; }
                     if (HosePath(0, seat) > W.Reels[0].Payout + 0.05f) { RefuseOnce(p, "THE HOSE WON'T REACH: PAY OUT MORE AT THE REEL"); break; }
@@ -637,7 +640,12 @@ namespace SLA.Sim
                     int si = a.A;
                     if (si < 0 || si >= T.shop.Length) break;
                     var item = T.shop[si];
-                    if (!Startup.CanBuy(W, item.id)) { RefuseOnce(p, "SET UP THE LAPTOP AND COMPLETE A SUBSCRIBER PROMPT FIRST"); break; }
+                    if (!Startup.CanBuy(W, item.id))
+                    {
+                        RefuseOnce(p, Startup.CanDepart(W) ? "START THE GAME AT THE MAIN TERMINAL TO UNLOCK UPGRADES"
+                            : "COMPLETE THE LAPTOP TUTORIAL FIRST");
+                        break;
+                    }
                     int hardware = DataCenter.OrderSlot(W, DataCenter.ShopSlot(item.id));
                     if (hardware >= 0 && a.B != hardware + 1) { RefuseOnce(p, "THE ORDER HAS CHANGED: CHECK THE SHOP"); break; }
                     bool legacyRack = Has(HarbourFlags.Rack2) && !DataCenter.Placed(W, HardwareKind.Rack);
@@ -655,7 +663,7 @@ namespace SLA.Sim
                     {
                         Set(HarbourFlags.FloatBought);
                         ref var cr = ref W.Items[Slot.Crate];
-                        cr.State = ItemState.Resting; cr.Pos = L.DeliveryPad; cr.Rot = Quaternion.Euler(0, 20, 0); cr.Holder = -1;
+                        cr.State = ItemState.Resting; cr.Pos = IntakeDeliveryPoint; cr.Rot = Quaternion.Euler(0, 20, 0); cr.Holder = -1;
                         W.Reels[1].Installed = true;
                     }
                     else if (hardware >= 0)
@@ -669,6 +677,7 @@ namespace SLA.Sim
                 }
 
                 case Verb.CraneEnter:
+                    if (Startup.AtSea(W)) break;
                     if (W.CraneOperator >= 0 && W.CraneOperator != p) { RefuseOnce(p, NameOf(W.CraneOperator) + " IS ON THE CRANE"); break; }
                     if (Vector3.Distance(Eye(p), L.CraneControls + Vector3.up) > 3.2f) break;
                     if (L.CraneBase.y + 0.6f < W.Sea) { RefuseOnce(p, "THE CRANE CONTROLS ARE STILL UNDER WATER"); break; }
@@ -739,6 +748,7 @@ namespace SLA.Sim
                 case Verb.SubmitPrompt: SubmitPrompt(p, a); break;
                 case Verb.CollectDrift: CollectDrift(p, a); break;
                 case Verb.ExpandDeck: ExpandDeck(p, a.A); break;
+                case Verb.Depart: Depart(p); break;
                 case Verb.Dev:
                     Dev(p, a);
                     break;
@@ -760,8 +770,8 @@ namespace SLA.Sim
             if (hv.State == ItemState.Free || (hv.State == ItemState.Resting && Vector3.Distance(hv.Pos, L.CradleCouple) > 0.5f && hv.Pos.y < W.Sea))
             { any = true; if (!test) { hv.State = ItemState.Resting; hv.Pos = L.CradleCouple; } }
             ref var cr = ref W.Items[Slot.Crate];
-            if ((cr.State == ItemState.Resting || cr.State == ItemState.Free) && Vector3.Distance(cr.Pos, L.DeliveryPad) > 2f && !L.OnFloatRect(cr.Pos))
-            { any = true; if (!test) { cr.State = ItemState.Resting; cr.Pos = L.DeliveryPad; } }
+            if ((cr.State == ItemState.Resting || cr.State == ItemState.Free) && Vector3.Distance(cr.Pos, IntakeDeliveryPoint) > 2f && !L.OnFloatRect(cr.Pos))
+            { any = true; if (!test) { cr.State = ItemState.Resting; cr.Pos = IntakeDeliveryPoint; } }
             ref var fl = ref W.Items[Slot.Float];
             if (fl.State == ItemState.Resting && fl.Pos.y > W.Sea + 0.2f)
             { any = true; if (!test) { fl.State = ItemState.Floating; fl.Pos = new Vector3(L.Reels[1].x - 1.5f, W.Sea, L.FloatHalfZ + 2.5f); } }
@@ -846,7 +856,7 @@ namespace SLA.Sim
                 ref var crate = ref W.Items[Slot.Crate];
                 crate.State = ItemState.Resting;
                 crate.Holder = crate.Mount = -1;
-                crate.Pos = L.DeliveryPad;
+                crate.Pos = IntakeDeliveryPoint;
             }
             for (int i = 0; i < Slot.Count; i++) if (W.Items[i].State == ItemState.Held || W.Items[i].State == ItemState.Hooked) { W.Items[i].State = ItemState.Free; W.Items[i].Holder = -1; }
             W.CraneOperator = -1; W.CraneHooked = -1;

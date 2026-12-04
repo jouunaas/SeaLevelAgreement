@@ -60,10 +60,13 @@ namespace SLA.Sim
         public const int DriftSlots = 3;
         public const int FailureLimit = 3;
 
+        public static bool AtSea(in WorldWire w) => (w.Flags & (int)HarbourFlags.AtSea) != 0;
+        public static bool CanDepart(in WorldWire w) => w.Startup.Enabled && !AtSea(w) && w.Phase != 1 &&
+            w.Startup.ManualCompleted > 0 && DataCenter.Placed(w, HardwareKind.Table) && DataCenter.Placed(w, HardwareKind.Laptop);
         public static bool Plant(in WorldWire w) => !w.Startup.Enabled || w.Racks[0].Installed;
         public static bool HasWing(in WorldWire w, int side) => (w.Startup.DeckWings & (1 << side)) != 0;
         public static bool ShopVisible(in WorldWire w, string id) => w.Startup.Enabled
-            ? w.Startup.ManualCompleted > 0 || id is "table" or "laptop"
+            ? AtSea(w) || id is "table" or "laptop"
             : id != "laptop";
         public static bool CanBuy(in WorldWire w, string id) => ShopVisible(w, id) &&
             (id is not ("float" or "salvage") || Plant(w));
@@ -139,6 +142,31 @@ namespace SLA.Sim
         void OpenLaptop(sbyte p)
         {
             if (AtLaptop(p)) W.Startup.LaptopOpened = true;
+        }
+
+        void Depart(sbyte p)
+        {
+            if (!Startup.CanDepart(W) ||
+                Vector3.Distance(Eye(p), L.OnFloat(L.Terminal, W.FloatY) + Vector3.up) > 3.2f) return;
+
+            Set(HarbourFlags.AtSea);
+            W.Sea = T.startSeaLevel;
+            W.FloatY = L.DeckStart;
+            W.Contract = -1;
+            W.Phase = 0;
+            W.Work = W.RushLeft = 0;
+            W.CraneOperator = W.CraneHooked = -1;
+            ClearOperator();
+            LastValid.Clear();
+            if (W.Items[Slot.Heavy].State != ItemState.Coupled) W.Items[Slot.Heavy].State = ItemState.Gone;
+            if (W.Items[Slot.Head].State == ItemState.Latched)
+            {
+                W.Items[Slot.Head].Mount = 0;
+                W.Items[Slot.Head].Pos = L.SeatHigh(W.FloatY);
+            }
+            if (W.Items[Slot.Crate].State == ItemState.Resting && !L.OnFloatRect(W.Items[Slot.Crate].Pos))
+                W.Items[Slot.Crate].Pos = IntakeDeliveryPoint;
+            RefreshBoard();
         }
 
         void AcceptSubscriber(sbyte p, int index)
@@ -234,7 +262,7 @@ namespace SLA.Sim
                 job.State = PromptState.BetweenRequests;
                 job.Seconds = T.nextPromptSeconds;
             }
-            StepDrift(dt);
+            if (Startup.AtSea(W)) StepDrift(dt);
         }
 
         void TryInstallCooling()
@@ -284,7 +312,7 @@ namespace SLA.Sim
 
         void CollectDrift(sbyte p, MAct action)
         {
-            if (!W.Startup.Enabled || Busy() || action.A < 0 || action.A >= W.Startup.Drift.Length) return;
+            if (!Startup.AtSea(W) || Busy() || action.A < 0 || action.A >= W.Startup.Drift.Length) return;
             ref var drift = ref W.Startup.Drift[action.A];
             var at = L.OnFloat(drift.Position, W.Sea + .12f);
             if (drift.Kind == DriftKind.None || drift.Id != action.B || Vector3.Distance(Eye(p), at) > 3.25f) return;
@@ -305,7 +333,7 @@ namespace SLA.Sim
 
         void ExpandDeck(sbyte p, int side)
         {
-            if (!W.Startup.Enabled || Busy() || side is < 0 or > 1 || Startup.HasWing(W, side)) return;
+            if (!Startup.AtSea(W) || Busy() || side is < 0 or > 1 || Startup.HasWing(W, side)) return;
             var at = Startup.WingLatch(L, W.FloatY, side);
             if (Vector3.Distance(Eye(p), at) > 2.8f) return;
             if (W.Startup.Planks < T.planksPerDeck || W.Startup.Tape < T.tapePerDeck)

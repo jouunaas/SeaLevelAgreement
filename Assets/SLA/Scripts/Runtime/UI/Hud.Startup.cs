@@ -42,6 +42,7 @@ namespace SLA.UI
 
         string StartupTip(in WorldWire w)
         {
+            if (Startup.CanDepart(w)) return "TUTORIAL COMPLETE. GO TO THE MAIN TERMINAL AND SELECT START GAME.";
             if (!w.Startup.Enabled || DataCenter.Ready(w)) return null;
             var desk = w.Hardware[(int)HardwareKind.Table].State;
             var laptop = w.Hardware[(int)HardwareKind.Laptop].State;

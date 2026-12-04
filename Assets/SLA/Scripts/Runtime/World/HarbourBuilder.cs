@@ -7,7 +7,7 @@ namespace SLA.World
     /// <summary>What the game moves or animates after the harbour is built.</summary>
     public sealed class Harbour
     {
-        public Transform Root, Float, Gangway, Boat, CraneTurret, CraneJib, CraneHook, CraneControls;
+        public Transform Root, Shore, Float, Gangway, Boat, CraneTurret, CraneJib, CraneHook, CraneControls;
         public Transform Pump, Tower, Terminal, BracketHigh, BracketLow, PumpPad, Winch;
         public Collider Deck;
         public readonly Collider[] WingDecks = new Collider[2];
@@ -17,6 +17,13 @@ namespace SLA.World
         public LineRenderer CraneCable;
         public System.Func<float, float, float> Ground;   // analytic bed height (x, z), no structures
         public readonly List<Renderer> Highlightable = new();
+        public bool AtSea { get; private set; }
+
+        public void SetAtSea(bool atSea)
+        {
+            AtSea = atSea;
+            Shore.gameObject.SetActive(!atSea);
+        }
     }
 
     /// <summary>Marks a collider the player can use (Game.Player's interaction ray reads it).</summary>
@@ -56,10 +63,12 @@ namespace SLA.World
         {
             L = layout;
             var h = new Harbour { Root = new GameObject("Harbour").transform };
-            h.Ground = Bed;
-            BuildTerrain(h.Root);
-            BuildQuay(h.Root);
-            BuildPilings(h.Root);
+            h.Shore = new GameObject("Shore and harbour structures").transform;
+            h.Shore.SetParent(h.Root, false);
+            h.Ground = (x, z) => h.AtSea ? -100f : Bed(x, z);
+            BuildTerrain(h.Shore);
+            BuildQuay(h.Shore);
+            BuildPilings(h.Shore);
             BuildFloat(h);
             BuildGangway(h);
             BuildBoat(h);
@@ -534,7 +543,7 @@ namespace SLA.World
             AlignSocket(h.BracketHigh, "Seat", L.SeatHigh(L.DeckStart));
             h.BracketHigh.name = "Bracket high";
             MakeInteract(h.BracketHigh, Interactable.K.BracketHigh, 0, new Vector3(0, -0.45f, 0.15f), new Vector3(1.2f, 1.5f, 1.0f));
-            h.BracketLow = BuildLowBracket(h.Root);
+            h.BracketLow = BuildLowBracket(h.Shore);
             // the pump pad (where the heavy pump couples) and the recovery winch post
             var pad = new Vector3(L.PumpPad.x, 0, L.PumpPad.y);
             h.PumpPad = Box(f, "Pump pad", pad + new Vector3(0, 0.015f, 0), new Vector3(1.6f, 0.03f, 1.6f), Pal.Hazard, false, null, true).transform;
@@ -598,7 +607,7 @@ namespace SLA.World
 
         static void BuildGangway(Harbour h)
         {
-            var g = new GameObject("Gangway").transform; g.SetParent(h.Root);
+            var g = new GameObject("Gangway").transform; g.SetParent(h.Shore);
             g.position = L.GangwayQuay;
             h.Gangway = g;
             float len = Mathf.Sqrt(Mathf.Pow(L.GangwayQuay.z - L.GangwayFloatZ, 2) + Mathf.Pow(L.GangwayQuay.y - L.DeckGrounded, 2)) + 0.35f;
@@ -629,7 +638,7 @@ namespace SLA.World
         {
             // the forged Workboat (Tools/PropForge/forge_workboat.py): its CraneBase/Cradle/Board sockets sit on the layout's
             // crane base, cradle and spit end (checked 2026-12-02: within 2 cm), so it drops in at the boat's origin
-            var fb = PropLibrary.Spawn("Workboat", h.Root);
+            var fb = PropLibrary.Spawn("Workboat", h.Shore);
             if (fb != null)
             {
                 var t = fb.transform;
@@ -645,7 +654,7 @@ namespace SLA.World
 
         static void BoatGreybox(Harbour h)
         {
-            var b = new GameObject("Workboat (greybox)").transform; b.SetParent(h.Root);
+            var b = new GameObject("Workboat (greybox)").transform; b.SetParent(h.Shore);
             b.position = L.BoatPos; b.rotation = Quaternion.Euler(0, L.BoatYaw, L.BoatHeel);
             h.Boat = b;
             float len = L.BoatLength, beam = L.BoatBeam;
@@ -669,7 +678,7 @@ namespace SLA.World
             // weed and barnacle tint on the hull comes from the marks shader (it has been under since the start)
             // the cradle the heavy pump sits in (the forged boat has its own)
             var cr = L.CradleCouple;
-            Box(h.Root, "Cradle", cr + new Vector3(0, -0.05f, 0), new Vector3(1.6f, 0.12f, 1.6f), Pal.SteelDark, true, Quaternion.Euler(0, L.BoatYaw, 0));
+            Box(h.Shore, "Cradle", cr + new Vector3(0, -0.05f, 0), new Vector3(1.6f, 0.12f, 1.6f), Pal.SteelDark, true, Quaternion.Euler(0, L.BoatYaw, 0));
         }
 
         /// <summary>The crane: the forged Crane (root = base ring, child Slew about Y, its child Jib luffing about X at
@@ -678,7 +687,7 @@ namespace SLA.World
         static void BuildCrane(Harbour h)
         {
             var cb = L.CraneBase;
-            var fc = PropLibrary.Spawn("Crane", h.Root);
+            var fc = PropLibrary.Spawn("Crane", h.Shore);
             Transform slew = fc ? PropLibrary.Find(fc.transform, "Slew") : null, jibT = fc ? PropLibrary.Find(fc.transform, "Jib") : null;
             if (fc && slew && jibT)
             {
@@ -690,7 +699,7 @@ namespace SLA.World
                 if (fc) Object.Destroy(fc);
                 CraneGreybox(h, cb);
             }
-            var fh = PropLibrary.Spawn("CraneHook", h.Root);
+            var fh = PropLibrary.Spawn("CraneHook", h.Shore);
             if (fh)
             {
                 // no collider on the hook: HarbourSim.GroundY casts down from 40 m and found the hook above the load, so
@@ -700,20 +709,20 @@ namespace SLA.World
             }
             else
             {
-                var hook = new GameObject("Crane hook").transform; hook.SetParent(h.Root);
+                var hook = new GameObject("Crane hook").transform; hook.SetParent(h.Shore);
                 h.CraneHook = hook;
                 Box(hook, "Block", new Vector3(0, -0.15f, 0), new Vector3(0.3f, 0.3f, 0.2f), Pal.Interact, false, null, true);
                 Box(hook, "Hook", new Vector3(0, -0.42f, 0), new Vector3(0.08f, 0.3f, 0.08f), Pal.SteelDark, false, null, true);
             }
             var cable = new GameObject("Crane cable").AddComponent<LineRenderer>();
-            cable.transform.SetParent(h.Root);
+            cable.transform.SetParent(h.Shore);
             cable.positionCount = 2; cable.widthMultiplier = 0.025f; cable.sharedMaterial = Pal.Unlit(new Color(0.08f, 0.08f, 0.09f));
             cable.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             h.CraneCable = cable;
             // the controls: a steel console beside the base with a yellow lever head (the interaction point; the forged
             // crane's own control stand turns with the slew)
             var cc = L.CraneControls;
-            var con = Box(h.Root, "Crane controls", cc + new Vector3(0, 0.5f, 0), new Vector3(0.36f, 1.0f, 0.3f), Pal.SteelDark, true, Quaternion.Euler(0, L.BoatYaw, 0));
+            var con = Box(h.Shore, "Crane controls", cc + new Vector3(0, 0.5f, 0), new Vector3(0.36f, 1.0f, 0.3f), Pal.SteelDark, true, Quaternion.Euler(0, L.BoatYaw, 0));
             Box(con.transform, "Lever head", new Vector3(0, 0.55f, 0), new Vector3(1.5f, 0.12f, 1.6f), Pal.Hazard, false, null, true);
             for (int k = -1; k <= 1; k++)
                 Box(con.transform, "Lever", new Vector3(k * 0.28f, 0.75f, 0.1f), new Vector3(0.12f, 0.3f, 0.12f), Pal.Interact, false, null, true);
@@ -723,8 +732,8 @@ namespace SLA.World
 
         static void CraneGreybox(Harbour h, Vector3 cb)
         {
-            var ped = Cyl(h.Root, "Crane pedestal", cb, cb + Vector3.up * L.CranePost, 0.28f, Pal.Hazard);
-            var turret = new GameObject("Crane turret").transform; turret.SetParent(h.Root);
+            var ped = Cyl(h.Shore, "Crane pedestal", cb, cb + Vector3.up * L.CranePost, 0.28f, Pal.Hazard);
+            var turret = new GameObject("Crane turret").transform; turret.SetParent(h.Shore);
             turret.position = L.CranePostTop;
             h.CraneTurret = turret;
             Box(turret, "Turret", new Vector3(0, 0.25f, -0.2f), new Vector3(0.9f, 0.6f, 1.0f), Pal.Hazard, false, null, true);

@@ -173,7 +173,7 @@ namespace SLA.Game
                 bool expanded = Startup.HasWing(w, i);
                 _game.H.Wings[i].gameObject.SetActive(expanded);
                 _game.H.WingGates[i].gameObject.SetActive(!expanded);
-                _game.H.WingLatches[i].gameObject.SetActive(w.Startup.Enabled && !expanded);
+                _game.H.WingLatches[i].gameObject.SetActive(Startup.AtSea(w) && !expanded);
             }
         }
 

@@ -78,6 +78,13 @@ namespace SLA.UI
         {
             if (!G.Playing) { Title(); return; }
             if (G.W.Racks == null) { Joining(); return; }
+            if (G.ArrivalFade > 0)
+            {
+                var screen = new Rect(0, 0, HudScreen.W, HudScreen.H);
+                LabUi.Box(screen, new Color(.02f, .05f, .07f, G.ArrivalFade));
+                LabUi.Text(screen, "OPEN OCEAN", 40 * S, new Color(.97f, .97f, .95f, G.ArrivalFade), TextAnchor.MiddleCenter, true);
+                return;
+            }
             if (G.PostTuning && !G.FinaleCamera) { PostPreview(); return; }
             if (SLA.World.Look.UnderwaterTint > 0.01f) LabUi.Box(new Rect(0, 0, HudScreen.W, HudScreen.H), new Color(0.05f, 0.25f, 0.27f, SLA.World.Look.UnderwaterTint * 0.6f));
             if (Hidden) return;
@@ -85,7 +92,7 @@ namespace SLA.UI
             if (G.LaptopOpen) { Laptop(); return; }
             if (G.TerminalOpen) { Terminal(); SubscriberFeedback(true); return; }
             DrawPublicPrompts();
-            if (Startup.Plant(G.W)) WorkOrder();
+            if (Startup.Plant(G.W) && !Startup.AtSea(G.W)) WorkOrder();
             Balance(); Tip(); Prompt(); ToolPanel(); Crosshair(); Tags(); Toasts(); Crew(); MyBadge(); Hotbar(); SalvageStock(); SubscriberFeedback();
             if (G.W.Phase == 2 && !_resultSeen) Result();
             if (G.Paused) Pause();
@@ -199,7 +206,9 @@ namespace SLA.UI
             LabUi.Text(new Rect(0, 12 * s, W, 26 * s), "BALANCE:", 21 * s, LabUi.White, TextAnchor.MiddleCenter, false, 2 * s);
             LabUi.Text(new Rect(0, 36 * s, W, 52 * s), "$" + Mathf.RoundToInt(Shown).ToString("N0"), 46 * s, balC, TextAnchor.MiddleCenter, true, 2 * s);
             float drop = G.T.startSeaLevel - G.W.Sea;
-            LabUi.Text(new Rect(0, 86 * s, W, 24 * s), $"SEA {(drop > 0.005f ? "−" : "")}{drop:0.00} M  ·  {G.W.Litres / 1e6:0.0} ML PUMPED", 17 * s, LabUi.Dim, TextAnchor.MiddleCenter, false, 1.5f * s);
+            string water = Startup.AtSea(G.W) ? $"OPEN OCEAN  ·  {G.W.Litres / 1e6:0.0} ML VAPORIZED" :
+                $"SEA {(drop > 0.005f ? "−" : "")}{drop:0.00} M  ·  {G.W.Litres / 1e6:0.0} ML PUMPED";
+            LabUi.Text(new Rect(0, 86 * s, W, 24 * s), water, 17 * s, LabUi.Dim, TextAnchor.MiddleCenter, false, 1.5f * s);
             if (pa < 2.6f && _popLabel != null)
             {
                 float a = Mathf.Clamp01((2.6f - pa) / .5f) * Mathf.Clamp01(pa / .06f);
@@ -226,9 +235,19 @@ namespace SLA.UI
             var W = G.W; var T = G.T;
             bool Has(HarbourFlags f) => (W.Flags & (int)f) != 0;
             var head = W.Items[Slot.Head];
-            if (W.Phase >= 1) return null;
             var startup = StartupTip(W);
+            if (W.Phase >= 1 && !Startup.CanDepart(W)) return null;
             if (startup != null) return startup;
+            if (Startup.AtSea(W))
+            {
+                if (W.Items[Slot.Crate].State == ItemState.Resting)
+                    return "THE FLOATING INTAKE CRATE IS ON THE RAFT. PICK IT UP AND DROP IT IN THE WATER.";
+                if (DataCenter.Online(T, W)) return null;
+                if (head.State != ItemState.Latched && W.Items[Slot.Float].State != ItemState.Floating)
+                    return "PICK UP THE ORANGE INTAKE HEAD BY THE REEL AND LATCH IT ON THE BRACKET AT THE RAFT'S NORTH END.";
+                if (!W.Primed) return "HOLD E ON THE SEAWATER PUMP'S ORANGE PRIMER LEVER.";
+                return null;
+            }
             if (W.Air == 1) return "THE INTAKE IS SUCKING AIR. PAY OUT HOSE AT THE REEL, THEN LATCH THE HEAD ON THE LOW BRACKET BESIDE THE DOCK LADDER.";
             if (W.Air == 2) return "PRIME LOST. GET THE INTAKE UNDER WATER, THEN HOLD E ON THE PUMP'S ORANGE PRIMER LEVER.";
             if (!Has(HarbourFlags.EverPrimed))
@@ -419,18 +438,28 @@ namespace SLA.UI
             for (float y0 = 0; y0 < H; y0 += 4 * s) LabUi.Box(new Rect(0, y0, W, 1.2f * s), new Color(0, 0, 0, .12f));   // scanlines
             var frame = new Rect(80 * s, 60 * s, W - 160 * s, H - 120 * s);
             LabUi.Panel(frame, s, true, new Color(0, 0, 0, .2f), LabUi.ScreenLine);
-            bool supplyOnly = Wd.Startup.Enabled && !DataCenter.Ready(Wd);
-            LabUi.Text(new Rect(frame.x + 28 * s, frame.y + 14 * s, 700 * s, 44 * s), supplyOnly ? "SUPPLY TERMINAL" : "HARBOUR COMPUTE · TERMINAL 1", 34 * s, LabUi.ScreenLine, TextAnchor.MiddleLeft, true);
+            bool atSea = Startup.AtSea(Wd);
+            bool supplyOnly = Wd.Startup.Enabled && !atSea;
+            bool canDepart = Startup.CanDepart(Wd);
+            string title = atSea ? "RAFT COMPUTE TERMINAL" : supplyOnly ? "SUPPLY TERMINAL" : "HARBOUR COMPUTE · TERMINAL 1";
+            LabUi.Text(new Rect(frame.x + 28 * s, frame.y + 14 * s, 700 * s, 44 * s), title, 34 * s, LabUi.ScreenLine, TextAnchor.MiddleLeft, true);
             LabUi.Text(new Rect(frame.x, frame.y + 14 * s, frame.width - 28 * s, 44 * s), $"BALANCE ${Wd.Money:N0}", 30 * s, LabUi.ScreenText, TextAnchor.MiddleRight, true);
             float tabWidth = Mathf.Min(190 * s, (frame.width - 56 * s) / TerminalTabs.Length);
             for (int i = 0; i < TerminalTabs.Length; i++)
             {
                 if (supplyOnly && i != 1) continue;
+                if (atSea && i is 0 or 2) continue;
                 var r = new Rect(frame.x + 28 * s + i * tabWidth, frame.y + 70 * s, tabWidth - 12 * s, 44 * s);
                 if (LabUi.Button(r, TerminalTabs[i], 21 * s, s, LabUi.ScreenLine, i == Tab ? LabUi.ScreenPanel : new Color(0, 0, 0, .25f))) Tab = i;
             }
             var body = new Rect(frame.x + 28 * s, frame.y + 132 * s, frame.width - 56 * s, frame.height - 200 * s);
-            if (supplyOnly) EquipmentShop(body, s);
+            if (canDepart)
+            {
+                var start = new Rect(body.x, body.y + 58 * s, Mathf.Min(270 * s, body.width), 54 * s);
+                LabUi.Text(new Rect(body.x, body.y, body.width, 40 * s), "TUTORIAL COMPLETE · READY TO DEPART", 25 * s, LabUi.ScreenText);
+                if (LabUi.Button(start, "START GAME", 26 * s, s, LabUi.ScreenLine, LabUi.ScreenPanel)) G.StartGame();
+            }
+            else if (supplyOnly) EquipmentShop(body, s);
             else if (Tab == 0) Contracts(body, s);
             else if (Tab == 1) EquipmentShop(body, s);
             else if (Tab == 2) Samples(body, s);

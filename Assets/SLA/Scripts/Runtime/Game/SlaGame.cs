@@ -29,7 +29,9 @@ namespace SLA.Game
         public string Status;
         public bool TerminalOpen, LaptopOpen, Paused, FinaleCamera, PostTuning;
         public float FinaleT;
-        public bool UiOpen => TerminalOpen || LaptopOpen || Paused || PostTuning || (Hud && Hud.ResultShowing);
+        float _arrivalUntil;
+        public float ArrivalFade => Mathf.Clamp01((_arrivalUntil - Time.unscaledTime) * 2f);
+        public bool UiOpen => TerminalOpen || LaptopOpen || Paused || PostTuning || ArrivalFade > .4f || (Hud && Hud.ResultShowing);
         public bool IsHostSide => Sim != null;
         public float Speed = 1;
 
@@ -93,7 +95,12 @@ namespace SLA.Game
         }
 
         /// <summary>A sim's state for the title backdrop (nothing running).</summary>
-        WorldWire InitialView() { var s = new HarbourSim(T, L); return s.W; }
+        WorldWire InitialView()
+        {
+            var harbour = new HarbourSim(T, L);
+            harbour.StartBusiness();
+            return harbour.W;
+        }
 
         Camera _titleCam;
         void TitleCamera()
@@ -174,6 +181,8 @@ namespace SLA.Game
         {
             Playing = true; Status = null;
             if (_titleCam) Destroy(_titleCam.gameObject);
+            H.SetAtSea(Startup.AtSea(W));
+            H.Float.position = new Vector3(0, W.FloatY, 0);
             Player = Player.Spawn(SpawnPoint(), 0f);
             Player.Pitch = 6f;
         }
@@ -233,6 +242,7 @@ namespace SLA.Game
 
             if (Sim != null) HostStep();
             else if (_buf.Count > 0 && _buf.Sample(NetClock.RenderTime, out var s)) W = s;
+            if (Startup.AtSea(W) && !H.AtSea) ArriveAtSea();
 
             if (!Args.Automated && !FinaleCamera && !TerminalOpen && !LaptopOpen && !Hud.ResultShowing && Input.GetKeyDown(KeyCode.F8))
                 TogglePostTuning();
@@ -248,6 +258,37 @@ namespace SLA.Game
             Cursor.visible = Cursor.lockState != CursorLockMode.Locked;
             if (Pump) Pump.Set(W.Primed, W.Flow, W.Air, (W.Flags & (int)HarbourFlags.EverPrimed) != 0);
             UpdateFinale();
+        }
+
+        void ArriveAtSea()
+        {
+            float rise = W.FloatY - H.Float.position.y;
+            H.SetAtSea(true);
+            H.Float.position = new Vector3(0, W.FloatY, 0);
+            TerminalOpen = LaptopOpen = Paused = PostTuning = false;
+            Look.I.SetPreview(true, Player.Cam);
+            var feet = Player.transform.position;
+            bool onDeck = (Player.Flags & (PFlags.Swimming | PFlags.Climbing | PFlags.Winching | PFlags.Crane)) == 0 &&
+                (L.OnFloatRect(feet) || OnExtension(feet));
+            if (!onDeck)
+            {
+                var landing = new Vector2((Me % 2 - .5f) * .70f, L.DockLadder.y - 1.24f + Me / 2 * .68f);
+                feet = L.OnFloat(landing, W.FloatY + .15f);
+            }
+            else feet.y += rise;
+            float pitch = Player.Pitch;
+            Player.Teleport(feet, Player.Yaw);
+            Player.Pitch = pitch;
+            Session.SendOwn(Player.Wire);
+            _arrivalUntil = Time.unscaledTime + 1.15f;
+            if (Sim != null && !Args.Automated) SaveGame.Save(Sim.W);
+
+            bool OnExtension(Vector3 point)
+            {
+                int side = point.x < 0 ? 0 : 1;
+                return Startup.HasWing(W, side) && Mathf.Abs(point.x) <= L.FloatHalfX + L.ExpansionWidth &&
+                    Mathf.Abs(point.z) <= L.ExpansionHalfLength;
+            }
         }
 
         public void TogglePostTuning()
@@ -291,6 +332,7 @@ namespace SLA.Game
 
         static WorldWire LerpWorld(WorldWire a, WorldWire b, float t)
         {
+            if (Startup.AtSea(a) != Startup.AtSea(b)) return b;
             var w = b;
             w.Sea = Mathf.Lerp(a.Sea, b.Sea, t); w.FloatY = Mathf.Lerp(a.FloatY, b.FloatY, t);
             w.CraneSlew = Mathf.LerpAngle(a.CraneSlew, b.CraneSlew, t); w.CraneLuff = Mathf.Lerp(a.CraneLuff, b.CraneLuff, t); w.CraneHoist = Mathf.Lerp(a.CraneHoist, b.CraneHoist, t);
@@ -392,11 +434,17 @@ namespace SLA.Game
         // ---- UI verbs (the terminal and the test bots use the same ones) ----
         public void OpenTerminal()
         {
-            if (W.Startup.Enabled && !DataCenter.Ready(W)) Hud.Tab = 1;
+            if (W.Startup.Enabled && (!Startup.AtSea(W) || Hud.Tab is 0 or 2)) Hud.Tab = 1;
             TerminalOpen = true;
             Synth.Play("click", null, 0.5f);
         }
         public void CloseTerminal() { TerminalOpen = false; }
+
+        public void StartGame()
+        {
+            Session.SendOwn(Player.Wire);
+            Act(new MAct { Verb = Verb.Depart });
+        }
 
         public void OpenLaptop()
         {

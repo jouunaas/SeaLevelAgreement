@@ -166,7 +166,9 @@ namespace SLA.UI
                 string title = slot == (int)HardwareKind.ExtraServer ? "SECOND SERVER MODULE" : item.title;
                 if (slot == (int)HardwareKind.ExtraServer && state == "2/2 INSTALLED") title = item.title;
                 LabUi.Text(new Rect(r.x + 17 * s, r.y + 6 * s, r.width - (button + 42) * s, 31 * s), title, 24 * s, LabUi.ScreenText, TextAnchor.MiddleLeft, true);
-                LabUi.Text(new Rect(r.x + 17 * s, r.y + 39 * s, r.width - (button + 44) * s, h - 42 * s), item.flavour, 17 * s,
+                string details = Startup.AtSea(w) && item.id == "salvage"
+                    ? "Brings stranded cooling gear back to the raft." : item.flavour;
+                LabUi.Text(new Rect(r.x + 17 * s, r.y + 39 * s, r.width - (button + 44) * s, h - 42 * s), details, 17 * s,
                     new Color(.75f, .95f, .75f), TextAnchor.UpperLeft, false, 0, true);
                 bool unlocked = Startup.CanBuy(w, item.id);
                 bool can = unlocked && state == null && w.Money >= item.price && w.Phase != 1;

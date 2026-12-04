@@ -11,7 +11,7 @@ namespace SLA.Game
     /// "Machines on the float"): items, hoses, machine dials/lamps/fans/steam, the crane, crew avatars and ping markers.
     /// Reads <see cref="SlaGame.W"/> (the host's state, or a guest's interpolated snapshot) each frame.
     /// </summary>
-    public sealed class Views : MonoBehaviour
+    public sealed partial class Views : MonoBehaviour
     {
         SlaGame G => SlaGame.I;
         Harbour H => G.H;
@@ -32,6 +32,7 @@ namespace SLA.Game
         // ---- machines
         Transform _lever, _pumpBody, _pumpNeedle, _towerFan, _steamAt; Vector3 _pumpHome; Quaternion _lever0, _towerFan0;
         ParticleSystem _steam;
+        Material _steamMaterial;
         readonly List<(Transform t, Quaternion q0)>[] _rackFans = { new(), new() };
         readonly Renderer[] _rackLamp = new Renderer[2];
         readonly Transform[] _rackNeedle = new Transform[2];
@@ -75,6 +76,7 @@ namespace SLA.Game
             _hose[0] = Hose.Make(transform, "Hose 1", Pal.Hose, 0.055f);
             _hose[1] = Hose.Make(transform, "Hose 2", Pal.HoseBlue, 0.07f);
             BuildMachines();
+            BuildCoolingEffects();
         }
 
         static Bounds Bounds(Transform t)
@@ -181,9 +183,9 @@ namespace SLA.Game
             return pivot;
         }
 
-        static ParticleSystem Steam(Transform at)
+        ParticleSystem Steam(Transform at, string name = "Steam")
         {
-            var go = new GameObject("Steam");
+            var go = new GameObject(name);
             go.transform.SetParent(at, false);
             go.transform.rotation = Quaternion.LookRotation(Vector3.up);
             var ps = go.AddComponent<ParticleSystem>();
@@ -207,15 +209,19 @@ namespace SLA.Game
             var vel = ps.velocityOverLifetime; vel.enabled = true; vel.space = ParticleSystemSimulationSpace.World;
             vel.x = new ParticleSystem.MinMaxCurve(0.5f); vel.y = new ParticleSystem.MinMaxCurve(0f); vel.z = new ParticleSystem.MinMaxCurve(0.35f);
             var r = go.GetComponent<ParticleSystemRenderer>();
-            var mat = new Material(Shader.Find("Universal Render Pipeline/Particles/Unlit"));
-            mat.SetColor("_BaseColor", Color.white);
-            mat.SetFloat("_Surface", 1); mat.SetFloat("_Blend", 0);
-            mat.SetOverrideTag("RenderType", "Transparent");
-            mat.SetInt("_SrcBlend", (int)UnityEngine.Rendering.BlendMode.SrcAlpha); mat.SetInt("_DstBlend", (int)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
-            mat.SetInt("_ZWrite", 0); mat.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
-            mat.renderQueue = 3000;
-            mat.SetTexture("_BaseMap", SoftDot());
-            r.sharedMaterial = mat;
+            if (!_steamMaterial)
+            {
+                var mat = new Material(Shader.Find("Universal Render Pipeline/Particles/Unlit"));
+                mat.SetColor("_BaseColor", Color.white);
+                mat.SetFloat("_Surface", 1); mat.SetFloat("_Blend", 0);
+                mat.SetOverrideTag("RenderType", "Transparent");
+                mat.SetInt("_SrcBlend", (int)UnityEngine.Rendering.BlendMode.SrcAlpha); mat.SetInt("_DstBlend", (int)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
+                mat.SetInt("_ZWrite", 0); mat.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+                mat.renderQueue = 3000;
+                mat.SetTexture("_BaseMap", SoftDot());
+                _steamMaterial = mat;
+            }
+            r.sharedMaterial = _steamMaterial;
             r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             var em = ps.emission; em.rateOverTime = 0;
             ps.Play();
@@ -243,17 +249,23 @@ namespace SLA.Game
 
         void LateUpdate()
         {
-            if (G == null || !G.Playing || G.W.Items == null) return;
+            if (G == null || G.W.Items == null) return;
             var W = G.W;
             float dt = Time.deltaTime;
+            if (!G.Playing)
+            {
+                UpdateMachines(W, dt);
+                return;
+            }
             H.Float.position = new Vector3(0, W.FloatY, 0);
-            HarbourBuilder.PoseGangway(H, W.FloatY);
+            if (!H.AtSea) HarbourBuilder.PoseGangway(H, W.FloatY);
             if (Look.I) Look.I.SeaLevel = W.Sea;
             UpdateAvatars(W, dt);
             UpdateItems(W, dt);
             UpdateHoses(W, dt);
+            UpdateCoolingEffects(W, dt);
             UpdateMachines(W, dt);
-            UpdateCrane(W);
+            if (!H.AtSea) UpdateCrane(W);
             for (int i = _pings.Count - 1; i >= 0; i--)
             {
                 var (t, until) = _pings[i];
@@ -367,7 +379,7 @@ namespace SLA.Game
             }
             _towerAngle += (0.15f + used / 1.4f) * 900f * dt;
             if (_towerFan) _towerFan.localRotation = Quaternion.AngleAxis(_towerAngle, Vector3.up) * _towerFan0;
-            var em = _steam.emission; em.rateOverTime = used > 0.02f ? 6f + used * 26f : 0f;
+            var em = _steam.emission; em.rateOverTime = used > 0.02f ? 6f + used * 26f + _exhaust * 37f : 0f;
             var main = _steam.main; main.startSpeed = new ParticleSystem.MinMaxCurve(0.8f + used, 1.4f + used * 1.4f);
             if (_screen)
             {

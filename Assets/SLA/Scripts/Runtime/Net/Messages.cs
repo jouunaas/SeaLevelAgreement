@@ -67,7 +67,8 @@ namespace SLA.Net
     public enum HarbourFlags
     {
         None = 0, FloatBought = 1, FloatDeployed = 2, Rack2 = 4, HeavyCoupled = 8, FloatGrounded = 16, SpitWalkable = 32,
-        FinalUnlocked = 64, FinaleDone = 128, FirstFailure = 256, RushUnlocked = 512, EverPrimed = 1024, EverAccepted = 2048, EverPaid = 4096
+        FinalUnlocked = 64, FinaleDone = 128, FirstFailure = 256, RushUnlocked = 512, EverPrimed = 1024, EverAccepted = 2048, EverPaid = 4096,
+        AtSea = 8192
     }
 
     [System.Serializable]
@@ -130,7 +131,7 @@ namespace SLA.Net
     {
         Grab, Drop, Throw, Latch, Hold, Accept, Buy, Overclock, CraneEnter, CraneInput, CraneLatch, CraneLeave, Ping, Winch, Dev,
         Badge,   // a badge scan at the contract terminal (the host checks reach, the presenting flag, the order)
-        HardwareGrab, HardwarePlace, HardwareSelect, HardwareLink, OpenLaptop, AcceptSubscriber, SubmitPrompt, CollectDrift, ExpandDeck
+        HardwareGrab, HardwarePlace, HardwareSelect, HardwareLink, OpenLaptop, AcceptSubscriber, SubmitPrompt, CollectDrift, ExpandDeck, Depart
     }
 
     /// <summary>Guest (or host) -> host: something I did. Hold-type verbs repeat at 10 Hz while held.</summary>

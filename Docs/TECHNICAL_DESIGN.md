@@ -91,12 +91,16 @@ waterline receding across the sloped bed through the whole −4 m sweep. The off
 
 ## Simulation (host only)
 
-New harbours use the shared startup state in wire protocol `sla-6`. It includes subscriber names, strikes, request
+New games use the shared startup state in wire protocol `sla-7`. It includes subscriber names, strikes, request
 text, identifiers and timers, resources, drifting items, and the two deck attachments. The host reads manually typed
 request templates and applicant names from the subscriber text files in StreamingAssets. It checks nearby laptop
 use and validates the typed prompt with case, punctuation, and extra whitespace normalized. Timers use real seconds.
-The host installs cooling once the first server is fitted and the table and rack clear the equipment footprint.
-The legacy contract loop remains available to older saves and its existing regression scenarios.
+After the first paid request, the main terminal shows **Start Game**. The host checks that the player is at the
+terminal and that the table and laptop are placed. A saved and replicated voyage flag hides the shore, pilings,
+gangway and workboat while keeping the existing raft and laptop business. Any crew member still off the deck
+returns to the raft. The open ocean holds the sea level steady while counting the water vaporized. The host installs
+cooling once the first server is fitted and the table and rack clear the equipment footprint. The legacy harbour
+contract loop remains available to older saves and its existing regression scenarios.
 
 Hardware is part of the host-owned `WorldWire` snapshot and save. The snapshot includes the order state, flight
 clock, owner, deck coordinates, rotation and public service counters. The first queued order starts the configurable
@@ -155,7 +159,7 @@ player only.
 Topology: one host (listen server), up to three guests, LAN or direct IP over **Telepathy (TCP 7788)**. No relay
 and no Steam lobby (a paper design only, see `GAME_DESIGN.md` Slice boundaries). Steam is used only to say who a
 player is (auth ticket, persona name, avatar; see [The founder](#the-founder-avatar-voice-identity-badge)). Wire
-protocol `sla-6` (Founder outfits, identity, voice and badge scans, plus the data centre hotbar, batched deliveries and startup state). The host's pause menu shows
+protocol `sla-7` (Founder outfits, identity, voice and badge scans, the data centre hotbar, batched deliveries and the tutorial departure). The host's pause menu shows
 what a friend types into JOIN (`Hud.LocalAddresses`): up to two IPv4 addresses of interfaces that are up, adapters
 with an IPv4 gateway first (Windows can list an unreachable Hyper-V "Default Switch" first), 169.254 skipped. Shown
 on screen only; never sent anywhere. The `coop` host checks it and saves `host_pause_invite.png`.
@@ -263,8 +267,11 @@ Every machine shows its state on itself, so a friend can point at it:
   unprimed), engine shake scaled by load, audio (below).
 - **Racks**: a TEMP dial (30-100 °C, red arc from 70), a status light (white running, amber throttled, red tripped,
   dim idle), fan blades spinning at load, and a small world-space label with the rack's throughput %.
-- **Cooling tower**: the top fan spins with the heat dissipated; a steam particle plume whose rate, size and speed scale
-  with `min(H, C)` (a towering column at full load, nothing when the rig is stopped).
+- **Cooling tower**: the top fan spins with the heat dissipated. Normal steam scales with `min(H, C)`. A fully fitted
+  public service or a large contract cooling load thickens the plume, drives low mist over the wet outflow, and runs
+  the heat shimmer shader above the tower and cabinet. The shader samples the URP opaque texture before the water draw.
+  Up to five cosmetic fish bob with the ocean and drift away. These effects read the shared cooling state and run
+  locally without changing the simulation. The title backdrop uses the same equipment visibility as a fresh harbour.
 - **Terminal**: a green CRT screen on the float. E opens the terminal UI (contracts, shop, samples, crew).
 - **Height marks**: painted rings every 0.5 m on the four pilings, with numbers (`0.0` at the original line, then
   `0.5`, `1.0`…), and a bathtub ring on the quay wall from the `SLA/Stylized` shader (wet band, silt, salt line).

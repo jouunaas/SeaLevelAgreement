@@ -11,7 +11,8 @@ namespace SLA.Dev
         IEnumerator StartupPlay()
         {
             yield return WaitFor(() => G.Playing && P != null, 10);
-            if (!Check("new_business", G.Playing && P != null && G.W.Startup.Enabled && G.W.Board.Length == 0)) yield break;
+            if (!Check("new_business", G.Playing && P != null && G.W.Startup.Enabled && G.W.Board.Length == 0 &&
+                G.H.Shore.gameObject.activeSelf && !Startup.AtSea(G.W))) yield break;
             P.Scripted = true;
             if (!Check("starter_affordable", G.W.Money >= HardwarePrice(HardwareKind.Table) + HardwarePrice(HardwareKind.Laptop))) yield break;
             yield return Walk(OnDeck(-1.25f, -.45f));
@@ -19,6 +20,9 @@ namespace SLA.Dev
             G.Buy(G.T.ShopIndex("pc"));
             yield return null;
             if (!Check("advanced_purchase_locked", G.W.Money == money && HardwareStatus(HardwareKind.Computer) == HardwareState.Unordered)) yield break;
+            G.StartGame();
+            yield return null;
+            if (!Check("departure_locked_before_tutorial", !Startup.AtSea(G.W))) yield break;
 
             yield return OrderHardware(HardwareKind.Table, HardwareKind.Laptop);
             yield return GrabHardware(HardwareKind.Table);
@@ -70,8 +74,24 @@ namespace SLA.Dev
             Shot("laptop_render", true);
             yield return WaitFor(() => G.W.Startup.ManualCompleted == 1, G.T.renderSeconds + 3);
             if (!Check("first_manual_payout", G.W.Startup.ManualCompleted == 1 && G.W.Money == G.T.manualPay &&
-                Startup.CanBuy(G.W, "pc"))) yield break;
+                Startup.CanDepart(G.W) && !Startup.CanBuy(G.W, "pc"))) yield break;
             G.LaptopOpen = false;
+            var tableBefore = HardwarePosition(HardwareKind.Table);
+            var laptopBefore = HardwarePosition(HardwareKind.Laptop);
+            yield return Walk(OnDeck(-1.25f, -.45f));
+            Face(G.H.Terminal.position + Vector3.up * 1.14f);
+            yield return null;
+            yield return PressUse();
+            if (!Check("open_departure_terminal", G.TerminalOpen && G.Hud.NextTip().Contains("START GAME"), P.Prompt)) yield break;
+            Shot("departure_terminal", true);
+            G.StartGame();
+            yield return WaitFor(() => G.H.AtSea && G.ArrivalFade == 0, 4);
+            if (!Check("open_ocean_arrival", Startup.AtSea(G.W) && !G.H.Shore.gameObject.activeInHierarchy &&
+                !G.TerminalOpen && Startup.CanBuy(G.W, "pc") && G.W.Board.Length == 0)) yield break;
+            if (!Check("starter_setup_preserved", HardwarePosition(HardwareKind.Table) == tableBefore &&
+                HardwarePosition(HardwareKind.Laptop) == laptopBefore && G.W.Money == G.T.manualPay &&
+                G.W.Subscribers == 1)) yield break;
+            Shot("open_ocean_arrival", true);
 
             yield return WaitFor(() => (P.Flags & PFlags.Grounded) != 0, 2);
             float takeoff = P.transform.position.y;
