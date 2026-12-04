@@ -64,10 +64,3 @@ CharacterWork/Profiles/*/*/build/
 # the Weights tab's last 30 saves (local undo, not shared)
 CharacterWork/Profiles/*/*/tune/history/
 CharacterWork/**/__pycache__/
-
-# Purchased or locally supplied source assets. Import these into a local Unity checkout.
-/Assets/Stylized Water 3/
-/Assets/Stylized Water 3.meta
-/Assets/SLA/Resources/SLA/LocalMarine/
-/Assets/SLA/Resources/SLA/LocalMarine.meta
-/Assets/SLA/Resources/SLA/StylizedOcean.mat*

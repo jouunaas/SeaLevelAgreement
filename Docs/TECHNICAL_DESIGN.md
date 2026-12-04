@@ -82,8 +82,8 @@ with the deck collider and a hull-local water mask follows the raft. Equipment p
 moving deck and the level coordinates stored in saves and network messages. The piling collars allow a few
 centimetres of vertical movement in the harbour, fading to zero as the raft grounds.
 With Stylized Water 3 installed, the offshore material draws the same swell as the CPU in its vertex pass and
-clips the hull in its fragment pass. Project setup installs the bridge into the local 3.3.4 shader and makes a
-local material. The inherited ocean remains available to checkouts without the package.
+clips the hull in its fragment pass. The private repository includes the patched 3.3.4 shader and configured
+material. Project setup regenerates the material and can reapply the bridge after reimporting 3.3.4.
 
 Protocol `sla-10` carries salvage stacks, the shared barrel contents, the five-tier GPU state and the voyage start
 time. The host checks range, stock, slot availability and the installed GPU tier. Cargo returns to the barrel

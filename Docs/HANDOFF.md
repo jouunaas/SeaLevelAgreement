@@ -2,11 +2,10 @@
 
 ## Stylized sea, wildlife and salvage
 
-Import Stylized Water 3 **3.3.4** under `Assets/Stylized Water 3`. Run
-`py -3.12 Tools/import_marine.py "<path to Animated Fish Bundle-zip.zip>"` to install the four animated FBXs.
-Run **SLA / Setup project** in Unity or `Tools/sla.sh build` with the Editor closed to generate the offshore material.
-The installed packages and the generated material stay local. The clean checkout builds with the built-in ocean
-and uses the marine models when imported.
+The private repository includes Stylized Water 3 **3.3.4**, the generated offshore material and the four animated
+fish and shark FBXs. Pull Git LFS assets when setting up a checkout. **SLA / Setup project** in Unity and
+`Tools/sla.sh build` regenerate the offshore material. To reinstall the marine models from the original archive,
+run `py -3.12 Tools/import_marine.py "<path to Animated Fish Bundle-zip.zip>"`.
 
 At sea, collect salvage into slots 1–5. Select a stack, open the barrel with **E**, and use **Store** or take
 stock from a row. A higher-tier GPU offers **Upgrade PC** when selected and aimed at the desktop PC. A lower
