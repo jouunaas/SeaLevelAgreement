@@ -134,7 +134,8 @@ namespace SLA.Net
         Grab, Drop, Throw, Latch, Hold, Accept, Buy, Overclock, CraneEnter, CraneInput, CraneLatch, CraneLeave, Ping, Winch, Dev,
         Badge,   // a badge scan at the contract terminal (the host checks reach, the presenting flag, the order)
         HardwareGrab, HardwarePlace, HardwareSelect, HardwareLink, OpenLaptop, AcceptSubscriber, SubmitPrompt, CollectDrift, ExpandDeck, Depart,
-        JetSkiBoard, JetSkiDrive, JetSkiLeave, JetSkiRecall, RaidUseTool, RaidLoot, RaidRepairStart, RaidRepairTap, RaidRepairCancel
+        JetSkiBoard, JetSkiDrive, JetSkiLeave, JetSkiRecall, RaidUseTool, RaidLoot, RaidRepairStart, RaidRepairTap, RaidRepairCancel,
+        StoreSalvage, TakeSalvage, UpgradePc
     }
 
     /// <summary>Guest (or host) -> host: something I did. Hold-type verbs repeat at 10 Hz while held.</summary>

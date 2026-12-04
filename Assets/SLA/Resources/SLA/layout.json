@@ -8,6 +8,7 @@
   "lowBracket": [1.32, 6.84],
   "dronePad": [0.0, 1.2],
   "jetSkiMooring": [4.5, -3.65],
+  "salvageBarrel": [2.4, -5.35],
   "driftLane": [[-14.0, 7.65], [12.0, 8.15]],
   "deckExpansion": { "width": 2.4, "halfLength": 1.65 },
   "quay": { "faceZ": -10.0, "top": 2.0, "minX": -44.0, "maxX": 30.0, "backZ": -40.0 },

@@ -1,4 +1,5 @@
 {
+  "oceanLook": { "swellHeight": 0.22, "swellLength": 34, "swellHeading": 58, "crossHeight": 0.085, "crossLength": 19, "crossHeading": -38, "mistStart": 75, "mistRange": 260, "mistOpacity": 0.15, "sharkInterval": 165 },
   "comment": "Sea Level Agreement tuning. Read by the game (SLA.Sim.Tuning) and by Tools/pacing.py. Change numbers here, re-run pacing, then play.",
   "startMoney": 50,
   "startSeaLevel": 0.0,
@@ -49,7 +50,7 @@
   "startup": {
     "promptSeconds": 75, "renderSeconds": 9, "nextPromptSeconds": 7, "manualPay": 65,
     "firstDriftSeconds": 28, "driftMinSeconds": 19, "driftMaxSeconds": 34, "driftSpeed": 0.62,
-    "planksPerPickup": 2, "planksPerDeck": 4, "tapePerDeck": 2, "maxGpus": 3, "gpuSpeedPerUnit": 0.18
+    "planksPerPickup": 2, "planksPerDeck": 4, "tapePerDeck": 2, "gpuTierStep": 0.18
   },
   "publicService": { "requestSeconds": 8, "launchSubscribers": 1, "requestsPerSubscriber": 3, "maxSubscribers": 24, "payPerRequest": 2, "uplinkMbps": 100, "idleRackLoad": 0.25, "extraServerCapacity": 0.25 },
   "contracts": [

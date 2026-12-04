@@ -1,5 +1,33 @@
 # Sea Level Agreement: handoff
 
+## Stylized sea, wildlife and salvage
+
+Import Stylized Water 3 **3.3.4** under `Assets/Stylized Water 3`. Run
+`py -3.12 Tools/import_marine.py "<path to Animated Fish Bundle-zip.zip>"` to install the four animated FBXs.
+Run **SLA / Setup project** in Unity or `Tools/sla.sh build` with the Editor closed to generate the offshore material.
+The installed packages and the generated material stay local. The clean checkout builds with the built-in ocean
+and uses the marine models when imported.
+
+At sea, collect salvage into slots 1–5. Select a stack, open the barrel with **E**, and use **Store** or take
+stock from a row. A higher-tier GPU offers **Upgrade PC** when selected and aimed at the desktop PC. A lower
+or equal tier can be stored for future recycling. The shark is a random offshore sighting.
+
+The hidden Windows preview verified the imported water material, all three fish swim clips, the shark pass,
+salvage pickup, barrel transfers and clicking the PC to install a tier 3 GPU.
+[Screenshots and test results](evidence/stylized-ocean/).
+
+## Ocean swell and pencil HUD, 2026-12-04
+
+The offshore raft follows the surface at four points. In the 6.4-second fixed-camera capture the bow ranged
+from −0.35 to +0.33 m about its mean and the maximum deck tilt was 3.2°. The hovering water inside the pontoon
+is clipped in hull coordinates. Light mist begins at 75 m. The equipment hotbar now has five pencil-outline
+slots with item sketches, a larger equipped slot and its name above it.
+
+The Windows player built with zero errors. All 34 checks passed in the hidden solo startup run, including
+departure, standing on the moving deck, jumping, climbing back aboard and swimming. Captures used an isolated
+profile and save. The legacy harbour run passed all 18 checks through grounding, the dry intake and recovery.
+[Deck view](evidence/ocean-swell/ocean_deck.png) · [Raft in motion](evidence/ocean-swell/raft-motion.mp4) · [Hotbar detail](evidence/ocean-swell/hotbar-detail.png)
+
 Open-ocean raids unlock after the first server is fitted. The main terminal sells the wrench, flare gun and
 bandages. Raiders damage the crew, hull, PC and rack. The PC uses a timing repair and the rack uses ordered ports.
 Use the wrench at the winch to patch the hull with salvage. Rifles drop in the water when raiders are downed.
@@ -14,7 +42,7 @@ The C# checks passed for purchase, motion, rider ownership, collision and recove
 The harbour is the tutorial. After the first paid laptop request, use **Start Game** at the main terminal to take
 the same raft into open ocean. The desk, laptop, subscribers and earnings carry over. The voyage is saved and shared
 with the crew. Once at sea, expand the raft and upgrade the automatic AI service. The managed check passed 70
-assertions, including terminal reach, the saved voyage state and a steady ocean waterline. The live Unity run is pending.
+assertions, including terminal reach, the saved voyage state and a steady mean waterline. Departure also passed in the solo startup playthrough.
 
 The title backdrop now matches a fresh harbour, with cooling equipment appearing after the first server is fitted
 and space is clear. Heavy cooling loads bring thicker steam, waterline mist, heat shimmer and drifting fish.
@@ -23,10 +51,10 @@ an in-game render check.
 
 Fresh harbours start with a $50 desk-and-laptop order and a guided first subscriber prompt. Earnings unlock the PC
 and server shop. Planks and tape collected from drifting salvage buy usable side decks at the yellow rail brackets.
-GPU salvage improves render speed. The ladder moves through the character controller and preserves the camera angle.
+Installed GPU upgrades improve public request throughput. The ladder moves through the character controller and preserves the camera angle.
 Space detaches, and swimming follows the local water surface.
 
-The raft's hotbar, balance and salvage panels use continuous fills and outlines. Laptop rows retain their input
+The raft's hotbar and balance use translucent fills and pencil outlines. Laptop rows retain their input
 slots as requests arrive. Wrong and missed prompts show a sad-face notification, and the subscriber leaves after
 three failures. Subscriber names and manual requests are editable in the two `subscriber_*.txt` files in StreamingAssets.
 Cooling space is checked when the first server is fitted, and a furnished desk or rack can be moved to clear it.
@@ -34,7 +62,7 @@ Cooling space is checked when the first server is fitted, and a furnished desk o
 Runtime and Editor C# compiled against cached Unity references. A managed smoke check passed 60 assertions,
 including the starter delivery, failures and cancellation, desk relocation, cooled automation and deck expansion.
 The Blender models were exported and reviewed in the [prop sheet](evidence/startup/props.png).
-The hidden Unity startup playtest (`Tools/sla.sh startup`) and Unity prop checks are pending while the project is open in the Editor.
+The hidden Unity startup playtest passed on 2026-12-04. The outstanding prop checks are separate.
 
 **2026-12-03: the founder.** Every player is now the owner's founder character (`Founder_Character.fbx`): rigged,
 with a voice-driven mouth (crew voice chat, push to talk on V), gaze and blinks, four expressions (Alt+1–4), colours and

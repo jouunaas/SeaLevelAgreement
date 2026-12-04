@@ -38,6 +38,14 @@ material costs, and recovery from a save. The Unity playtest still needs to chec
 
 ## Reuse ledger
 
+The offshore swell extends this project's ocean shader and CPU surface query. The raft uses its existing deck
+colliders and the pencil HUD draws its own outlines and item icons through the existing HUD recorder.
+The startup playthrough accepts `-slaSeaFrames` to capture a fixed-camera wave sequence and check deck-relative footing.
+
+The offshore water uses the owner's licensed Stylized Water 3 Arcade Ocean material and the raft's existing swell
+math. The owner supplied three animated fish and one shark FBX in Animated Fish Bundle. Both packages stay in the
+local checkout. See the handoff for importing the sources and verifying the result.
+
 The raft data centre expansion uses the existing forge library and palette, delivery crate, raft cooling simulation,
 monitor and snapshot transport. The expansion models and placement shader were authored here. No new donor files
 were reused.

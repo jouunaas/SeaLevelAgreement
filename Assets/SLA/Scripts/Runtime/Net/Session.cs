@@ -16,7 +16,7 @@ namespace SLA.Net
     /// </summary>
     public sealed class Session : NetworkManager
     {
-        public const string Protocol = "sla-9";
+        public const string Protocol = "sla-10";
         public const ushort DefaultPort = 7788;
         public const int MaxPlayers = 4;
 

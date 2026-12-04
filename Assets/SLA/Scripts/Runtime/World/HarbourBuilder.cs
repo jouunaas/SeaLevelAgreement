@@ -10,6 +10,7 @@ namespace SLA.World
         public Transform Root, Shore, Float, Gangway, Boat, CraneTurret, CraneJib, CraneHook, CraneControls;
         public Transform Pump, Tower, Terminal, BracketHigh, BracketLow, PumpPad, Winch;
         public Collider Deck;
+        public Transform SalvageBarrel;
         public readonly Collider[] WingDecks = new Collider[2];
         public readonly Transform[] Wings = new Transform[2], WingGates = new Transform[2], WingLatches = new Transform[2];
         public bool IsDeck(Collider collider) => collider == Deck || collider == WingDecks[0] || collider == WingDecks[1];
@@ -23,13 +24,32 @@ namespace SLA.World
         {
             AtSea = atSea;
             Shore.gameObject.SetActive(!atSea);
+            SalvageBarrel.gameObject.SetActive(atSea);
+            var look = Look.I;
+            if (!look || !look.Ocean) return;
+            var t = Tuning.I;
+            look.Ocean.SetSwell(atSea ? t.oceanSwell : Vector4.zero, atSea ? t.oceanCrossSwell : Vector4.zero);
+            var mat = look.Ocean.SurfaceMaterial;
+            var mist = new Vector4(t.mistStart, t.mistRange, atSea ? t.mistOpacity : 0f, 0);
+            if (mat) mat.SetVector("_SLASeaMist", mist);
+            Shader.SetGlobalVector("_SLASeaMist", mist);
+            look.Ocean.Stylized = atSea && look.Ocean.StylizedMaterial && look.Ocean.StylizedMaterial.shader.isSupported;
+            if (RenderSettings.skybox)
+            {
+                RenderSettings.skybox.SetFloat("_Cover", atSea ? .47f : .34f);
+                RenderSettings.skybox.SetFloat("_OpenOcean", atSea ? 1f : 0f);
+            }
+            RenderSettings.fogColor = atSea ? Color.white : new Color(.66f, .76f, .83f);
+            RenderSettings.fogMode = atSea ? FogMode.Linear : FogMode.Exponential;
+            RenderSettings.fogStartDistance = t.mistStart;
+            RenderSettings.fogEndDistance = t.mistStart + t.mistRange / Mathf.Max(.01f, t.mistOpacity);
         }
     }
 
     /// <summary>Marks a collider the player can use (Game.Player's interaction ray reads it).</summary>
     public sealed class Interactable : MonoBehaviour
     {
-        public enum K : byte { Item, Primer, Reel, Terminal, BracketHigh, BracketLow, CraneControls, Ladder, Hardware, Drift, Expansion, JetSki, RaidLoot, RaidHull }
+        public enum K : byte { Item, Primer, Reel, Terminal, BracketHigh, BracketLow, CraneControls, Ladder, Hardware, Drift, Expansion, JetSki, RaidLoot, RaidHull, SalvageBarrel }
         public K Kind; public int Index;
         public Renderer[] Glow;
     }
@@ -457,6 +477,20 @@ namespace SLA.World
             var f = new GameObject("Float").transform; f.SetParent(h.Root);
             f.position = new Vector3(0, L.DeckStart, 0);
             h.Float = f;
+            h.SalvageBarrel = Socket(f, "Salvage barrel", new Vector3(L.SalvageBarrel.x, 0, L.SalvageBarrel.y));
+            var barrel = h.SalvageBarrel;
+            Cyl(barrel, "Staves", barrel.position, barrel.position + Vector3.up * .86f, .34f, Pal.TimberDark);
+            for (int i = 0; i < 12; i++)
+            {
+                float angle = i * Mathf.PI / 6f;
+                var radial = new Vector3(Mathf.Sin(angle), 0, Mathf.Cos(angle));
+                Box(barrel, "Oak stave", radial * .322f + Vector3.up * .43f, new Vector3(.166f, .83f, .065f),
+                    i % 3 == 0 ? Pal.TimberDark : Pal.Timber, false, Quaternion.Euler(0, i * 30, 0), true);
+            }
+            foreach (float y in new[] { .12f, .70f, .86f })
+                Cyl(barrel, "Steel hoop", barrel.position + Vector3.up * y, barrel.position + Vector3.up * (y + .064f), .37f, Pal.SteelDark, false);
+            MakeInteract(barrel, Interactable.K.SalvageBarrel, 0, Vector3.up * .44f, new Vector3(.78f, .91f, .78f));
+            barrel.gameObject.SetActive(false);
             float hx = L.FloatHalfX, hz = L.FloatHalfZ, th = L.FloatThickness;
             // pontoon body (cream steel) with a timber deck, a rubbing strake, collars round the pilings
             Box(f, "Pontoon", new Vector3(0, -th / 2 - 0.05f, 0), new Vector3(hx * 2, th - 0.1f, hz * 2), Pal.Cream, true, null, true);
@@ -751,6 +785,11 @@ namespace SLA.World
     {
         Ladder _l; float _b, _t;
         void Awake() { _l = GetComponent<Ladder>(); _b = _l.Bottom; _t = _l.Top; }
-        void LateUpdate() { float y = transform.parent.parent.position.y; _l.Bottom = y + _b; _l.Top = y + _t; }
+        void LateUpdate()
+        {
+            var ladder = transform.parent;
+            _l.Bottom = ladder.TransformPoint(Vector3.up * _b).y;
+            _l.Top = ladder.TransformPoint(Vector3.up * _t).y;
+        }
     }
 }

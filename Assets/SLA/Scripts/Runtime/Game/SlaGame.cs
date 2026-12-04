@@ -27,12 +27,12 @@ namespace SLA.Game
         public sbyte Me;
         public bool Playing;
         public string Status;
-        public bool TerminalOpen, LaptopOpen, Paused, FinaleCamera, PostTuning;
+        public bool TerminalOpen, LaptopOpen, BarrelOpen, Paused, FinaleCamera, PostTuning;
         public float FinaleT;
         float _arrivalUntil;
         public float ArrivalFade => Mathf.Clamp01((_arrivalUntil - Time.unscaledTime) * 2f);
         public bool RepairOpen => Raid.Repairing(W, Me);
-        public bool UiOpen => TerminalOpen || LaptopOpen || RepairOpen || Paused || PostTuning || ArrivalFade > .4f || (Hud && Hud.ResultShowing);
+        public bool UiOpen => TerminalOpen || LaptopOpen || BarrelOpen || RepairOpen || Paused || PostTuning || ArrivalFade > .4f || (Hud && Hud.ResultShowing);
         RaidView _raidView;
         public bool IsHostSide => Sim != null;
         public Pose JetSkiPose => JetSkiView.HullPose(W, T, L, IsHostSide ? _acc : 0f);
@@ -188,6 +188,7 @@ namespace SLA.Game
             Playing = true; Status = null;
             if (_titleCam) Destroy(_titleCam.gameObject);
             H.SetAtSea(Startup.AtSea(W));
+            gameObject.AddComponent<MarineLife>();
             H.Float.position = new Vector3(0, W.FloatY, 0);
             Player = Player.Spawn(SpawnPoint(), 0f);
             Player.Pitch = 6f;
@@ -249,6 +250,7 @@ namespace SLA.Game
             if (Sim != null) HostStep();
             else if (_buf.Count > 0 && _buf.Sample(NetClock.RenderTime, out var s)) W = s;
             if (Startup.AtSea(W) && !H.AtSea) ArriveAtSea();
+            PoseRaft();
 
             if (!Args.Automated && RepairOpen)
             {
@@ -263,7 +265,7 @@ namespace SLA.Game
             {
                 if (RepairOpen) Act(new MAct { Verb = Verb.RaidRepairCancel });
                 else if (PostTuning) TogglePostTuning();
-                else if (LaptopOpen) LaptopOpen = false;
+                else if (LaptopOpen || BarrelOpen) LaptopOpen = BarrelOpen = false;
                 else if (TerminalOpen) CloseTerminal();
                 else if (Hud.ResultShowing) Hud.DismissResult();
                 else Paused = !Paused;
@@ -272,6 +274,48 @@ namespace SLA.Game
             Cursor.visible = Cursor.lockState != CursorLockMode.Locked;
             if (Pump) Pump.Set(W.Primed, W.Flow, W.Air, (W.Flags & (int)HarbourFlags.EverPrimed) != 0);
             UpdateFinale();
+        }
+
+        void PoseRaft()
+        {
+            var ocean = Look.I.Ocean;
+            Look.I.SeaLevel = W.Sea;
+            var raft = H.Float;
+            var center = new Vector3(0, W.FloatY, 0);
+            var rotation = Quaternion.identity;
+            if (H.AtSea)
+            {
+                float x = L.FloatHalfX * .78f, z = L.FloatHalfZ * .78f;
+                float t = ocean.Time;
+                float aftPort = ocean.HeightAt(-x, -z, t), aftStarboard = ocean.HeightAt(x, -z, t);
+                float bowPort = ocean.HeightAt(-x, z, t), bowStarboard = ocean.HeightAt(x, z, t);
+                center.y += (aftPort + aftStarboard + bowPort + bowStarboard) * .25f - W.Sea;
+                float dx = (aftStarboard + bowStarboard - aftPort - bowPort) / (4 * x);
+                float dz = (bowPort + bowStarboard - aftPort - aftStarboard) / (4 * z);
+                rotation = Quaternion.FromToRotation(Vector3.up, new Vector3(-dx, 1, -dz).normalized);
+            }
+            else if (W.FloatY > L.DeckGrounded)
+            {
+                // The four piling collars allow a little vertical travel until the float settles onto its stops.
+                float heave = (ocean.HeightAt(0, L.FloatHalfZ * .6f) + ocean.HeightAt(0, -L.FloatHalfZ * .6f)) * .5f - W.Sea;
+                center.y += Mathf.Clamp(heave, -.12f, .12f) * Mathf.InverseLerp(L.DeckGrounded, L.DeckStart, W.FloatY) * .55f;
+            }
+            bool carry = Player && Player.SupportedByRaft;
+            Vector3 feet = carry ? raft.InverseTransformPoint(Player.transform.position) : default;
+            raft.SetPositionAndRotation(center, rotation);
+            if (carry) Player.transform.position = raft.TransformPoint(feet);
+            if (H.AtSea || W.FloatY > L.DeckGrounded) Physics.SyncTransforms();
+            var mat = ocean.SurfaceMaterial;
+            if (!mat) return;
+            mat.SetMatrix("_SLAHullToLocal", raft.worldToLocalMatrix);
+            var hull = new Vector4(L.FloatHalfX - .01f, L.FloatHalfZ - .01f, L.FloatThickness, 1);
+            var wings = new Vector4(L.FloatHalfX + (Startup.HasWing(W, 0) ? L.ExpansionWidth - .02f : 0),
+                L.FloatHalfX + (Startup.HasWing(W, 1) ? L.ExpansionWidth - .02f : 0), L.ExpansionHalfLength - .01f, 0);
+            mat.SetVector("_SLAHull", hull);
+            mat.SetVector("_SLAWings", wings);
+            Shader.SetGlobalMatrix("_SLABridgeToLocal", raft.worldToLocalMatrix);
+            Shader.SetGlobalVector("_SLABridgeHull", hull);
+            Shader.SetGlobalVector("_SLABridgeWings", wings);
         }
 
         void ArriveAtSea()

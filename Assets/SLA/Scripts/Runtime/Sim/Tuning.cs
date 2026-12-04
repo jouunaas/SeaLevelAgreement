@@ -10,6 +10,9 @@ namespace SLA.Sim
         public sealed class ShopItem { public string id, title, flavour; public int price; }
 
         public int startMoney; public float startSeaLevel;
+        public Vector4 oceanSwell, oceanCrossSwell;
+        public float mistStart, mistRange, mistOpacity;
+        public float sharkInterval, gpuTierStep;
         public float[][] basin;
         public float litresPerCooling, pumpStarterRated, pumpHeavyRated, primeHoldSeconds, airLossSeconds, flowCurveExponent;
         public float submersionFull, submersionAir, submersionLoss, pontoonFreeDrop, bracketInletDepth, lowBracketInletY, floatInletDepth;
@@ -28,10 +31,17 @@ namespace SLA.Sim
         public float raidRepairPeriod, raidRepairWindow;
         public int raiderHealth, raidPlayerDamage, raidGearDamage, raidHullDamage, raidFlareDamage, raidRifleDamage, raidFlarePack, raidBandagePack,
             raidLootRounds, raidHeal, raidPcCost, raidRackCost, raidRepairPlanks, raidRepairTape, raidHullPatch;
-        public float promptSeconds, renderSeconds, nextPromptSeconds, firstDriftSeconds, driftMinSeconds, driftMaxSeconds, driftSpeed, gpuSpeedPerUnit;
-        public int manualPay, planksPerPickup, planksPerDeck, tapePerDeck, maxGpus;
+        public float promptSeconds, renderSeconds, nextPromptSeconds, firstDriftSeconds, driftMinSeconds, driftMaxSeconds, driftSpeed;
+        public int manualPay, planksPerPickup, planksPerDeck, tapePerDeck;
 
         static Tuning _i;
+        // Wave vector (radians/metre), angular frequency and vertical amplitude, shared by CPU and GPU.
+        static Vector4 Wave(float length, float height, float heading)
+        {
+            float k = 2 * Mathf.PI / Mathf.Max(1f, length);
+            float angle = heading * Mathf.Deg2Rad;
+            return new Vector4(k * Mathf.Sin(angle), k * Mathf.Cos(angle), Mathf.Sqrt(9.81f * k), height);
+        }
         public static Tuning I => _i ??= Load(Resources.Load<TextAsset>("SLA/tuning").text);
 
         public static Tuning Load(string text)
@@ -53,6 +63,13 @@ namespace SLA.Sim
                 revealWalkDrop = j.F("revealWalkDrop"), boatDeckY = j.F("boatDeckY"), finalUnlockNeedsHeavyPump = j.B("finalUnlockNeedsHeavyPump"),
             };
             var b = j.Arr("basin");
+            var ocean = j.Obj("oceanLook");
+            t.oceanSwell = Wave(ocean.F("swellLength", 34), ocean.F("swellHeight", .22f), ocean.F("swellHeading", 58));
+            t.oceanCrossSwell = Wave(ocean.F("crossLength", 19), ocean.F("crossHeight", .085f), ocean.F("crossHeading", -38));
+            t.mistStart = ocean.F("mistStart", 75);
+            t.mistRange = ocean.F("mistRange", 260);
+            t.mistOpacity = ocean.F("mistOpacity", .24f);
+            t.sharkInterval = Mathf.Max(55, ocean.F("sharkInterval", 165));
             var service = j.Obj("publicService");
             t.deliveryWaitSeconds = Mathf.Max(0, j.F("deliveryWaitSeconds", 20));
             var ski = j.Obj("jetSki");
@@ -85,8 +102,7 @@ namespace SLA.Sim
             t.planksPerPickup = start.I("planksPerPickup", 2);
             t.planksPerDeck = start.I("planksPerDeck", 4);
             t.tapePerDeck = start.I("tapePerDeck", 2);
-            t.maxGpus = start.I("maxGpus", 3);
-            t.gpuSpeedPerUnit = start.F("gpuSpeedPerUnit", .18f);
+            t.gpuTierStep = start.F("gpuTierStep", .18f);
             t.publicRequestSeconds = service.F("requestSeconds");
             t.publicRackLoad = service.F("idleRackLoad");
             t.extraServerCapacity = service.F("extraServerCapacity");

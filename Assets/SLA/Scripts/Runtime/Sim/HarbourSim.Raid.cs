@@ -346,13 +346,11 @@ namespace SLA.Sim
                 Raid.Damage(W, target) == 0 || Vector3.Distance(Eye(p), Raid.RepairPoint(L, W, target)) > 3f) return;
             if (target == RaidRepair.Hull)
             {
-                if (W.Startup.Planks < T.raidRepairPlanks || W.Startup.Tape < T.raidRepairTape)
+                if (!SpendSalvage(p, T.raidRepairPlanks, T.raidRepairTape))
                 {
                     RefuseOnce(p, $"REPAIR NEEDS {T.raidRepairPlanks} PLANKS AND {T.raidRepairTape} TAPE");
                     return;
                 }
-                W.Startup.Planks -= T.raidRepairPlanks;
-                W.Startup.Tape -= T.raidRepairTape;
                 W.Raid.HullDamage = Mathf.Max(0, W.Raid.HullDamage - T.raidHullPatch);
                 Ev(EventKind.Toast, p, 0, default, "HULL PATCHED");
                 return;

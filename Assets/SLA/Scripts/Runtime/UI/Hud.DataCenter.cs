@@ -15,21 +15,35 @@ namespace SLA.UI
         void Hotbar()
         {
             float s = S;
-            float width = Mathf.Min(126 * s, HudScreen.W / DataCenter.HotbarSize - 8 * s);
-            float stride = width + 5 * s;
-            float x = (HudScreen.W - stride * DataCenter.HotbarSize + 5 * s) * .5f;
-            for (int i = 0; i < DataCenter.HotbarSize; i++)
+            float right = HudScreen.W - 20 * s, bottom = HudScreen.H - 16 * s;
+            for (int i = DataCenter.HotbarSize - 1; i >= 0; i--)
             {
-                var cell = new Rect(x + i * stride, HudScreen.H - 62 * s, width, 48 * s);
                 int item = DataCenter.InHotbar(G.W, G.Me, i + 1);
+                var salvage = SalvageInventory.Stack(G.W, G.Me, i + 1);
                 bool selected = item == DataCenter.IntakeCrate ? G.W.Items[Slot.Crate].State == ItemState.Held :
-                    item >= 0 && G.W.Hardware[item].Selected;
-                LabUi.Panel(cell, s, false, LabUi.PanelBg, selected ? LabUi.Gold : LabUi.Line);
-                LabUi.Text(new Rect(cell.x + 8 * s, cell.y + 2 * s, 32 * s, 20 * s), HotbarNumbers[i], 15 * s, selected ? LabUi.Gold : LabUi.Dim);
+                    salvage.Kind > 0 ? salvage.Selected : item >= 0 && G.W.Hardware[item].Selected;
+                float size = (selected ? 78 : 49) * s;
+                var cell = new Rect(right - size, bottom - size, size, size);
+                PencilHud.Frame(cell, s, selected);
                 if (item >= 0)
-                    LabUi.Text(new Rect(cell.x + 4 * s, cell.y + 17 * s, width - 8 * s, 27 * s),
-                        item == DataCenter.IntakeCrate ? "INTAKE CRATE" : DataCenter.Name((HardwareKind)item),
-                        16 * s, LabUi.White, TextAnchor.MiddleCenter, true);
+                {
+                    PencilHud.Item(new Rect(cell.x + 7*s, cell.y + 2*s, size - 13*s, size - 13*s), item);
+                    if (selected)
+                    {
+                        string name = salvage.Kind > 0 ? SalvageInventory.Name(salvage.Kind) :
+                            item == DataCenter.IntakeCrate ? "Intake crate" : DataCenter.Name((HardwareKind)item);
+                        float labelWidth = LabUi.Width(name, 21*s) + 10*s;
+                        float left = Mathf.Min(cell.center.x - labelWidth * .5f, HudScreen.W - 16*s - labelWidth);
+                        LabUi.Text(new Rect(left, cell.y - 30*s, labelWidth, 28*s), name,
+                            21*s, LabUi.White, TextAnchor.MiddleCenter, shadow: 1.5f*s);
+                    }
+                }
+                LabUi.Text(new Rect(cell.x + 7*s, cell.yMax - 23*s, 18*s, 18*s), HotbarNumbers[i],
+                    14*s, LabUi.White, shadow: s);
+                if (salvage.Kind > 0)
+                    LabUi.Text(new Rect(cell.x + 12*s, cell.yMax - 23*s, size - 19*s, 18*s), "×" + salvage.Count,
+                        14*s, LabUi.White, TextAnchor.MiddleRight, shadow: s);
+                right = cell.x - 3*s;
             }
         }
 

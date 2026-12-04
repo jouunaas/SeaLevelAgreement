@@ -33,10 +33,17 @@ The desktop PC can run the public service with both server modules fitted. As th
 away, the tower blows a denser steam plume, heat shimmers above the machinery, and mist rolls across the water beside
 the raft. After sustained operation, pale fish float belly-up in the cooling outflow and drift away.
 
-Orange salvage floats drift across the water past the north ladder. Collect planks, duct tape, and occasional GPU
-upgrades with E. GPUs shorten laptop render time and speed up automated requests. Each side expansion costs four
+Orange salvage floats drift across the water past the north ladder. Collect planks, duct tape, and occasional GPUs
+with E. Each side expansion costs four
 planks and two tape. Use E on a yellow bracket at the rail to build a section of usable deck.
-The open ocean stays at the same waterline as the rig vaporizes water. The legacy harbour scenarios below describe
+At sea the raft lifts, pitches and rolls on gentle crossing swells. Standing crew and deck equipment ride with it.
+White mist starts at 75 m beneath scattered clouds, with a distinct sky and water line. Schools of fish swim near
+the raft, and an occasional shark passes through offshore waters.
+Planks, tape and recovered GPUs occupy hotbar slots. The shared deck barrel stores all three. Deck expansion and
+hull repair draw from the barrel and the acting player's hotbar. Floating GPUs come in five tiers. Select a better
+GPU and click the desktop PC to install it and improve public request throughput. Superseded cards return to
+the barrel, where they can be stored for future salvage.
+The open ocean stays at the same mean waterline as the rig vaporizes water. The legacy harbour scenarios below describe
 the original contract loop used by older saves and regression tests.
 
 The open-ocean shop sells a one-seat jet ski for $195. It rises from under the water along the starboard side

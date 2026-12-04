@@ -1,0 +1,19 @@
+PASS host: playing
+PASS host: grab_head head Held holder 0
+PASS host: latch_high head Latched mount 0 inlet -0.60 (sea 0.00)
+PASS host: primed prime hold 0.00 flow 1.00
+PASS host: terminal_open prompt was ''
+PASS host: accepted contract 0
+PASS host: first_failure t 224.8 sea -0.556 flt Gone float 0.25 money 170 primed True air 1 flow 0.71 cooling 1.00 heat 1.00 rack1 60.8C state 1 contract 1 work 38.1 head Latched/0 payout 4.0 banner 'INTAKE SUCKING AIR: GET IT DEEPER'
+PASS host: first_payout_before_failure jobs 1 money 170
+PASS host: failure_drop drop at the failure 0.556 m (design 0.55)
+PASS host: pump_voice_splutters while sucking air air 1: pitch 96.3 Hz, roughness 0.75, splutter 7.0 Hz, gain 0.74 | after the prime went: pitch 48.0 Hz, roughness 0.30, splutter 0.0 Hz, gain 0.22
+PASS host: paid_out payout 7.4 m
+PASS host: unlatched head Held holder 0
+PASS host: on_ladder at (-0.22, 0.29, 5.25) target Ladder#0 prompt ''
+PASS host: latch_low head Latched mount 1 inlet -1.75 sea -0.68
+PASS host: back_on_deck (0.00, 0.29, 5.14)
+PASS host: reprimed prime hold 0.00 air 0
+PASS host: flow_restored air 0 flow 1.00 | pump pitch 82.0 Hz, roughness 0.12, splutter 0.0 Hz, gain 0.90 | hose1 shudder 0 motion 55.0 cm/s
+PASS host: draining_again sea -0.680 -> -0.700 in 25 harbour s; inlet -1.75, submersion 1.05 m
+INFO first-solo took 61 s

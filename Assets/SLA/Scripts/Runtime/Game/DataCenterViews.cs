@@ -113,11 +113,14 @@ namespace SLA.Game
             return line;
         }
 
-        static void SetCable(LineRenderer line, Vector3 from, Vector3 to, float y)
+        void SetCable(LineRenderer line, Vector3 from, Vector3 to, float y)
         {
+            var deck = _game.H.Float;
+            Vector3 a = deck.InverseTransformPoint(from), b = deck.InverseTransformPoint(to);
+            a.y = b.y = y - _game.W.FloatY;
             line.SetPosition(0, from);
-            line.SetPosition(1, new Vector3(from.x, y, from.z));
-            line.SetPosition(2, new Vector3(to.x, y, to.z));
+            line.SetPosition(1, deck.TransformPoint(a));
+            line.SetPosition(2, deck.TransformPoint(b));
             line.SetPosition(3, to);
         }
 
@@ -135,7 +138,7 @@ namespace SLA.Game
             int i = (int)kind;
             if (_preview != i) { HidePreview(); _preview = i; }
             _ghostMat.SetColor(Tint, valid ? new Color(.16f, 1f, .41f, .48f) : new Color(1f, .20f, .15f, .5f));
-            _ghosts[i].SetPositionAndRotation(at + Vector3.up * .008f, DataCenter.Rotation(turns));
+            _ghosts[i].SetPositionAndRotation(DeckPoint(at + Vector3.up * .008f), _game.H.Float.rotation * DataCenter.Rotation(turns));
             _ghosts[i].gameObject.SetActive(true);
         }
 
@@ -146,18 +149,20 @@ namespace SLA.Game
             _preview = -1;
         }
 
+        // Hardware positions on the wire use the level deck. Collision tests and rendering use the moving deck.
+        Vector3 DeckPoint(Vector3 at) => _game.H.Float.TransformPoint(at - Vector3.up * _game.W.FloatY);
         public bool PlacementBlocked(HardwareKind kind, Vector3 at, int turns)
         {
             var size = DataCenter.Size(kind);
-            int count = Physics.OverlapBoxNonAlloc(at + Vector3.up * (size.y * .5f + .035f), size * .5f,
-                _overlaps, DataCenter.Rotation(turns), ~(1 << 2), QueryTriggerInteraction.Ignore);
+            int count = Physics.OverlapBoxNonAlloc(DeckPoint(at + Vector3.up * (size.y * .5f + .035f)), size * .5f,
+                _overlaps, _game.H.Float.rotation * DataCenter.Rotation(turns), ~(1 << 2), QueryTriggerInteraction.Ignore);
             for (int i = 0; i < count; i++)
                 if (!_game.H.IsDeck(_overlaps[i])) return true;
             return false;
         }
 
         public bool PlacementOccluded(Vector3 eye, Vector3 end) =>
-            Physics.Linecast(eye, end, out var hit, ~(1 << 2), QueryTriggerInteraction.Ignore) && !_game.H.IsDeck(hit.collider);
+            Physics.Linecast(eye, DeckPoint(end), out var hit, ~(1 << 2), QueryTriggerInteraction.Ignore) && !_game.H.IsDeck(hit.collider);
 
         void LateUpdate()
         {
@@ -204,7 +209,7 @@ namespace SLA.Game
             if (solid)
             {
                 int turns = installed ? (support == HardwareKind.Count ? item.Turns : w.Hardware[(int)support].Turns) : 0;
-                prop.SetPositionAndRotation(DataCenter.Position(_game.L, w, kind), DataCenter.Rotation(turns));
+                prop.SetLocalPositionAndRotation(DataCenter.Position(_game.L, w, kind) - Vector3.up * w.FloatY, DataCenter.Rotation(turns));
             }
             else if (item.State == HardwareState.Held && item.Selected && item.Holder != _game.Me)
             {
@@ -226,7 +231,7 @@ namespace SLA.Game
             _drone.gameObject.SetActive(t > 0);
             _crate.gameObject.SetActive(t > 0 && t < DataCenter.DeliveryImpact);
             if (t <= 0) return;
-            var land = _game.L.OnFloat(_game.L.DronePad, deckY);
+            var land = DeckPoint(_game.L.OnFloat(_game.L.DronePad, deckY));
             var hover = land + Vector3.up * 3.65f;
             float flightIn = Mathf.SmoothStep(0, 1, t / DataCenter.DeliveryRelease);
             float flightOut = Mathf.SmoothStep(0, 1, (t - DataCenter.DeliveryRelease) / (DataCenter.DeliveryEnd - DataCenter.DeliveryRelease));
@@ -319,6 +324,7 @@ namespace SLA.Game
 
         public void Impact(Vector3 at)
         {
+            at = DeckPoint(at);
             _dust.transform.position = at + Vector3.up * .11f;
             _splinters.transform.position = at + Vector3.up * .12f;
             _dust.Play();

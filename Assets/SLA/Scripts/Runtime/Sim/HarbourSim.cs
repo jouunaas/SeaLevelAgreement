@@ -765,6 +765,9 @@ namespace SLA.Sim
                 case Verb.AcceptSubscriber: AcceptSubscriber(p, a.A); break;
                 case Verb.SubmitPrompt: SubmitPrompt(p, a); break;
                 case Verb.CollectDrift: CollectDrift(p, a); break;
+                case Verb.StoreSalvage: StoreSalvage(p); break;
+                case Verb.TakeSalvage: TakeSalvage(p, a.A); break;
+                case Verb.UpgradePc: UpgradePc(p); break;
                 case Verb.ExpandDeck: ExpandDeck(p, a.A); break;
                 case Verb.Depart: Depart(p); break;
                 case Verb.JetSkiBoard: BoardJetSki(p); break;
@@ -841,6 +844,7 @@ namespace SLA.Sim
             if (Raid.Repairing(W, id)) EndRepair();
             LeaveJetSki(id);
             ReturnHardware(id);
+            BankSalvage(id);
             for (int i = 0; i < Slot.Count; i++)
             {
                 ref var it = ref W.Items[i];
@@ -864,6 +868,9 @@ namespace SLA.Sim
             {
                 Array.Resize(ref W.Startup.Jobs, Startup.Applicants.Length);
                 Array.Resize(ref W.Startup.Drift, Startup.DriftSlots);
+                BankSalvage(-1);
+                if (W.Startup.Gpus > 0) AdjustBarrel(SalvageInventory.Gpu(1), W.Startup.Gpus);
+                W.Startup.Gpus = 0;
                 for (int i = 0; i < W.Startup.Jobs.Length; i++)
                 {
                     ref var job = ref W.Startup.Jobs[i];

@@ -91,10 +91,11 @@ namespace SLA.UI
             if (G.RepairOpen) { RepairGame(); DrawRaidHit(); return; }
             if (G.FinaleCamera) { Finale(); return; }
             if (G.LaptopOpen) { Laptop(); DrawRaidHit(); return; }
+            if (G.BarrelOpen) { Barrel(); DrawRaidHit(); return; }
             if (G.TerminalOpen) { Terminal(); SubscriberFeedback(true); DrawRaidHit(); return; }
             DrawPublicPrompts();
             if (Startup.Plant(G.W) && !Startup.AtSea(G.W)) WorkOrder();
-            Balance(); Tip(); Prompt(); ToolPanel(); Crosshair(); Tags(); Toasts(); Crew(); MyBadge(); Hotbar(); SalvageStock(); SubscriberFeedback(); RaidStatus();
+            Balance(); Tip(); Prompt(); ToolPanel(); Crosshair(); Tags(); Toasts(); Crew(); MyBadge(); Hotbar(); SubscriberFeedback(); RaidStatus();
             if (G.W.Phase == 2 && !_resultSeen) Result();
             if (G.Paused) Pause();
             DrawRaidHit();
@@ -202,7 +203,7 @@ namespace SLA.UI
         {
             float s = S, W = HudScreen.W;
             float pa = Time.unscaledTime - _popAt;
-            LabUi.Panel(new Rect(W * .5f - 160 * s, 8 * s, 320 * s, (pa < 2.6f && _popLabel != null ? 156 : 112) * s), s, false, new Color(0, 0, 0, .6f), new Color(0, 0, 0, 0));
+            PencilHud.Frame(new Rect(W * .5f - 160 * s, 8 * s, 320 * s, (pa < 2.6f && _popLabel != null ? 156 : 112) * s), s);
             float counting = Time.unscaledTime - _countAt;
             var balC = counting < .9f ? (_countTo >= _countFrom ? LabUi.Green : LabUi.Red) : LabUi.White;
             LabUi.Text(new Rect(0, 12 * s, W, 26 * s), "BALANCE:", 21 * s, LabUi.White, TextAnchor.MiddleCenter, false, 2 * s);
@@ -275,7 +276,7 @@ namespace SLA.UI
             if (t != _tip) { _tip = t; _tipAt = Time.unscaledTime; }
             if (_tip == null) return;
             float age = Time.unscaledTime - _tipAt, slide = Out(age / .3f);
-            var r = new Rect(20 * s - (1 - slide) * 460 * s, 200 * s, 420 * s, 112 * s); LabUi.Panel(r, s, true);
+            var r = new Rect(20 * s - (1 - slide) * 460 * s, 200 * s, 420 * s, 112 * s); PencilHud.Frame(r, s);
             LabUi.Box(new Rect(r.x + 16 * s, r.y + 14 * s, 18 * s, 18 * s), LabUi.Gold);
             LabUi.Text(new Rect(r.x + 42 * s, r.y + 8 * s, 300 * s, 30 * s), "NEXT", 22 * s, LabUi.Gold, TextAnchor.MiddleLeft, true);
             LabUi.Text(new Rect(r.x + 16 * s, r.y + 40 * s, r.width - 30 * s, r.height - 44 * s), _tip, 17 * s, LabUi.White, TextAnchor.UpperLeft, false, 0, true);
@@ -360,7 +361,7 @@ namespace SLA.UI
                 verb = "HOLD E: PAY OUT · HOLD Q: REEL IN";
             }
             if (title == null) return;
-            var tp = new Rect(W - 20 * s - 380 * s, H - 20 * s - 118 * s, 380 * s, 118 * s); LabUi.Panel(tp, s, true);
+            var tp = new Rect(W - 400 * s, H - (HasRaidTools ? 310 : 255) * s, 380 * s, 118 * s); PencilHud.Frame(tp, s);
             LabUi.Text(new Rect(tp.x + 18 * s, tp.y + 8 * s, 340 * s, 36 * s), title, 28 * s, LabUi.White, TextAnchor.MiddleLeft, true);
             if (line != null) LabUi.Text(new Rect(tp.x + 18 * s, tp.y + 46 * s, 340 * s, 26 * s), line, 18 * s, LabUi.White);
             if (frac >= 0)

@@ -42,7 +42,10 @@ The palette lives in `Tools/PropForge/sla_forge.py` (`PALETTE`); each forged FBX
 
 Late-morning sun from behind the arrival view's left shoulder: Euler (38, 28, 0), 1.75, warm (1, 0.94, 0.84), soft
 shadows (2048, 2 cascades, 80 m). Trilight ambient sky (0.56, 0.67, 0.80), equator (0.46, 0.50, 0.52), ground
-(0.22, 0.20, 0.17). Thalassophobia's noon sky shader (cover 0.34). Light exponential fog (0.66, 0.76, 0.83), 0.0011.
+(0.22, 0.20, 0.17). The noon sky uses cloud cover 0.34 at the dock and 0.47 offshore. The harbour uses light
+exponential fog (0.66, 0.76, 0.83), 0.0011. Offshore mist starts at 75 m and the white veil on the water tops
+out at 15%. Teal water meets a cool blue sky at a distinct horizon. Stylized Water 3 supplies the offshore surface
+patterns, foam and refraction when its local materials are available.
 SSAO 0.9 at 0.35 m. Post: Neutral tonemapping, +0.25 exposure, contrast 10, saturation 14, warm white balance (+6),
 a little bloom (lamps, the steam's lit edge), vignette 0.2. SMAA.
 
@@ -186,7 +189,9 @@ and technique, never logos, lettering or layouts. MoneyBin's own HUD frame
   - top centre **BALANCE**: counts up over 0.55 s, green for income and red for costs, with a +$ pop;
   - under it the **tip line** (slides in): the next thing to do (GRAB THE INTAKE, PRIME THE PUMP…);
   - bottom centre **key-cap prompt** at the aimed handle (`[E] LATCH ON BRACKET`), with a fill ring for holds;
-  - bottom-right **tool panel** (360 × 118): what you hold, or the reel's payout bar, or the crane readout;
+  - bottom-right equipment hotbar with five numbered pencil-outline squares. Equipped gear has a larger frame,
+    a drawn item icon and its name. The tool readout and raid shortcuts stack above it. The tip, balance and
+    hotbar stack counts use the same off-white stroke. The shared barrel shows its contents when opened;
   - a dot crosshair, crew name tags in the world, pings;
   - Tab: crew list. F1 hides the HUD.
 - **Terminal UI** (green CRT, full screen): tabs CONTRACTS · SHOP · SAMPLES · CREW. Each contract card has name,

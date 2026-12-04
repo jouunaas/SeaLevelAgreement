@@ -94,7 +94,7 @@ namespace SLA.Sim
             int hand = HeldBy(p);
             int active = DataCenter.Held(W, p);
             slot = 1;
-            equip = hand < 0 && active < 0;
+            equip = hand < 0 && active < 0 && SalvageInventory.Stack(W, p).Kind == 0;
             if (hand >= 0 && hand != Slot.Crate) { RefuseOnce(p, "YOUR HANDS ARE FULL"); return false; }
             while (slot <= DataCenter.HotbarSize && DataCenter.InHotbar(W, p, slot) >= 0) slot++;
             if (slot <= DataCenter.HotbarSize) return true;
@@ -123,6 +123,7 @@ namespace SLA.Sim
             int hand = HeldBy(p);
             if (Busy() || slot < 1 || slot > DataCenter.HotbarSize || (hand >= 0 && hand != Slot.Crate)) return;
             int selected = DataCenter.InHotbar(W, p, slot);
+            SetSalvageSelection(p, slot);
             int previous = DataCenter.Held(W, p);
             if (previous >= 0) W.Hardware[previous].Selected = false;
             if (hand == Slot.Crate) W.Items[Slot.Crate].State = ItemState.Stowed;
@@ -130,7 +131,7 @@ namespace SLA.Sim
             {
                 if (hand != Slot.Crate) W.Items[Slot.Crate].State = ItemState.Held;
             }
-            else if (selected >= 0 && selected != previous) W.Hardware[selected].Selected = true;
+            else if (selected >= 0 && selected < DataCenter.Count && selected != previous) W.Hardware[selected].Selected = true;
         }
 
         void PlaceHardware(sbyte p, MAct action)

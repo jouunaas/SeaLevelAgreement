@@ -7,6 +7,7 @@ namespace SLA.UI
     public sealed partial class Hud
     {
         float _raidHitUntil;
+        bool HasRaidTools => G.W.Raid.Wrench || G.W.Raid.FlareGun || G.W.Raid.Bandages > 0 || G.W.Raid.Rifle;
         public void RaidHit() => _raidHitUntil = Time.unscaledTime + .42f;
 
         void DrawRaidHit()
@@ -42,12 +43,10 @@ namespace SLA.UI
                 LabUi.Text(new Rect(p.x + 12 * s, p.y + 51 * s, p.width - 24 * s, 23 * s),
                     $"PC {100 - raid.ComputerDamage}%   RACK {100 - raid.RackDamage}%", 18 * s, LabUi.White);
             }
-            if (!raid.Wrench && !raid.FlareGun && raid.Bandages == 0 && !raid.Rifle) return;
+            if (!HasRaidTools) return;
             float width = Mathf.Min(402 * s, HudScreen.W - 28 * s);
-            var bar = new Rect(HudScreen.W - width - 18 * s, HudScreen.H - 62 * s, width, 41 * s);
-            // Leave room for the equipment hotbar on narrow windows.
-            if (HudScreen.W / s < 1570) bar.y -= 50 * s;
-            LabUi.Panel(bar, s, false, LabUi.PanelBg);
+            var bar = new Rect(HudScreen.W - width - 18 * s, HudScreen.H - 173 * s, width, 41 * s);
+            PencilHud.Frame(bar, s);
             float cell = width * .25f;
             Tool(0, RaidTool.Wrench, "6 WRENCH");
             Tool(1, RaidTool.Flare, $"7 FLARE {raid.FlareRounds}");

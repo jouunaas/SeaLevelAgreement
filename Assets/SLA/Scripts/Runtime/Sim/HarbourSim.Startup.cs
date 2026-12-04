@@ -22,8 +22,18 @@ namespace SLA.Net
     public struct DriftWire
     {
         public DriftKind Kind;
+        public byte GpuTier;
         public short Id;
         public Vector2 Position;
+    }
+
+    [Serializable]
+    public struct SalvageStack
+    {
+        public sbyte Player;
+        public byte Slot, Kind;
+        public int Count;
+        public bool Selected;
     }
 
     [Serializable]
@@ -36,6 +46,10 @@ namespace SLA.Net
         public int DriftSeed, DriftSequence;
         public PromptJobWire[] Jobs;
         public DriftWire[] Drift;
+        public SalvageStack[] Salvage;
+        public int[] StoredGpus;
+        public byte PcGpuTier;
+        public double DepartedAt;
     }
 }
 
@@ -70,7 +84,7 @@ namespace SLA.Sim
             : id != "laptop";
         public static bool CanBuy(in WorldWire w, string id) => ShopVisible(w, id) &&
             (id is not ("float" or "salvage") || Plant(w));
-        public static float GpuSpeed(Tuning t, in WorldWire w) => 1f + w.Startup.Gpus * t.gpuSpeedPerUnit;
+        public static float GpuSpeed(Tuning t, in WorldWire w) => 1f + w.Startup.PcGpuTier * t.gpuTierStep;
 
         public static int AcceptedSubscribers(in WorldWire w)
         {
@@ -150,6 +164,7 @@ namespace SLA.Sim
                 Vector3.Distance(Eye(p), L.OnFloat(L.Terminal, W.FloatY) + Vector3.up) > 3.2f) return;
 
             Set(HarbourFlags.AtSea);
+            W.Startup.DepartedAt = W.SimTime;
             W.Sea = T.startSeaLevel;
             W.FloatY = L.DeckStart;
             W.Contract = -1;
@@ -189,7 +204,7 @@ namespace SLA.Sim
                 return;
             }
             job.State = PromptState.Rendering;
-            job.Seconds = T.renderSeconds / Startup.GpuSpeed(T, W);
+            job.Seconds = T.renderSeconds;
         }
 
         void BeginPrompt(ref PromptJobWire job, int account)
@@ -306,6 +321,11 @@ namespace SLA.Sim
             var position = L.DriftStart + new Vector2(0, (float)random.NextDouble() * 1.15f - .35f);
             W.Startup.Drift[free] = new DriftWire { Kind = (DriftKind)bag[sequence % bag.Length],
                 Id = unchecked((short)sequence), Position = position };
+            if (W.Startup.Drift[free].Kind == DriftKind.Gpu)
+            {
+                int roll = new System.Random(unchecked(W.Startup.DriftSeed ^ (sequence * 8191))).Next(100);
+                W.Startup.Drift[free].GpuTier = (byte)(roll < 42 ? 1 : roll < 69 ? 2 : roll < 86 ? 3 : roll < 96 ? 4 : 5);
+            }
             W.Startup.NextDrift = Mathf.Lerp(T.driftMinSeconds, T.driftMaxSeconds,
                 (float)new System.Random(unchecked(W.Startup.DriftSeed ^ sequence)).NextDouble());
         }
@@ -316,19 +336,11 @@ namespace SLA.Sim
             ref var drift = ref W.Startup.Drift[action.A];
             var at = L.OnFloat(drift.Position, W.Sea + .12f);
             if (drift.Kind == DriftKind.None || drift.Id != action.B || Vector3.Distance(Eye(p), at) > 3.25f) return;
-            string reward;
-            switch (drift.Kind)
-            {
-                case DriftKind.Planks: W.Startup.Planks += T.planksPerPickup; reward = $"+{T.planksPerPickup} PLANKS"; break;
-                case DriftKind.Tape: W.Startup.Tape++; reward = "+1 DUCT TAPE"; break;
-                default:
-                    if (W.Startup.Gpus >= T.maxGpus) { RefuseOnce(p, "GPU SLOTS ARE FULL"); return; }
-                    W.Startup.Gpus++;
-                    reward = "GPU SALVAGED · FASTER RENDERS";
-                    break;
-            }
+            byte kind = drift.Kind == DriftKind.Gpu ? SalvageInventory.Gpu(Mathf.Max(1, drift.GpuTier)) : (byte)drift.Kind;
+            int count = kind == SalvageInventory.Planks ? T.planksPerPickup : 1;
+            if (!AddSalvage(p, kind, count)) return;
             drift.Kind = DriftKind.None;
-            Ev(EventKind.Toast, p, 0, at, reward);
+            Ev(EventKind.Toast, p, 0, at, $"+{count} {SalvageInventory.Name(kind)}");
         }
 
         void ExpandDeck(sbyte p, int side)
@@ -342,13 +354,11 @@ namespace SLA.Sim
                 RefuseOnce(p, "MOVE THE JET SKI OUT OF THE WAY");
                 return;
             }
-            if (W.Startup.Planks < T.planksPerDeck || W.Startup.Tape < T.tapePerDeck)
+            if (!SpendSalvage(p, T.planksPerDeck, T.tapePerDeck))
             {
                 RefuseOnce(p, $"NEEDS {T.planksPerDeck} PLANKS AND {T.tapePerDeck} DUCT TAPE");
                 return;
             }
-            W.Startup.Planks -= T.planksPerDeck;
-            W.Startup.Tape -= T.tapePerDeck;
             W.Startup.DeckWings = wings;
             Ev(EventKind.Toast, p, 0, at, "NEW DECK SPACE READY");
         }

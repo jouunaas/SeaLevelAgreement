@@ -75,9 +75,21 @@ early). Since 2026-12-03 the SSAO takes its normals from a DepthNormals prepass 
 the depth texture comes from that prepass: every opaque shader needs a DepthNormals pass to be in it.
 
 **The gameplay surface is not the visual surface.** `HarbourSim.Sea` is a wave-free mean level that only the host
-changes, and only by draining. The visual ocean is `Ocean.SeaLevel = Sea` plus FFT waves. Inlet submersion, the
-float's height, reveals and the bathtub marks all read `Sea`, never `HeightAt`. Floating items bob with
-`HeightAt` on each client, visually only.
+changes, and only by draining. Inlet submersion, the nominal deck height, reveals and bathtub marks use this mean.
+The offshore shader adds two travelling swells to the FFT or Gerstner surface. CPU queries share their wave vectors
+and clock. Four surface samples inside the pontoon footprint set its height, pitch and roll. A grounded rider moves
+with the deck collider and a hull-local water mask follows the raft. Equipment placement converts between the
+moving deck and the level coordinates stored in saves and network messages. The piling collars allow a few
+centimetres of vertical movement in the harbour, fading to zero as the raft grounds.
+With Stylized Water 3 installed, the offshore material draws the same swell as the CPU in its vertex pass and
+clips the hull in its fragment pass. Project setup installs the bridge into the local 3.3.4 shader and makes a
+local material. The inherited ocean remains available to checkouts without the package.
+
+Protocol `sla-10` carries salvage stacks, the shared barrel contents, the five-tier GPU state and the voyage start
+time. The host checks range, stock, slot availability and the installed GPU tier. Cargo returns to the barrel
+when a player disconnects or a save is loaded. Pre-barrel plank and tape stock become barrel stock and old GPU
+pickups become stored tier 1 cards. Ambient schools use the shared clock, and the shark pass uses the saved voyage
+clock and seed so guests see the same visit.
 
 Harbour sea state: wind 2.0 m/s at 35°, fetch 1.5 km, swell 0.02 at 4 m/s, choppiness 0.5 (Thalassophobia's open sea
 was 60 km of fetch and 0.15 swell). Deep colour teal (0.008, 0.15, 0.16).
@@ -91,7 +103,7 @@ waterline receding across the sloped bed through the whole −4 m sweep. The off
 
 ## Simulation (host only)
 
-New games use the shared startup state in wire protocol `sla-9`. It includes subscriber names, strikes, request
+New games use the shared startup state in wire protocol `sla-10`. It includes subscriber names, strikes, request
 text, identifiers and timers, resources, drifting items, and the two deck attachments. The host reads manually typed
 request templates and applicant names from the subscriber text files in StreamingAssets. It checks nearby laptop
 use and validates the typed prompt with case, punctuation, and extra whitespace normalized. Timers use real seconds.
@@ -171,7 +183,7 @@ player only.
 Topology: one host (listen server), up to three guests, LAN or direct IP over **Telepathy (TCP 7788)**. No relay
 and no Steam lobby (a paper design only, see `GAME_DESIGN.md` Slice boundaries). Steam is used only to say who a
 player is (auth ticket, persona name, avatar; see [The founder](#the-founder-avatar-voice-identity-badge)). Wire
-protocol `sla-9` (Founder outfits, identity, voice and badge scans, raft equipment, the ocean transition, jet ski state and raids). The host's pause menu shows
+protocol `sla-10` (Founder outfits, identity, voice and badge scans, raft equipment, the ocean transition, jet ski state, raids and salvage inventory). The host's pause menu shows
 what a friend types into JOIN (`Hud.LocalAddresses`): up to two IPv4 addresses of interfaces that are up, adapters
 with an IPv4 gateway first (Windows can list an unreachable Hyper-V "Default Switch" first), 169.254 skipped. Shown
 on screen only; never sent anywhere. The `coop` host checks it and saves `host_pause_invite.png`.

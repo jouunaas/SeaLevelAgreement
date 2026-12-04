@@ -10,6 +10,7 @@ namespace SLA.Game
     /// run, jump, ladders, the life-vest swim, the HOLD R recovery winch, and one interaction ray with prompts. Players
     /// own their avatar; everything else they do is an MAct the host validates. Test bots drive it through <see cref="In"/>.
     /// </summary>
+    [DefaultExecutionOrder(10)]
     public sealed class Player : MonoBehaviour
     {
         public struct Pad
@@ -48,6 +49,12 @@ namespace SLA.Game
         public bool RaidRecovery;
 
         CharacterController _cc;
+        bool _raftContact;
+        public bool SupportedByRaft => !Winching && !_wasRiding && (_onLadder && _ladder.ToFloat || _cc.isGrounded && _raftContact);
+        void OnControllerColliderHit(ControllerColliderHit hit)
+        {
+            if (hit.normal.y > .55f && hit.transform.IsChildOf(G.H.Float)) _raftContact = true;
+        }
         Vector3 _vel;
         Ladder _ladder; bool _onLadder;
         bool _aligningLadder, _steppingOff, _swimming;
@@ -117,6 +124,8 @@ namespace SLA.Game
             if (G == null || !G.Playing) return;
             float dt = Mathf.Min(Time.deltaTime, 0.05f);
             if (!Scripted) ReadDevices();
+            if (G.BarrelOpen && In.HotbarKey > 0) G.Act(new MAct { Verb = Verb.HardwareSelect, A = In.HotbarKey });
+            _raftContact = false;
             bool crane = G.W.CraneOperator == G.Me && G.Me >= 0;
             bool locked = G.UiOpen || G.FinaleCamera;
             if (!locked)
@@ -204,6 +213,9 @@ namespace SLA.Game
                 p.Leave = Input.GetKeyDown(KeyCode.Q) || Input.GetKeyDown(KeyCode.Escape);
                 p.Badge = Input.GetKey(KeyCode.B);
             }
+            else if (G.BarrelOpen)
+                for (int i = 1; i <= DataCenter.HotbarSize; i++)
+                    if (Input.GetKeyDown(KeyCode.Alpha0 + i)) p.HotbarKey = (byte)i;
             In = p;
         }
 
@@ -352,11 +364,12 @@ namespace SLA.Game
             }
 
             float climb = input.Move.y * Climb;
-            float lip = _ladder.ToFloat ? G.W.FloatY + .07f : _ladder.Top;
+            var deckExit = G.H.Float.TransformPoint(new Vector3(_ladder.Exit.x, .07f, _ladder.Exit.y));
+            float lip = _ladder.ToFloat ? deckExit.y : _ladder.Top;
             if (_steppingOff || (climb > 0 && feet.y >= lip - .06f))
             {
                 _steppingOff = true;
-                var exit = new Vector3(_ladder.Exit.x, lip, _ladder.Exit.y);
+                var exit = _ladder.ToFloat ? deckExit : new Vector3(_ladder.Exit.x, lip, _ladder.Exit.y);
                 _cc.Move(Vector3.MoveTowards(feet, exit, Walk * dt) - feet);
                 var delta = exit - transform.position;
                 if (delta.x * delta.x + delta.z * delta.z < .0144f) LeaveLadder();
@@ -437,10 +450,11 @@ namespace SLA.Game
             }
             int held = G.HeldBy(G.Me);
             int hardware = DataCenter.Held(G.W, G.Me);
-            if (!Raid.Owned(G.W, SelectedTool) || held >= 0 || hardware >= 0) SelectedTool = RaidTool.None;
+            bool salvageSelected = SalvageInventory.Stack(G.W, G.Me).Kind != 0;
+            if (!Raid.Owned(G.W, SelectedTool) || held >= 0 || hardware >= 0 || salvageSelected) SelectedTool = RaidTool.None;
             if (In.KitKey > 0 && Raid.Owned(G.W, (RaidTool)In.KitKey))
             {
-                if (held >= 0 || hardware >= 0) G.Toast("FREE YOUR HANDS FIRST");
+                if (held >= 0 || hardware >= 0 || salvageSelected) G.Toast("FREE YOUR HANDS FIRST");
                 else SelectedTool = SelectedTool == (RaidTool)In.KitKey ? RaidTool.None : (RaidTool)In.KitKey;
             }
             if (In.PlaceClick && SelectedTool is RaidTool.Flare or RaidTool.Bandage or RaidTool.Rifle)
@@ -482,7 +496,7 @@ namespace SLA.Game
             }
             var W = G.W;
             hardware = DataCenter.Held(W, G.Me);
-            bool useTarget = Target && (CanPickUp(Target, hardware, W) || Target.Kind is Interactable.K.Drift or Interactable.K.Ladder or Interactable.K.JetSki);
+            bool useTarget = Target && (CanPickUp(Target, hardware, W) || Target.Kind is Interactable.K.Drift or Interactable.K.Ladder or Interactable.K.JetSki or Interactable.K.SalvageBarrel);
             if (hardware >= 0 && !_onLadder && !useTarget) PlaceHardware((HardwareKind)hardware, ray);
             else
             {
@@ -532,6 +546,7 @@ namespace SLA.Game
             bool mounted = support != HardwareKind.Count;
             bool hit = Physics.Raycast(ray, out var surface, DataCenter.PlacementReach, ~(1 << 2), QueryTriggerInteraction.Ignore);
             var at = hit ? surface.point : ray.GetPoint(2.6f);
+            at = G.H.Float.InverseTransformPoint(at) + Vector3.up * G.W.FloatY;
             short turns = _placementTurns;
             string problem;
             if (mounted)
@@ -547,7 +562,7 @@ namespace SLA.Game
             }
             else
             {
-                problem = hit && G.H.IsDeck(surface.collider) && surface.normal.y > .99f
+                problem = hit && G.H.IsDeck(surface.collider) && Vector3.Dot(surface.normal, G.H.Float.up) > .99f
                     ? DataCenter.DeckRule(G.L, kind, new Vector2(at.x, at.z), turns, G.W)
                     : "AIM AT THE RAFT DECK";
                 if (problem == null && (G.DataViews.PlacementBlocked(kind, at, turns) || HarbourSim.InFootprint(kind, at, turns, Wire)))
@@ -671,7 +686,8 @@ namespace SLA.Game
                 {
                     var item = W.Startup.Drift[t.Index];
                     if (item.Kind == DriftKind.None) break;
-                    PromptKey = "E"; Prompt = "SALVAGE " + Startup.DriftName(item.Kind);
+                    PromptKey = "E"; Prompt = "SALVAGE " + (item.Kind == DriftKind.Gpu ?
+                        SalvageInventory.Name(SalvageInventory.Gpu(Mathf.Max(1, item.GpuTier))) : Startup.DriftName(item.Kind));
                     if (In.UseDown)
                     {
                         Session.SendOwn(Wire);
@@ -703,9 +719,14 @@ namespace SLA.Game
                 case Interactable.K.RaidHull:
                     DescribeRaidRepair(RaidRepair.Hull);
                     break;
+                case Interactable.K.SalvageBarrel:
+                    PromptKey = "E";
+                    Prompt = "OPEN SALVAGE BARREL";
+                    if (In.UseDown) G.BarrelOpen = true;
+                    break;
                 case Interactable.K.Expansion:
                     PromptKey = "E";
-                    Prompt = $"BUILD DECK   PLANKS {W.Startup.Planks}/{G.T.planksPerDeck}   TAPE {W.Startup.Tape}/{G.T.tapePerDeck}";
+                    Prompt = $"BUILD DECK   PLANKS {SalvageInventory.Available(W, G.Me, SalvageInventory.Planks)}/{G.T.planksPerDeck}   TAPE {SalvageInventory.Available(W, G.Me, SalvageInventory.Tape)}/{G.T.tapePerDeck}";
                     if (In.UseDown)
                     {
                         Session.SendOwn(Wire);
@@ -733,6 +754,22 @@ namespace SLA.Game
                     }
                     if (kind == HardwareKind.Computer && item.State == HardwareState.Placed)
                     {
+                        int tier = SalvageInventory.Tier(SalvageInventory.Stack(W, G.Me).Kind);
+                        if (tier > 0)
+                        {
+                            bool better = tier > W.Startup.PcGpuTier;
+                            Prompt = better ? $"UPGRADE PC · TIER {tier} GPU" : $"PC ALREADY HAS A TIER {W.Startup.PcGpuTier} GPU";
+                            if (better)
+                            {
+                                PromptKey = "LMB / E";
+                                if (In.PlaceClick || In.UseDown)
+                                {
+                                    Session.SendOwn(Wire);
+                                    G.Act(new MAct { Verb = Verb.UpgradePc });
+                                }
+                            }
+                            break;
+                        }
                         Prompt = W.WorkstationLinked ? (DataCenter.Online(G.T, W) ? "WORKSTATION LINKED · PUBLIC SERVICE ONLINE" :
                             Raid.ServiceDisabled(W) ? "PUBLIC SERVICE OFFLINE · REPAIR RAID DAMAGE" : "WORKSTATION LINKED · WAITING FOR COOLING")
                             : W.Racks[1].Installed ? "CONNECT WORKSTATION TO THE SERVER RACK" : "FIT A SERVER MODULE IN THE RACK FIRST";

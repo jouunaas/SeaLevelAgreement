@@ -9,6 +9,7 @@ Shader "SLA/Sky"
     {
         _SunIntensity ("Sun intensity", Float) = 22
         _Exposure ("Exposure", Float) = 1.0
+        _OpenOcean ("Open ocean", Float) = 0
         _Turbidity ("Haze (Mie scale)", Range(0.2, 4)) = 1.1
         _SunColor ("Sun disc tint", Color) = (1.0, 0.96, 0.9, 1)
         _SunSize ("Sun size", Range(0.0005, 0.02)) = 0.004
@@ -34,6 +35,7 @@ Shader "SLA/Sky"
             CBUFFER_START(UnityPerMaterial)
                 float4 _SunColor, _Ground;
                 float _SunIntensity, _Exposure, _Turbidity, _SunSize, _Cover, _CloudScale, _CloudSpeed, _CloudBright, _Overcast;
+                float _OpenOcean;
             CBUFFER_END
 
             struct A { float4 positionOS : POSITION; };
@@ -176,6 +178,9 @@ Shader "SLA/Sky"
                 }
                 if (d.y < 0)
                     col = lerp(col, _Ground.rgb * (sky.b + 0.2), saturate(-d.y * 8));   // below the horizon: dim sea tint
+                float3 clearHorizon = float3(.46, .74, .82);
+                col = lerp(col, clearHorizon, _OpenOcean * (1 - smoothstep(.005, .21, d.y)));
+                if (_OpenOcean > .5 && d.y < -.02) col = lerp(col, float3(.025, .24, .28), smoothstep(.02, .22, -d.y));
                 return half4(col * _Exposure, 1);
             }
             ENDHLSL

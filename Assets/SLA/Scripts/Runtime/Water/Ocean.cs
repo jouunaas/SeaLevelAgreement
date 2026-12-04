@@ -34,8 +34,24 @@ namespace SLA.Water
             new Wave { Wavelength = 4.2f, Amplitude = 0.03f, DirectionDeg = 140f, Steepness = 0.4f },
         };
         public Material SurfaceMaterial;
+        public Material StylizedMaterial;
+        public bool Stylized { get; set; }
+        Vector4 _swell, _cross;
+        public void SetSwell(Vector4 swell, Vector4 cross)
+        {
+            _swell = swell;
+            _cross = cross;
+            Shader.SetGlobalVector("_SLABridgeSwell", swell);
+            Shader.SetGlobalVector("_SLABridgeCross", cross);
+            if (!SurfaceMaterial) return;
+            SurfaceMaterial.SetVector("_SLASwell", swell);
+            SurfaceMaterial.SetVector("_SLACrossSwell", cross);
+        }
+
+        static float SwellHeight(Vector4 wave, float x, float z, float time) =>
+            wave.w * Mathf.Sin(wave.x * x + wave.y * z - wave.z * time);
         [Tooltip("Half size of the surface grid in metres; beyond it the horizon skirt takes over.")]
-        public float Extent = 2500f;
+        public float Extent = 4096f;
 
         [Tooltip("GPU FFT ocean (used when playing on a GPU with compute shaders; Gerstner waves are the fallback).")]
         public OceanSimulation.Settings Simulation = new OceanSimulation.Settings();
@@ -80,7 +96,7 @@ namespace SLA.Water
         void Update()
         {
             PushGlobals();
-            if (_sim != null) _sim.Update(Time, UnityEngine.Time.deltaTime);
+            if (_sim != null && !Stylized) _sim.Update(Time, UnityEngine.Time.deltaTime);
             else Shader.SetGlobalFloat(FftFlagId, 0f);
         }
 
@@ -100,7 +116,9 @@ namespace SLA.Water
             Shader.SetGlobalVectorArray(WaveB, _b);
             Shader.SetGlobalInt(WaveCountId, n);
             Shader.SetGlobalFloat(SeaLevelId, SeaLevel);
+            Shader.SetGlobalFloat("_SLABridgeSeaLevel", SeaLevel);
             Shader.SetGlobalFloat(OceanTimeId, Time);
+            Shader.SetGlobalFloat("_SLABridgeTime", Time);
             WaterDisturbances.Upload();
             Shader.SetGlobalVector(RegionId, Region.HasValue ? new Vector4(Region.Value.min.x, Region.Value.min.z, Region.Value.max.x, Region.Value.max.z) : new Vector4(-1e7f, -1e7f, 1e7f, 1e7f));
         }
@@ -135,6 +153,7 @@ namespace SLA.Water
         public float HeightAt(float x, float z, float t)
         {
             if (Region.HasValue && !InRegion(x, z)) return NoWater;
+            if (Stylized) return SeaLevel + SwellHeight(_swell, x, z, t) + SwellHeight(_cross, x, z, t);
             float px = x, pz = z;
             Vector3 d = Vector3.zero;
             for (int i = 0; i < 3; i++)
@@ -142,7 +161,7 @@ namespace SLA.Water
                 d = Displacement(px, pz, t);
                 px = x - d.x; pz = z - d.z;
             }
-            return SeaLevel + d.y + WaterDisturbances.Height(x, z);
+            return SeaLevel + d.y + SwellHeight(_swell, x, z, t) + SwellHeight(_cross, x, z, t) + WaterDisturbances.Height(x, z);
         }
 
         public bool IsUnderwater(Vector3 p) => p.y < SurfaceAt(p);
@@ -178,7 +197,7 @@ namespace SLA.Water
             const float snap = 16f;
             Vector3 c = cam.transform.position;
             var pos = new Vector3(Mathf.Floor(c.x / snap) * snap, SeaLevel, Mathf.Floor(c.z / snap) * snap);
-            Graphics.RenderMesh(new RenderParams(SurfaceMaterial)
+            Graphics.RenderMesh(new RenderParams(Stylized ? StylizedMaterial : SurfaceMaterial)
             {
                 camera = cam,
                 worldBounds = new Bounds(pos, new Vector3(Extent * 2f, 20f, Extent * 2f)),
@@ -208,6 +227,12 @@ namespace SLA.Water
             var m = new Mesh { name = "OceanGrid", indexFormat = IndexFormat.UInt32 };
             m.SetVertices(verts);
             m.SetUVs(0, stitch);
+            var normals = new Vector3[verts.Count];
+            var tangents = new Vector4[verts.Count];
+            System.Array.Fill(normals, Vector3.up);
+            System.Array.Fill(tangents, new Vector4(1, 0, 0, -1));
+            m.normals = normals;
+            m.tangents = tangents;
             m.SetIndices(idx, MeshTopology.Triangles, 0);
             m.bounds = new Bounds(Vector3.zero, new Vector3(Extent * 2f, 20f, Extent * 2f));
             m.hideFlags = HideFlags.DontSave;

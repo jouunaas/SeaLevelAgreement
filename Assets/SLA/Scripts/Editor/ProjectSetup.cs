@@ -51,6 +51,7 @@ namespace SLA.EditorTools
         {
             Folder(Settings); Folder(Res); Folder("Assets/SLA/Scenes");
             Fonts();
+            LocalOceanSetup.Install();
 
             // ---- runtime materials (loaded from Resources; instanced at runtime, never written at runtime) ----
             var ocean = SaveMaterial("SLA/OceanSurface", Res + "/OceanSurface.mat");

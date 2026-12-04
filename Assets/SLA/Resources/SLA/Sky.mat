@@ -30,6 +30,7 @@ Material:
     - _CloudSpeed: 0.004
     - _Cover: 0.34
     - _Exposure: 1.15
+    - _OpenOcean: 0
     - _Overcast: 0
     - _SunIntensity: 22
     - _SunSize: 0.004

@@ -1,0 +1,35 @@
+PASS host: new_business
+PASS host: starter_affordable
+PASS host: advanced_purchase_locked
+PASS host: departure_locked_before_tutorial
+PASS host: hardware_terminal_open
+PASS host: delivery_Table Delivered
+PASS host: pickup_Table at (-1.77, 0.44, 0.35) looking at nothing
+PASS host: place_Table at (-0.82, 0.47, -1.76) prompt 'MOVE WORK TABLE'
+PASS host: can_place_table_in_future_cooling_space
+PASS host: delivery_Laptop Delivered
+PASS host: pickup_Laptop at (-1.10, 0.56, 0.96) looking at nothing
+PASS host: laptop_on_table MOVE WORK TABLE
+PASS host: opened_laptop
+PASS host: second_subscriber_waiting
+PASS host: empty_prompt_strike_1
+PASS host: empty_prompt_strike_2
+PASS host: empty_prompt_strike_3
+PASS host: three_strikes_cancel
+PASS host: different_applicant_after_cancellation
+PASS host: subscriber_waiting
+PASS host: laptop_rendering
+PASS host: first_manual_payout
+PASS host: open_departure_terminal
+PASS host: open_ocean_arrival
+PASS host: starter_setup_preserved
+PASS host: preview_at_sea
+PASS host: raft_rides_swell bow -0.35 to 0.33 m relative to mean deck, peak tilt 3.20 degrees
+PASS host: idle_feet_ride_deck maximum deck-relative movement 0.000 m
+PASS host: higher_deck_jump rise 0.69 m
+PASS host: startup_ladder
+PASS host: ladder_steps_off_without_snap largest move 0.05 m
+PASS host: ladder_remount
+PASS host: jump_releases_ladder
+PASS host: swimmer_at_surface eye 0.60 m, sea 0.00 m
+INFO startup took 81 s

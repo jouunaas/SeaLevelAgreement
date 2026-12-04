@@ -1,0 +1,21 @@
+INFO test marine role host speed 1 name minec
+CHECK PASS preview_player
+INFO preview fixture: open ocean with an installed desktop PC and nearby salvage
+CHECK PASS stylized_water_material
+CHECK PASS fish_animation_imported 18 animated swimmers
+CHECK PASS shark_pass
+INFO event Toast player 0 a 0 '+2 PLANKS' at t 2.0
+CHECK PASS salvage_pickup_0 aimed at nothing from (1.05, 0.24, 6.85),
+INFO event Toast player 0 a 0 '+1 TIER 3 GPU' at t 2.0
+CHECK PASS salvage_pickup_1 aimed at nothing from (1.05, 0.19, 6.85),
+INFO frame barrel_inspect: t 2.1 sea 0.000 flt Gone float 0.45 money 50 primed False air 0 flow 0.00 cooling 0.00 heat 0.00 rack1 31.0C state 0 contract -1 work 0.0 head Resting/-1 payout 4.0 banner '' | pump pitch 44.0 Hz, roughness 0.30, splutter 0.0 Hz, gain 0.22 | hose1 off
+CHECK PASS barrel_open
+CHECK PASS barrel_deposit
+INFO frame barrel_storage: t 2.2 sea 0.000 flt Gone float 0.45 money 50 primed False air 0 flow 0.00 cooling 0.00 heat 0.00 rack1 31.0C state 0 contract -1 work 0.0 head Resting/-1 payout 4.0 banner '' | pump pitch 44.0 Hz, roughness 0.30, splutter 0.0 Hz, gain 0.22 | hose1 off
+CHECK PASS barrel_withdraw
+INFO frame upgrade_pc: t 2.4 sea 0.000 flt Gone float 0.45 money 50 primed False air 0 flow 0.00 cooling 0.00 heat 0.00 rack1 31.0C state 0 contract -1 work 0.0 head Resting/-1 payout 4.0 banner '' | pump pitch 44.0 Hz, roughness 0.30, splutter 0.0 Hz, gain 0.22 | hose1 off
+CHECK PASS upgrade_pc_hover Hardware#1, UPGRADE PC · TIER 3 GPU, selected 5
+INFO event Toast player 0 a 0 'PC UPGRADED · TIER 3 GPU' at t 2.4
+CHECK PASS upgrade_pc_installed
+INFO frame upgraded_pc: t 2.4 sea 0.000 flt Gone float 0.45 money 50 primed False air 0 flow 0.00 cooling 0.00 heat 0.00 rack1 31.0C state 0 contract -1 work 0.0 head Resting/-1 payout 4.0 banner '' | pump pitch 44.0 Hz, roughness 0.30, splutter 0.0 Hz, gain 0.22 | hose1 off
+RESULT PASS

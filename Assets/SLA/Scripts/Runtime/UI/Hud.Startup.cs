@@ -60,16 +60,30 @@ namespace SLA.UI
             return "USE E ON THE DESKTOP PC TO CONNECT IT TO THE RACK. PRIME THE SEAWATER SYSTEM TO START AUTOMATING.";
         }
 
-        void SalvageStock()
+        void Barrel()
         {
-            var b = G.W.Startup;
-            if (!b.Enabled) return;
             float s = S;
-            var r = new Rect(20 * s, HudScreen.H - 68 * s, 245 * s, 48 * s);
-            LabUi.Panel(r, s, false, LabUi.PanelBg, LabUi.Line);
-            LabUi.Text(new Rect(r.x + 10 * s, r.y + 2 * s, r.width - 20 * s, 18 * s), "SALVAGE", 14 * s, LabUi.Gold);
-            LabUi.Text(new Rect(r.x + 10 * s, r.y + 19 * s, r.width - 20 * s, 25 * s),
-                $"PLANKS {b.Planks}   TAPE {b.Tape}   GPUS {b.Gpus}", 17 * s, LabUi.White);
+            var r = new Rect(HudScreen.W * .5f - 230*s, HudScreen.H * .5f - 238*s, 460*s, 476*s);
+            LabUi.Panel(r, s);
+            LabUi.Text(new Rect(r.x + 22*s, r.y + 12*s, 285*s, 38*s), "SALVAGE BARREL", 27*s, LabUi.White);
+            if (LabUi.Button(new Rect(r.xMax - 102*s, r.y + 15*s, 82*s, 32*s),
+                "CLOSE", 16*s, s, LabUi.Line, LabUi.PanelBg, textC: LabUi.White)) G.BarrelOpen = false;
+            for (byte kind = SalvageInventory.Planks; kind < SalvageInventory.FirstGpu + SalvageInventory.GpuTiers; kind++)
+            {
+                float y = r.y + (61 + (kind - 1) * 47)*s;
+                int count = SalvageInventory.Stock(G.W, kind);
+                PencilHud.Item(new Rect(r.x + 20*s, y, 42*s, 42*s), SalvageInventory.HotbarOffset + kind);
+                LabUi.Text(new Rect(r.x + 74*s, y, 255*s, 42*s), $"{SalvageInventory.Name(kind)}  ×{count}", 19*s, LabUi.White);
+                if (LabUi.Button(new Rect(r.xMax - 112*s, y + 4*s, 90*s, 34*s),
+                    "TAKE", 16*s, s, LabUi.Line, LabUi.PanelBg, count > 0, LabUi.White))
+                    G.Act(new MAct { Verb = Verb.TakeSalvage, A = kind });
+            }
+            var selected = SalvageInventory.Stack(G.W, G.Me);
+            string label = selected.Kind > 0 ? $"STORE {SalvageInventory.Name(selected.Kind)} ×{selected.Count}" : "SELECT SALVAGE IN THE HOTBAR TO STORE IT";
+            if (LabUi.Button(new Rect(r.x + 22*s, r.yMax - 59*s, r.width - 44*s, 39*s),
+                label, 17*s, s, LabUi.Line, LabUi.PanelBg, selected.Kind > 0, LabUi.White))
+                G.Act(new MAct { Verb = Verb.StoreSalvage });
+            Hotbar();
         }
 
         void Laptop()
@@ -134,7 +148,7 @@ namespace SLA.UI
                         LabUi.Text(status, $"RENDERING  ·  {Mathf.CeilToInt(job.Seconds)}s", 20 * s, LabUi.Gold);
                         status.y += 38 * s;
                         status.height = 15 * s;
-                        LabUi.Segments(status, 18, 1f - job.Seconds / (G.T.renderSeconds / Startup.GpuSpeed(G.T, w)), LabUi.Green, s);
+                        LabUi.Segments(status, 18, 1f - job.Seconds / G.T.renderSeconds, LabUi.Green, s);
                     }
                     else
                         LabUi.Text(status, job.State == PromptState.Cancelled ? "SUBSCRIPTION CANCELLED" :

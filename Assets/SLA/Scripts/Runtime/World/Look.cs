@@ -109,7 +109,7 @@ namespace SLA.World
         static readonly int Underwater = Shader.PropertyToID("_ThalUnderwater"), NearSurface = Shader.PropertyToID("_ThalNearSurface"),
             Extinction = Shader.PropertyToID("_ThalWaterExtinction"), CausticI = Shader.PropertyToID("_ThalCausticIntensity"),
             CausticS = Shader.PropertyToID("_ThalCausticScale"), SunDir = Shader.PropertyToID("_ThalSunDir"), SunColor = Shader.PropertyToID("_ThalSunColor"),
-            Overcast = Shader.PropertyToID("_ThalOvercast"), HullMin = Shader.PropertyToID("_ThalHullMin");
+            Overcast = Shader.PropertyToID("_ThalOvercast");
 
         /// <summary>Harbour water: about 3x the open-ocean extinction of Thalassophobia's OpenWater profile, so the basin reads
         /// teal and the bed fades out within a few metres (the brief: deep teal water).</summary>
@@ -188,6 +188,8 @@ namespace SLA.World
             Ocean = oceanGo.AddComponent<Ocean>();
             var mat = Resources.Load<Material>("SLA/OceanSurface");
             Ocean.SurfaceMaterial = mat ? new Material(mat) : null;
+            Ocean.StylizedMaterial = Resources.Load<Material>("SLA/StylizedOcean");
+            Shader.SetGlobalVector("_SLASeaMist", Vector4.zero);
             Ocean.SeaLevel = startLevel;
             // sheltered harbour: light air over a short fetch, a trace of swell through the entrance (Thalassophobia's open
             // sea used 60 km fetch and 0.15 swell: ~0.6 m chop at the dock, measured by Tools/sla.sh probe-ocean)
@@ -223,7 +225,6 @@ namespace SLA.World
             Shader.SetGlobalVector(SunDir, -Sun.transform.forward);
             Shader.SetGlobalVector(SunColor, (Vector4)(Sun.color * Sun.intensity));
             Shader.SetGlobalFloat(Overcast, 0f);
-            Shader.SetGlobalVector(HullMin, Vector4.zero);
             var cam = Camera.main;
             UnderwaterTint = cam && Ocean ? Mathf.Clamp01((SeaLevel - cam.transform.position.y) * 4f) : 0f;
         }

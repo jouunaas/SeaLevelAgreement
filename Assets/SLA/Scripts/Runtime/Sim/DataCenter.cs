@@ -99,6 +99,8 @@ namespace SLA.Sim
             if (crate.Holder == player && crate.Mount == slot && crate.State is ItemState.Held or ItemState.Stowed) return IntakeCrate;
             for (int i = 0; i < w.Hardware.Length; i++)
                 if (w.Hardware[i].State == HardwareState.Held && w.Hardware[i].Holder == player && w.Hardware[i].HotbarSlot == slot) return i;
+            var salvage = SalvageInventory.Stack(w, player, slot);
+            if (salvage.Kind != 0) return SalvageInventory.HotbarOffset + salvage.Kind;
             return -1;
         }
 

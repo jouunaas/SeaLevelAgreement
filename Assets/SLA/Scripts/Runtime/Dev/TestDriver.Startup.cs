@@ -92,6 +92,7 @@ namespace SLA.Dev
                 HardwarePosition(HardwareKind.Laptop) == laptopBefore && G.W.Money == G.T.manualPay &&
                 G.W.Subscribers == 1)) yield break;
             Shot("open_ocean_arrival", true);
+            if (Args.Has("-slaSeaFrames")) yield return SeaFrames();
 
             yield return WaitFor(() => (P.Flags & PFlags.Grounded) != 0, 2);
             float takeoff = P.transform.position.y;
@@ -134,6 +135,52 @@ namespace SLA.Dev
             Check("swimmer_at_surface", (P.Flags & PFlags.Swimming) != 0 && P.EyePos.y >= G.W.Sea + .04f,
                 $"eye {P.EyePos.y:0.00} m, sea {G.W.Sea:0.00} m");
             Shot("swimmer_surface", true);
+        }
+
+        IEnumerator SeaFrames()
+        {
+            yield return WaitFor(() => G.Playing && G.H.AtSea && P && G.ArrivalFade == 0, 10);
+            if (!Check("preview_at_sea", G.Playing && G.H.AtSea && P)) yield break;
+            P.Scripted = true;
+            float yaw = P.Yaw, pitch = P.Pitch;
+            P.Yaw = 32; P.Pitch = 6;
+            yield return new WaitForSecondsRealtime(1.2f);
+            UI.HudRecorder.Save(P.Cam, "ocean_deck", () => G.Hud.Draw(), 1920, 1080);
+
+            var cam = new GameObject("Raft waterline preview").AddComponent<Camera>();
+            cam.CopyFrom(P.Cam); cam.enabled = false;
+            World.Look.I.ConfigureCamera(cam);
+            cam.fieldOfView = 42;
+            cam.transform.position = new Vector3(12.5f, 1.65f, -7.5f);
+            cam.transform.LookAt(new Vector3(0, .45f, .35f));
+            bool high = false, low = false;
+            float min = float.MaxValue, max = float.MinValue, maxTilt = 0;
+            Vector3 standing = G.H.Float.InverseTransformPoint(P.transform.position);
+            float feetTravel = 0;
+            int frame = 0;
+            float nextFrame = Time.realtimeSinceStartup;
+            float stop = Time.realtimeSinceStartup + 18;
+            while (Time.realtimeSinceStartup < stop && !(high && low && frame >= 64))
+            {
+                float bow = G.H.Float.TransformPoint(Vector3.forward * G.L.FloatHalfZ).y - G.W.FloatY;
+                min = Mathf.Min(bow, min); max = Mathf.Max(bow, max);
+                maxTilt = Mathf.Max(maxTilt, Vector3.Angle(G.H.Float.up, Vector3.up));
+                if (!high && bow > .14f) { Capture.Shot(cam, "raft_rising"); high = true; }
+                if (!low && bow < -.14f) { Capture.Shot(cam, "raft_falling"); low = true; }
+                feetTravel = Mathf.Max(feetTravel, Vector3.Distance(standing, G.H.Float.InverseTransformPoint(P.transform.position)));
+                if (frame < 64 && Time.realtimeSinceStartup >= nextFrame)
+                {
+                    Log($"INFO motion frame {frame} at {Time.realtimeSinceStartup:F3}");
+                    Capture.Shot(cam, $"swell_{frame++:D3}", 768, 432);
+                    nextFrame += .1f;
+                }
+                yield return null;
+            }
+            Check("raft_rides_swell", high && low && maxTilt > .5f,
+                $"bow {min:F2} to {max:F2} m relative to mean deck, peak tilt {maxTilt:F2} degrees");
+            Check("idle_feet_ride_deck", feetTravel < .14f, $"maximum deck-relative movement {feetTravel:F3} m");
+            Destroy(cam.gameObject);
+            P.Yaw = yaw; P.Pitch = pitch;
         }
     }
 }

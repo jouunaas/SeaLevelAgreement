@@ -48,6 +48,8 @@ Shader "SLA/OceanSurface"
 
             CBUFFER_START(UnityPerMaterial)
                 float4 _ShallowColor, _DeepColor, _FoamColor;
+                float4 _SLASwell, _SLACrossSwell, _SLASeaMist, _SLAHull, _SLAWings;
+                float4x4 _SLAHullToLocal;
                 float _Clarity, _RefractionStrength, _DetailStrength, _Smoothness, _SunSpecular, _FoamBias, _FoamAmount, _SSS, _SSR;
             CBUFFER_END
 
@@ -60,6 +62,14 @@ Shader "SLA/OceanSurface"
                 float4 screenPos : TEXCOORD2;
                 float4 rest : TEXCOORD3;        // xy rest position, z height above sea level, w foam turbulence
             };
+
+            // Height and its two spatial derivatives for the long waves felt by the raft.
+            float3 Swell(float4 wave, float2 xz)
+            {
+                float sn, cs;
+                sincos(dot(wave.xy, xz) - wave.z * _ThalOceanTime, sn, cs);
+                return wave.w * float3(sn, cs * wave.xy);
+            }
 
             Varyings Vert(Attributes v)
             {
@@ -88,6 +98,8 @@ Shader "SLA/OceanSurface"
                 }
                 else d = ThalGerstner(world.xz, _ThalOceanTime, n);
                 d.y += ThalDisturbHeight(world.xz);   // creatures, the boat and divers breaking the surface
+                float2 displaced = world.xz + d.xz * fade;
+                d.y += Swell(_SLASwell, displaced).x + Swell(_SLACrossSwell, displaced).x;
                 o.rest = float4(world.xz, d.y, turb);
                 world += d * fade;
                 o.normalWS = normalize(lerp(float3(0, 1, 0), n, fade));
@@ -160,18 +172,22 @@ Shader "SLA/OceanSurface"
                 return n;
             }
 
-            float4x4 _ThalHullWorldToLocal;
-            float4 _ThalHullMin, _ThalHullMax;   // boat-local box; Min.w = 1 when a boat is present
             float4 _ThalWaterRegion;   // xMin, zMin, xMax, zMax: water only inside (the lobby pool)
 
             half4 Frag(Varyings i) : SV_Target
             {
                 if (any(i.positionWS.xz < _ThalWaterRegion.xy) || any(i.positionWS.xz > _ThalWaterRegion.zw)) discard;
                 // No water inside the boat: waves and wakes must not wash over the deck or show through the cabin floor.
-                if (_ThalHullMin.w > 0.5)
+                float hullContact = 0;
+                if (_SLAHull.w > 0.5)
                 {
-                    float3 hl = mul(_ThalHullWorldToLocal, float4(i.positionWS, 1)).xyz;
-                    if (all(hl > _ThalHullMin.xyz) && all(hl < _ThalHullMax.xyz)) discard;
+                    float3 hl = mul(_SLAHullToLocal, float4(i.positionWS, 1)).xyz;
+                    float edge = length(max(abs(hl.xz) - _SLAHull.xy, 0));
+                    hullContact = (1 - smoothstep(.015, .24, edge)) * smoothstep(-_SLAHull.z - .04, -_SLAHull.z + .07, hl.y);
+                    bool hull = abs(hl.x) < _SLAHull.x && abs(hl.z) < _SLAHull.y;
+                    // Extension decks sit on two separate buoyancy tanks. Keep water visible in the gap below each deck.
+                    bool wing = hl.x > -_SLAWings.x && hl.x < _SLAWings.y && abs(hl.z) < _SLAWings.z;
+                    if ((hull && hl.y > -_SLAHull.z) || (wing && hl.y > -.10)) discard;
                 }
                 // Pixels whose near-plane point is under the water belong to the underwater pass (which draws the
                 // surface from below); while bobbing at the surface this is decided per pixel (the waterline).
@@ -199,6 +215,8 @@ Shader "SLA/OceanSurface"
                     variance = variance * (1 - far) + far * 0.02;
                 }
                 else N = i.normalWS;
+                float3 swell = Swell(_SLASwell, i.positionWS.xz) + Swell(_SLACrossSwell, i.positionWS.xz);
+                N = normalize(N - float3(swell.y, 0, swell.z) * N.y * saturate(1 - (dist - 250) / 650));
                 // Disturbance slopes (rings, mounds) on top of the waves, near the camera only.
                 float dfoam = 0;
                 if (_ThalDisturbCount > 0 && dist < 150)
@@ -271,9 +289,14 @@ Shader "SLA/OceanSurface"
                 // turquoise rather than as a navy wall from the waterline (AAA ocean; Subnautica 2 surface shots).
                 float sss = (backlit * 0.9 + 0.35) * (height * height * 0.75 + 0.15) * (0.5 + facing) * _SSS * saturate(1 - dist / 450);
                 float3 water = below * T + body * (1 - T);
+                water += float3(.006, .055, .043) * (1 - T) * saturate(_SLASeaMist.z * 5) * shadow;
                 water += _ShallowColor.rgb * (sun.color * shadow * lightAmt + ambientSky * 0.3) * sss * 0.55;
 
                 float3 c = lerp(water, reflection, fresnel) + specular;
+                // A broken ribbon of sky light along the wind-facing upper shoulder of a swell.
+                float shoulder = smoothstep(.055, .20, swell.x) * smoothstep(.002, .037, -swell.y);
+                float ripple = smoothstep(.01, .11, -N.x + N.z * .35);
+                c += float3(.075, .14, .14) * shoulder * ripple * shadow * saturate(1 - dist / 170);
 
                 // ---- foam
                 float t = _ThalOceanTime;
@@ -294,14 +317,20 @@ Shader "SLA/OceanSurface"
                 float detail = saturate(1 - dist / 150);
                 // Near: patches where the noise clears the coverage threshold; far: the average coverage.
                 float foam = lerp(coverage * 0.5, smoothstep(1 - coverage, 1 - coverage + 0.25, pattern), detail);
+                foam = max(foam, hullContact * smoothstep(.38, .69, pattern) * .78);
                 float3 foamLit = _FoamColor.rgb * (sun.color * shadow * (saturate(dot(N, L)) * 0.7 + 0.3) + ambientSky * 0.8);
                 c = lerp(c, foamLit, foam);
 
                 // ---- distance: melt into the sky's horizon so the grid edge never shows
                 float3 haze = GlossyEnvironmentReflection(normalize(float3(-V.x, 0.03, -V.z)), 0.5, 1);
                 // Aerial perspective: the far sea takes on the sky near the horizon (no dark band, no seam).
-                c = lerp(c, haze, saturate((dist - 450) / 2600) * 0.85);
-                c = MixFog(c, ComputeFogFactor(i.positionCS.z));
+                c = lerp(c, haze, saturate((dist - 450) / 2600) * 0.85 * step(_SLASeaMist.z, 0));
+                if (_SLASeaMist.z > 0)
+                {
+                    float mist = _SLASeaMist.z * (1 - exp(-max(0, dist - _SLASeaMist.x) / max(1, _SLASeaMist.y)));
+                    c = lerp(c, unity_FogColor.rgb, mist);
+                }
+                else c = MixFog(c, ComputeFogFactor(TransformWorldToHClip(i.positionWS).z));
                 return half4(c, 1);
             }
             ENDHLSL

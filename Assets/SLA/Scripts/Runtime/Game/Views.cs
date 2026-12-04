@@ -257,9 +257,7 @@ namespace SLA.Game
                 UpdateMachines(W, dt);
                 return;
             }
-            H.Float.position = new Vector3(0, W.FloatY, 0);
-            if (!H.AtSea) HarbourBuilder.PoseGangway(H, W.FloatY);
-            if (Look.I) Look.I.SeaLevel = W.Sea;
+            if (!H.AtSea) HarbourBuilder.PoseGangway(H, H.Float.position.y);
             UpdateAvatars(W, dt);
             UpdateItems(W, dt);
             UpdateHoses(W, dt);
@@ -313,6 +311,12 @@ namespace SLA.Game
                     pos.y += (h - W.Sea) * 0.9f;
                     var n = Vector3.Cross(new Vector3(0, hz - h, 0.4f), new Vector3(0.4f, hx - h, 0)).normalized;
                     rot = Quaternion.FromToRotation(Vector3.up, n) * rot;
+                }
+                if (it.State == ItemState.Latched && it.Mount == 0 ||
+                    it.State == ItemState.Resting && G.L.OnFloatRect(pos) && Mathf.Abs(pos.y - W.FloatY) < .6f)
+                {
+                    pos = H.Float.TransformPoint(pos - Vector3.up * W.FloatY);
+                    rot = H.Float.rotation * rot;
                 }
                 t.SetPositionAndRotation(pos, rot);
             }

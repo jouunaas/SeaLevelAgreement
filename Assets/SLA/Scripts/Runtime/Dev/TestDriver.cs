@@ -45,6 +45,8 @@ namespace SLA.Dev
                 ("tour", _) => Slice(),     // the capture tour is the slice bot: arrival, first dry intake, salvage payoff, finale
                 ("datacenter", _) => DataCenterPlay(),
                 ("startup", _) => StartupPlay(),
+                ("marine", _) => MarinePreview(),
+                ("seaframes", _) => SeaFrames(),
                 ("bench", _) => Bench(),
                 ("coop", "host") => CoopHost(),
                 ("coop", "guest") => CoopGuest(),
