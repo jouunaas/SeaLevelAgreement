@@ -37,8 +37,11 @@ Orange salvage floats drift across the water past the north ladder. Collect plan
 with E. Each side expansion costs four
 planks and two tape. Use E on a yellow bracket at the rail to build a section of usable deck.
 At sea the raft lifts, pitches and rolls on gentle crossing swells. Standing crew and deck equipment ride with it.
+Small patches of foam spread a short way from the hull as waves meet it.
 White mist starts at 75 m beneath scattered clouds, with a distinct sky and water line. Schools of fish swim near
-the raft, and an occasional shark passes through offshore waters.
+the raft, and an occasional shark passes through offshore waters. Hold **Ctrl** while swimming to dip below
+the surface, and release it to float back up. Nearby fish stay in focus underwater while distant shapes fade
+into blue-green haze. Water runs off the camera for a moment when you surface.
 Planks, tape and recovered GPUs occupy hotbar slots. The shared deck barrel stores all three. Deck expansion and
 hull repair draw from the barrel and the acting player's hotbar. Floating GPUs come in five tiers. Select a better
 GPU and click the desktop PC to install it and improve public request throughput. Superseded cards return to

@@ -1,5 +1,18 @@
 # Sea Level Agreement: handoff
 
+## Hull contact and underwater light
+
+The raft and its surface reflections follow the same crossing swell. Small broken ripples spread out from
+the pontoon as it meets each wave. The offshore material has stronger depth attenuation and subdued caustics.
+Hold **Ctrl** while swimming to see nearby fish in focus and distant objects in teal haze. Bright light from
+above blooms and drops run down the lens for 2.4 seconds after resurfacing.
+
+The hidden Windows `water-lens` and `seaframes` runs passed ten checks. Over the 6.4-second fixed-camera
+capture the bow moved from −0.31 to +0.28 m and the peak deck angle was 2.24°. The standing player's maximum
+deck-relative motion rounded to 0.000 m. Matching captures with foam enabled and disabled showed its hull-local extent.
+[Raft motion](evidence/hull-water/raft-motion.mp4) · [Hull contact](evidence/hull-water/hull_contact.png) ·
+[Underwater light](evidence/hull-water/underwater_light.png) · [Fish through the surface](evidence/hull-water/fish_through_surface.png)
+
 ## Open-ocean start and live joins
 
 **Start Game** starts a host session on the open-ocean raft. The title backdrop and the opening tutorial use the raft

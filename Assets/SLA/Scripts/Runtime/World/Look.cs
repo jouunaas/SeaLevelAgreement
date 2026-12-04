@@ -8,7 +8,7 @@ namespace SLA.World
     /// <summary>
     /// The harbour's light and water: sun, sky, fog, ambient, the post volume, and the Thalassophobia ocean with the
     /// handful of globals its surface shader reads that Thalassophobia's UnderwaterPresentation used to set (the stub).
-    /// The camera stays above the water by design (life vests); <see cref="UnderwaterTint"/> is the safety net.
+    /// Camera effects follow the moving waterline through WaterLens.
     /// Values: Docs/ART_UI_TOOLING.md "Lighting". Build once at boot; <see cref="SeaLevel"/> follows the shared simulation.
     /// </summary>
     public sealed class Look : MonoBehaviour
@@ -20,7 +20,6 @@ namespace SLA.World
         public VolumeProfile Profile { get; private set; }
         /// <summary>The visible mean water level (world Y). The renderer follows the simulation through this.</summary>
         public float SeaLevel { get => Ocean ? Ocean.SeaLevel : 0; set { if (Ocean) Ocean.SeaLevel = value; Shader.SetGlobalFloat(SeaLevelId, value); } }
-        public static float UnderwaterTint;   // 0..1, the HUD draws a teal veil when the eye dips (should be rare)
 
         [System.Serializable]
         public sealed class PostSettings
@@ -225,8 +224,6 @@ namespace SLA.World
             Shader.SetGlobalVector(SunDir, -Sun.transform.forward);
             Shader.SetGlobalVector(SunColor, (Vector4)(Sun.color * Sun.intensity));
             Shader.SetGlobalFloat(Overcast, 0f);
-            var cam = Camera.main;
-            UnderwaterTint = cam && Ocean ? Mathf.Clamp01((SeaLevel - cam.transform.position.y) * 4f) : 0f;
         }
     }
 

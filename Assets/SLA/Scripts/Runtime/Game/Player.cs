@@ -17,6 +17,7 @@ namespace SLA.Game
         {
             public Vector2 Move, Look;
             public bool Run, Jump, Use, UseDown, Alt, AltDown, Drop, Throw, Ping, Winch, Leave, PlaceClick;
+            public bool Dive;
             public byte HotbarKey;
             public byte KitKey;
             public float Hoist;
@@ -83,6 +84,7 @@ namespace SLA.Game
             cc.height = 1.8f; cc.radius = 0.3f; cc.center = new Vector3(0, 0.9f, 0); cc.stepOffset = 0.4f; cc.slopeLimit = 50f; cc.skinWidth = 0.04f;
             p._cc = cc;
             var cam = new GameObject("Eye").AddComponent<Camera>();
+            cam.gameObject.AddComponent<Water.WaterLens>();
             cam.transform.SetParent(go.transform, false);
             cam.transform.localPosition = new Vector3(0, Eye, 0);
             cam.tag = "MainCamera";
@@ -110,6 +112,7 @@ namespace SLA.Game
 
         public void Teleport(Vector3 feet, float yaw)
         {
+            Cam.GetComponent<Water.WaterLens>().Clear();
             _cc.enabled = false; transform.position = feet; _cc.enabled = true;
             Yaw = yaw; Pitch = 8f; _vel = Vector3.zero; _onLadder = false; _winchT = -1;
             _ladder = null;
@@ -192,6 +195,7 @@ namespace SLA.Game
                 if (Cursor.lockState == CursorLockMode.Locked)
                     p.Look = new Vector2(Input.GetAxisRaw("Mouse X"), Input.GetAxisRaw("Mouse Y")) * 2.0f * Settings.Sensitivity;
                 p.Run = Input.GetKey(KeyCode.LeftShift);
+                p.Dive = Input.GetKey(KeyCode.LeftControl) || Input.GetKey(KeyCode.RightControl);
                 p.Jump = Input.GetKeyDown(KeyCode.Space);
                 p.Use = Input.GetKey(KeyCode.E); p.UseDown = Input.GetKeyDown(KeyCode.E);
                 p.Alt = Input.GetKey(KeyCode.Q); p.AltDown = Input.GetKeyDown(KeyCode.Q);
@@ -312,11 +316,11 @@ namespace SLA.Game
             }
 
             float surface = Look.I && Look.I.Ocean ? Look.I.Ocean.HeightAt(p.x, p.z) : sea;
-            float swimFeet = surface + VestEye - Eye;
             _swimming = p.y < sea - .82f || (_swimming && !_cc.isGrounded && p.y < sea - .48f);
             if (_swimming)
             {
                 Flags |= PFlags.Swimming;
+                float swimFeet = surface + (i.Dive ? -G.T.diveEyeDepth : VestEye) - Eye;
                 float vy = Mathf.Clamp((swimFeet - p.y) * 8f, -2.2f, 4f);
                 var h = wish * Swim * (i.Run ? 1.35f : 1f);
                 _vel = new Vector3(Mathf.Lerp(_vel.x, h.x, dt * 4f), vy, Mathf.Lerp(_vel.z, h.z, dt * 4f));
@@ -513,6 +517,8 @@ namespace SLA.Game
                 else if (In.Throw) G.Act(new MAct { Verb = Verb.Throw, V = G.HeldPose(held), W = _vel + Cam.transform.forward * 6.5f + Vector3.up * 1.5f });
             }
             if (_onLadder) Hint = "W / S CLIMB   SPACE LET GO";
+            else if ((Flags & PFlags.Swimming) != 0 && Hint == null)
+                Hint = In.Dive ? "RELEASE CTRL TO SURFACE" : "HOLD CTRL TO DIP UNDER";
             else if (Hint == null)
                 Hint = SelectedTool switch
                 {

@@ -26,6 +26,19 @@ MonoBehaviour:
     BlurQuality: 0
     Falloff: 100
     SampleCount: -1
+--- !u!114 &-2741674707291719171
+MonoBehaviour:
+  m_ObjectHideFlags: 1
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f187a6217550db5449d69d3cfa2ae7e5, type: 3}
+  m_Name: Water lens
+  m_EditorClassIdentifier: Assembly-CSharp::SLA.Water.WaterLensFeature
+  m_Active: 1
 --- !u!114 &11400000
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -52,7 +65,8 @@ MonoBehaviour:
     probeVolumeBlendStatesCS: {fileID: 0}
   m_RendererFeatures:
   - {fileID: -4789465352375421538}
-  m_RendererFeatureMap: 9e359f3fa36688bd
+  - {fileID: -2741674707291719171}
+  m_RendererFeatureMap: 9e359f3fa36688bdfd393436619df3d9
   postProcessData: {fileID: 11400000, guid: 41439944d30ece34e96484bdb6645b55, type: 2}
   m_AssetVersion: 3
   m_PrepassLayerMask:

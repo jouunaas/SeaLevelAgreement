@@ -79,7 +79,6 @@ namespace SLA.UI
             if (!G.Playing) { Title(); return; }
             if (G.W.Racks == null) { Joining(); return; }
             if (G.PostTuning && !G.FinaleCamera) { PostPreview(); return; }
-            if (SLA.World.Look.UnderwaterTint > 0.01f) LabUi.Box(new Rect(0, 0, HudScreen.W, HudScreen.H), new Color(0.05f, 0.25f, 0.27f, SLA.World.Look.UnderwaterTint * 0.6f));
             if (Hidden) return;
             if (G.RepairOpen) { RepairGame(); DrawRaidHit(); return; }
             if (G.FinaleCamera) { Finale(); return; }

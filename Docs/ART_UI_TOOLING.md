@@ -44,8 +44,11 @@ Late-morning sun from behind the arrival view's left shoulder: Euler (38, 28, 0)
 shadows (2048, 2 cascades, 80 m). Trilight ambient sky (0.56, 0.67, 0.80), equator (0.46, 0.50, 0.52), ground
 (0.22, 0.20, 0.17). The noon sky uses cloud cover 0.34 at the dock and 0.47 offshore. The harbour uses light
 exponential fog (0.66, 0.76, 0.83), 0.0011. Offshore mist starts at 75 m and the white veil on the water tops
-out at 15%. Teal water meets a cool blue sky at a distinct horizon. Stylized Water 3 supplies the offshore surface
-patterns, foam and refraction when its local materials are available.
+out at 9%. Blue-green water meets a cool blue sky at a distinct horizon. Stylized Water 3 uses depth attenuation,
+muted caustics and gentle refraction to show fish near the surface. Soft sky reflections are strongest at grazing angles.
+Near the hull, broken arcs of pale foam spread and fade. Underwater, nearby silhouettes stay crisp, distant
+shapes fade into teal and bright overhead light blooms. A few translucent drops run down the lens
+and fade over 2.4 seconds after resurfacing.
 SSAO 0.9 at 0.35 m. Post: Neutral tonemapping, +0.25 exposure, contrast 10, saturation 14, warm white balance (+6),
 a little bloom (lamps, the steam's lit edge), vignette 0.2. SMAA.
 

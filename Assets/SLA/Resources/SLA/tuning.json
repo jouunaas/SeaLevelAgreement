@@ -1,5 +1,5 @@
 {
-  "oceanLook": { "swellHeight": 0.22, "swellLength": 34, "swellHeading": 58, "crossHeight": 0.085, "crossLength": 19, "crossHeading": -38, "mistStart": 75, "mistRange": 260, "mistOpacity": 0.15, "sharkInterval": 165 },
+  "oceanLook": { "swellHeight": 0.22, "swellLength": 34, "swellHeading": 58, "crossHeight": 0.085, "crossLength": 19, "crossHeading": -38, "mistStart": 75, "mistRange": 260, "mistOpacity": 0.09, "diveEyeDepth": 0.85, "sharkInterval": 165 },
   "comment": "Sea Level Agreement tuning. Read by the game (SLA.Sim.Tuning) and by Tools/pacing.py. Change numbers here, re-run pacing, then play.",
   "startMoney": 50,
   "startSeaLevel": 0.0,

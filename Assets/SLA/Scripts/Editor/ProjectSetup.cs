@@ -109,6 +109,13 @@ namespace SLA.EditorTools
                 f.ApplyModifiedPropertiesWithoutUndo();
             }
             else if (ssaoType == null) Debug.LogWarning("[SLA] URP SSAO feature not found");
+            if (!renderer.rendererFeatures.Any(feature => feature is Water.WaterLensFeature))
+            {
+                var lens = ScriptableObject.CreateInstance<Water.WaterLensFeature>();
+                lens.name = "Water lens";
+                AssetDatabase.AddObjectToAsset(lens, renderer);
+                renderer.rendererFeatures.Add(lens);
+            }
             var r = new SerializedObject(renderer);
             var map = r.FindProperty("m_RendererFeatureMap");
             map.ClearArray();

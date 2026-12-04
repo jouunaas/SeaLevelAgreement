@@ -12,6 +12,7 @@ namespace SLA.Sim
         public int startMoney; public float startSeaLevel;
         public Vector4 oceanSwell, oceanCrossSwell;
         public float mistStart, mistRange, mistOpacity;
+        public float diveEyeDepth;
         public float sharkInterval, gpuTierStep;
         public float[][] basin;
         public float litresPerCooling, pumpStarterRated, pumpHeavyRated, primeHoldSeconds, airLossSeconds, flowCurveExponent;
@@ -68,7 +69,8 @@ namespace SLA.Sim
             t.oceanCrossSwell = Wave(ocean.F("crossLength", 19), ocean.F("crossHeight", .085f), ocean.F("crossHeading", -38));
             t.mistStart = ocean.F("mistStart", 75);
             t.mistRange = ocean.F("mistRange", 260);
-            t.mistOpacity = ocean.F("mistOpacity", .24f);
+            t.mistOpacity = ocean.F("mistOpacity", .09f);
+            t.diveEyeDepth = ocean.F("diveEyeDepth", .85f);
             t.sharkInterval = Mathf.Max(55, ocean.F("sharkInterval", 165));
             var service = j.Obj("publicService");
             t.deliveryWaitSeconds = Mathf.Max(0, j.F("deliveryWaitSeconds", 20));

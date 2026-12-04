@@ -36,8 +36,10 @@ namespace SLA.World
             look.Ocean.Stylized = atSea && look.Ocean.StylizedMaterial && look.Ocean.StylizedMaterial.shader.isSupported;
             if (RenderSettings.skybox)
             {
+                bool skyChanged = RenderSettings.skybox.GetFloat("_OpenOcean") != (atSea ? 1f : 0f);
                 RenderSettings.skybox.SetFloat("_Cover", atSea ? .47f : .34f);
                 RenderSettings.skybox.SetFloat("_OpenOcean", atSea ? 1f : 0f);
+                if (skyChanged) DynamicGI.UpdateEnvironment();
             }
             RenderSettings.fogColor = atSea ? Color.white : new Color(.66f, .76f, .83f);
             RenderSettings.fogMode = atSea ? FogMode.Linear : FogMode.Exponential;

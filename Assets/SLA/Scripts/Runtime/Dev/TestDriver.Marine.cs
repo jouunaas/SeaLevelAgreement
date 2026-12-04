@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Linq;
 using SLA.Game;
 using SLA.Net;
 using SLA.Sim;
@@ -9,6 +10,87 @@ namespace SLA.Dev
 {
     public sealed partial class TestDriver
     {
+        IEnumerator WaterLensPreview()
+        {
+            yield return WaitFor(() => G.Playing && G.H.AtSea && P, 10);
+            if (!Check("water_camera_ready", G.H.AtSea && P)) yield break;
+            P.Scripted = true;
+            var camera = new GameObject("Water lens preview").AddComponent<Camera>();
+            camera.CopyFrom(P.Cam);
+            camera.enabled = false;
+            World.Look.I.ConfigureCamera(camera);
+            var lens = camera.gameObject.AddComponent<Water.WaterLens>();
+            var ocean = World.Look.I.Ocean;
+            camera.transform.position = new Vector3(6.7f, 2.4f, -5.8f);
+            camera.transform.LookAt(new Vector3(2.9f, .05f, -1.7f));
+            Capture.Shot(camera, "hull_contact");
+            var hull = Shader.GetGlobalVector("_SLABridgeHull");
+            Shader.SetGlobalVector("_SLABridgeHull", new Vector4(hull.x, hull.y, hull.z, 0));
+            Capture.Shot(camera, "without_hull_foam");
+            Shader.SetGlobalVector("_SLABridgeHull", hull);
+            var fish = G.GetComponentsInChildren<Transform>()
+                .Where(t => t.name.EndsWith("swimmer") && t.position.z > 6.8f)
+                .OrderBy(t => t.position.y)
+                .FirstOrDefault();
+            if (Check("fish_available", fish))
+            {
+                camera.transform.position = fish.position + new Vector3(.15f, 3.15f, 1.7f);
+                camera.transform.LookAt(fish.position);
+                Capture.Shot(camera, "fish_through_surface");
+            }
+
+            var xz = new Vector3(5.3f, 0, 3.4f);
+            camera.transform.rotation = Quaternion.LookRotation(new Vector3(1, -.06f, -.30f));
+            camera.transform.position = xz + Vector3.up * (ocean.HeightAt(xz.x, xz.z) + 1.45f);
+            Capture.Shot(camera, "sky_reflection");
+            var material = ocean.StylizedMaterial;
+            if (material)
+            {
+                float reflection = material.GetFloat("_ReflectionStrength");
+                material.SetFloat("_ReflectionStrength", 0);
+                Capture.Shot(camera, "without_sky_reflection");
+                material.SetFloat("_ReflectionStrength", reflection);
+            }
+            if (fish)
+            {
+                camera.transform.position = fish.position + new Vector3(2.35f, -.94f, 1.65f);
+                camera.transform.LookAt(fish.position);
+            }
+            else
+            {
+                camera.transform.rotation = Quaternion.LookRotation(new Vector3(-1, .18f, .20f));
+                camera.transform.position = xz + Vector3.up * (ocean.HeightAt(xz.x, xz.z) - 1.5f);
+            }
+            yield return WaitFor(() => lens.Immersion > .75f, 2f);
+            Check("submerged_scattering", lens.Immersion > .75f);
+            Capture.Shot(camera, "underwater_light");
+            lens.enabled = false;
+            Capture.Shot(camera, "underwater_unfiltered");
+            lens.enabled = true;
+            camera.transform.rotation = Quaternion.LookRotation(new Vector3(-1, .02f, .20f));
+            camera.transform.position = xz + Vector3.up * (ocean.HeightAt(xz.x, xz.z) + 1.45f);
+            yield return new WaitForSecondsRealtime(.42f);
+            Check("surface_drips", lens.Immersion < .01f && lens.DropAge < 1f && lens.Active);
+            Capture.Shot(camera, "surface_droplets");
+            lens.enabled = false;
+            Capture.Shot(camera, "surface_without_droplets");
+            lens.enabled = true;
+            yield return new WaitForSecondsRealtime(2.4f);
+            Check("lens_clears", !lens.Active);
+            Capture.Shot(camera, "clear_lens");
+            Destroy(camera.gameObject);
+
+            var waterline = ocean.HeightAt(xz.x, xz.z);
+            P.Teleport(xz + Vector3.up * (waterline + Player.VestEye - Player.Eye), 270);
+            P.In = new Player.Pad { Dive = true };
+            var playerLens = P.Cam.GetComponent<Water.WaterLens>();
+            yield return WaitFor(() => playerLens.Immersion > .75f, 3f);
+            Check("player_can_dip_under", playerLens.Immersion > .75f && (P.Flags & PFlags.Swimming) != 0);
+            P.In = default;
+            yield return WaitFor(() => playerLens.DropAge < 1f && playerLens.Immersion < .05f, 3f);
+            Check("player_surfacing_wets_lens", playerLens.DropAge < 1f && playerLens.Immersion < .05f);
+        }
+
         IEnumerator MarinePreview()
         {
             yield return WaitFor(() => G.Playing && P, 10);

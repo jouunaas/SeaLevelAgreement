@@ -31,6 +31,7 @@ Shader "SLA/Sky"
             #pragma fragment Frag
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+            #include "Assets/SLA/Shaders/OceanSwell.hlsl"
 
             CBUFFER_START(UnityPerMaterial)
                 float4 _SunColor, _Ground;
@@ -180,7 +181,15 @@ Shader "SLA/Sky"
                     col = lerp(col, _Ground.rgb * (sky.b + 0.2), saturate(-d.y * 8));   // below the horizon: dim sea tint
                 float3 clearHorizon = float3(.46, .74, .82);
                 col = lerp(col, clearHorizon, _OpenOcean * (1 - smoothstep(.005, .21, d.y)));
-                if (_OpenOcean > .5 && d.y < -.02) col = lerp(col, float3(.025, .24, .28), smoothstep(.02, .22, -d.y));
+                if (_OpenOcean > .5)
+                {
+                    float3 eye = GetCameraPositionWS();
+                    float depth = _SLABridgeSeaLevel + SLAOceanHeight(eye.xz) - eye.y;
+                    float submerged = smoothstep(.04, .20, depth);
+                    float3 deep = lerp(float3(.025, .24, .28), float3(.028, .29, .34), submerged);
+                    float veil = lerp(smoothstep(.02, .22, -d.y), 1 - smoothstep(.04, .23, d.y), submerged);
+                    col = lerp(col, deep / _Exposure, veil);
+                }
                 return half4(col * _Exposure, 1);
             }
             ENDHLSL

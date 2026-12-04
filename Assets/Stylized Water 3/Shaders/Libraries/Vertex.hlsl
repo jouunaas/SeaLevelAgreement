@@ -156,7 +156,7 @@ Varyings LitPassVertex(Attributes input)
 
 	output.screenPos = ComputeScreenPos(output.positionCS);
 	
-	output.normalWS = float4(normalInput.normalWS, positionWS.x);
+	output.normalWS = float4(SLAOceanNormal(normalInput.normalWS, positionWS.xz), positionWS.x);
 #if REQUIRES_TANGENT_TO_WORLD
 	output.tangent = float4(normalInput.tangentWS, positionWS.y);
 	output.bitangent = float4(normalInput.bitangentWS, positionWS.z);

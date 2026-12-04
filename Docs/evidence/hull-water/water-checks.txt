@@ -1,0 +1,9 @@
+INFO test water-lens role host speed 1 name minec
+CHECK PASS water_camera_ready
+CHECK PASS fish_available
+CHECK PASS submerged_scattering
+CHECK PASS surface_drips
+CHECK PASS lens_clears
+CHECK PASS player_can_dip_under
+CHECK PASS player_surfacing_wets_lens
+RESULT PASS

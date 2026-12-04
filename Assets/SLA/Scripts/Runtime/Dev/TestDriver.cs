@@ -48,6 +48,7 @@ namespace SLA.Dev
                 ("startup-coop", "guest") => StartupGuest(),
                 ("startup-coop", _) => StartupPlay(),
                 ("marine", _) => MarinePreview(),
+                ("water-lens", _) => WaterLensPreview(),
                 ("seaframes", _) => SeaFrames(),
                 ("bench", _) => Bench(),
                 ("coop", "host") => CoopHost(),

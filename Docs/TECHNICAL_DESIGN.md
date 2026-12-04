@@ -90,6 +90,13 @@ With Stylized Water 3 installed, the offshore material draws the same swell as t
 clips the hull in its fragment pass. The private repository includes the patched 3.3.4 shader and configured
 material. Project setup regenerates the material and can reapply the bridge after reimporting 3.3.4.
 
+The offshore shader shades a broken foam ripple within 1.55 m of the pontoon. It samples the swell velocity at
+the nearest point on the hull at the time the ripple was emitted, so the foam follows the same clock as the deck.
+The player camera's `WaterLens` samples the moving waterline and starts a short runoff animation on surfacing.
+`WaterLensFeature` reads scene color and depth before post processing. Underwater it attenuates light by the
+distance to geometry or the overhead surface, adds directional scattering and a halo around highlights.
+The effect runs only while submerged or during runoff and leaves the HUD sharp.
+
 Protocol `sla-11` carries salvage stacks, the shared barrel contents, the five-tier GPU state and the voyage start
 time. The host checks range, stock, slot availability and the installed GPU tier. Cargo returns to the barrel
 when a player disconnects or a save is loaded. Pre-barrel plank and tape stock become barrel stock and old GPU
