@@ -23,6 +23,11 @@ namespace SLA.Sim
         public Contract[] contracts;
         public ShopItem[] shop;
         public float deliveryWaitSeconds;
+        public float jetSkiDeliverySeconds, jetSkiTopSpeed, jetSkiReverseSpeed, jetSkiAcceleration, jetSkiTurnRate, jetSkiGrip, jetSkiDriftGrip;
+        public float raidGrace, raidCheckMin, raidCheckMax, raidChance, raidSpawnRange, raidAttackRange, raidBoatSpeed, raidAttackSeconds, raidShotSeconds;
+        public float raidRepairPeriod, raidRepairWindow;
+        public int raiderHealth, raidPlayerDamage, raidGearDamage, raidHullDamage, raidFlareDamage, raidRifleDamage, raidFlarePack, raidBandagePack,
+            raidLootRounds, raidHeal, raidPcCost, raidRackCost, raidRepairPlanks, raidRepairTape, raidHullPatch;
         public float promptSeconds, renderSeconds, nextPromptSeconds, firstDriftSeconds, driftMinSeconds, driftMaxSeconds, driftSpeed, gpuSpeedPerUnit;
         public int manualPay, planksPerPickup, planksPerDeck, tapePerDeck, maxGpus;
 
@@ -50,6 +55,24 @@ namespace SLA.Sim
             var b = j.Arr("basin");
             var service = j.Obj("publicService");
             t.deliveryWaitSeconds = Mathf.Max(0, j.F("deliveryWaitSeconds", 20));
+            var ski = j.Obj("jetSki");
+            t.jetSkiDeliverySeconds = Mathf.Max(.1f, ski.F("deliverySeconds", 4.2f));
+            t.jetSkiTopSpeed = ski.F("topSpeed", 14f);
+            t.jetSkiReverseSpeed = ski.F("reverseSpeed", 3.4f);
+            t.jetSkiAcceleration = ski.F("acceleration", 5.2f);
+            t.jetSkiTurnRate = ski.F("turnRate", 76f);
+            t.jetSkiGrip = ski.F("grip", 3.2f);
+            t.jetSkiDriftGrip = ski.F("driftGrip", 1.15f);
+            var raid = j.Obj("raid");
+            t.raidGrace = raid.F("grace", 95); t.raidCheckMin = raid.F("checkMin", 55); t.raidCheckMax = raid.F("checkMax", 85);
+            t.raidChance = raid.F("chance", .16f); t.raidSpawnRange = raid.F("spawnRange", 78); t.raidAttackRange = raid.F("attackRange", 15);
+            t.raidBoatSpeed = raid.F("boatSpeed", 6); t.raidAttackSeconds = raid.F("attackSeconds", 31); t.raidShotSeconds = raid.F("shotSeconds", 2.45f);
+            t.raiderHealth = raid.I("raiderHealth", 65); t.raidPlayerDamage = raid.I("playerDamage", 22); t.raidGearDamage = raid.I("gearDamage", 28);
+            t.raidHullDamage = raid.I("hullDamage", 11); t.raidFlareDamage = raid.I("flareDamage", 40); t.raidRifleDamage = raid.I("rifleDamage", 36);
+            t.raidFlarePack = raid.I("flarePack", 4); t.raidBandagePack = raid.I("bandagePack", 2); t.raidLootRounds = raid.I("lootRounds", 14);
+            t.raidHeal = raid.I("heal", 45); t.raidPcCost = raid.I("pcCost", 40); t.raidRackCost = raid.I("rackCost", 65);
+            t.raidRepairPlanks = raid.I("repairPlanks", 2); t.raidRepairTape = raid.I("repairTape", 1); t.raidHullPatch = raid.I("hullPatch", 45);
+            t.raidRepairPeriod = Mathf.Max(.2f, raid.F("repairPeriod", 1.65f)); t.raidRepairWindow = raid.F("repairWindow", .11f);
             var start = j.Obj("startup");
             t.promptSeconds = start.F("promptSeconds", 75);
             t.renderSeconds = start.F("renderSeconds", 9);

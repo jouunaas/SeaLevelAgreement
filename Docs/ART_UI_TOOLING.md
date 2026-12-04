@@ -123,6 +123,9 @@ out, so the library now relies on construction winding.
 | Rack | 6k | Gauge, Light | a tiny server cabinet with two fan grilles (`Fan_*` children), a TEMP dial, a status lamp |
 | CoolingTower | 6k | Steam, Fan | squat corrugated tower, top fan (`Fan_Top` child), inlet pipes |
 | HotWaterFish | 3.2k | none | pale belly, dull teal fins, no collider. Floats in the cooling outflow |
+| JetSki | 4k | Seat, Jet | amber cowl, cream hull, dark saddle, and turning handlebars |
+| RaidLaunch | 3k | none | slate launch with red stripe, flag, and two founder stand-ins |
+| RaidRifle, RaidFlare, RaidWrench, RaidBandage | 1k each | none | handheld and floating raid props |
 | Terminal | 4k | Screen | a chunky CRT console on a post with an orange key |
 | Bracket | 1k | Seat | a hoop bracket with a latch (used high and low) |
 | FloatIntake | 5k | Grip, HoseOut, WaterIn | yellow donut float with a blue hose collar and a strainer below |

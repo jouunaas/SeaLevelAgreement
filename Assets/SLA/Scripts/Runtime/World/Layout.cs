@@ -8,7 +8,7 @@ namespace SLA.World
     {
         public float FloatHalfX, FloatHalfZ, DeckStart, DeckGrounded, FloatThickness;
         public Vector2[] Pilings; public float PilingTop, PilingRadius;
-        public Vector2 DockLadder, LowBracket, DronePad;
+        public Vector2 DockLadder, LowBracket, DronePad, JetSkiMooring;
         public Vector2 DriftStart, DriftEnd;
         public float ExpansionWidth, ExpansionHalfLength;
         public float QuayFaceZ, QuayTop, QuayMinX, QuayMaxX, QuayBackZ;
@@ -51,6 +51,7 @@ namespace SLA.World
             var re = j.Arr("reels"); l.Reels = new Vector2[re.Count]; for (int i = 0; i < re.Count; i++) l.Reels[i] = V2(re[i]);
             var d = (Dictionary<string, object>)j;
             l.DockLadder = V2(d["dockLadder"]); l.LowBracket = V2(d["lowBracket"]); l.DronePad = V2(d["dronePad"]);
+            l.JetSkiMooring = d.TryGetValue("jetSkiMooring", out var mooring) ? V2(mooring) : new Vector2(l.FloatHalfX + 1.5f, -3.65f);
             var lane = j.Arr("driftLane"); l.DriftStart = V2(lane[0]); l.DriftEnd = V2(lane[1]);
             var expansion = j.Obj("deckExpansion"); l.ExpansionWidth = expansion.F("width"); l.ExpansionHalfLength = expansion.F("halfLength");
             l.Tower = V2(d["tower"]); l.Pump = V2(d["pump"]); l.PumpPad = V2(d["pumpPad"]); l.Terminal = V2(d["terminal"]);

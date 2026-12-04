@@ -17,6 +17,7 @@ namespace SLA.Game
             public Vector2 Move, Look;
             public bool Run, Jump, Use, UseDown, Alt, AltDown, Drop, Throw, Ping, Winch, Leave, PlaceClick;
             public byte HotbarKey;
+            public byte KitKey;
             public float Hoist;
             public bool Badge;        // held: present the badge (B)
             public int Emote;         // 1-4 pressed this frame (keys 1-4), 0 none
@@ -43,6 +44,8 @@ namespace SLA.Game
         public Vector3 AimPoint;
         public float WinchHeld;               // 0..1 progress of the HOLD R recovery
         public bool Winching => _winchT >= 0;
+        public RaidTool SelectedTool { get; private set; }
+        public bool RaidRecovery;
 
         CharacterController _cc;
         Vector3 _vel;
@@ -53,6 +56,12 @@ namespace SLA.Game
         short _placementTurns;
         float _winchT = -1; Vector3 _winchFrom, _winchTo;
         double _nextHold, _nextOwn, _pingUntil;
+        bool _wasRiding;
+        float _skiMount, _lastSkiYaw;
+        Vector3 _skiMountFrom;
+        double _nextSkiInput;
+        Vector2 _sentSkiInput;
+        bool _sentDrift;
         static readonly RaycastHit[] Hits = new RaycastHit[24];
         static readonly Collider[] Overlap = new Collider[8];
 
@@ -115,33 +124,48 @@ namespace SLA.Game
                 Yaw = Mathf.Repeat(Yaw + In.Look.x, 360f);
                 Pitch = Mathf.Clamp(Pitch - In.Look.y, -85f, 85f);
             }
+            bool riding = JetSki.Riding(G.W, G.Me);
+            if (RaidRecovery && !riding)
+            {
+                RaidRecovery = false;
+                _wasRiding = false;
+                Cam.transform.localPosition = Vector3.up * Eye;
+                Teleport(G.SpawnPoint(), Yaw);
+            }
+            if (riding) RideJetSki(locked ? default : In, dt);
+            else if (_wasRiding) HopOffJetSki();
             Cam.transform.localRotation = Quaternion.Euler(Pitch, 0, 0);
             transform.rotation = Quaternion.Euler(0, Yaw, 0);
 
-            if (Winching) StepWinch(dt);
+            if (riding) Flags = PFlags.None;
+            else if (Winching) StepWinch(dt);
             else if (crane) { Flags = PFlags.Crane | PFlags.Grounded; Gravityonly(dt); CraneControls(); }
             else Move(locked ? default : In, dt);
-            if (!locked && !crane && !Winching) RecoverWithWinch(dt);
+            if (!locked && !crane && !Winching && !riding) RecoverWithWinch(dt);
 
             if (In.Emote >= 1 && In.Emote <= 4) Emote = (byte)(In.Emote - 1);
             // carrying anything (an item or data-center hardware), climbing, swimming, the crane and the winch put the badge away.
             // Flagged BEFORE Interact: an act sent from there makes the host read this avatar's state at once (SlaGame.OnAct),
             // and a scan from a host or solo player must already show the badge out.
-            Presenting = In.Badge && !locked && !crane && !Winching && G.HeldBy(G.Me) < 0 && (G.W.Hardware == null || DataCenter.Held(G.W, G.Me) < 0)
+            Presenting = In.Badge && !locked && !crane && !Winching && !riding && SelectedTool == RaidTool.None &&
+                         G.HeldBy(G.Me) < 0 && (G.W.Hardware == null || DataCenter.Held(G.W, G.Me) < 0)
                          && (Flags & (PFlags.Swimming | PFlags.Climbing)) == 0;
             if (Presenting) Flags |= PFlags.Badge;
 
-            if (!locked && !crane && !Winching) Interact();
+            if (!locked && !crane && !Winching && !riding) Interact();
             else
             {
                 G.DataViews.HidePreview();
-                Target = null; Prompt = null; PromptFill = -1; Hint = crane ? "A/D SLEW   W/S BOOM   R/F HOOK   E HOOK ON/OFF   Q LEAVE" : null;
+                Target = null; Prompt = PromptKey = PromptKey2 = null; PromptFill = -1;
+                Hint = riding ? $"{G.W.JetSki.Velocity.magnitude * 3.6f:0} KM/H   W GO   S BRAKE / REVERSE   A/D STEER   SHIFT DRIFT   E / SPACE HOP OFF" :
+                    crane ? "A/D SLEW   W/S BOOM   R/F HOOK   E HOOK ON/OFF   Q LEAVE" : null;
             }
             if (!Presenting || Target == null || Target.Kind != Interactable.K.Terminal) _scanHeld = 0;
             if (Scripted)
             {
                 In.UseDown = In.AltDown = In.Drop = In.Throw = In.Ping = In.Jump = In.Leave = In.PlaceClick = false;
                 In.HotbarKey = 0;
+                In.KitKey = 0;
                 In.Emote = 0;
             }
             if (Time.unscaledTimeAsDouble < _pingUntil) Flags |= PFlags.Pointing;
@@ -172,6 +196,8 @@ namespace SLA.Game
                     else if (i <= 4) p.Emote = i;
                 }
                 p.Throw = Input.GetMouseButtonDown(1);
+                for (int i = 1; i <= 4; i++)
+                    if (Input.GetKeyDown(KeyCode.Alpha5 + i)) p.KitKey = (byte)i;
                 p.Ping = Input.GetKeyDown(KeyCode.F) || Input.GetMouseButtonDown(2);
                 p.Winch = Input.GetKey(KeyCode.R);
                 p.Hoist = (Input.GetKey(KeyCode.R) ? 1 : 0) - (Input.GetKey(KeyCode.F) ? 1 : 0);
@@ -182,6 +208,61 @@ namespace SLA.Game
         }
 
         // ================================================================ movement
+
+        void RideJetSki(Pad input, float dt)
+        {
+            var ski = G.W.JetSki;
+            var hull = G.JetSkiPose;
+            if (!_wasRiding)
+            {
+                if (_onLadder) LeaveLadder();
+                _swimming = false;
+                WinchHeld = 0;
+                _skiMount = 0;
+                _skiMountFrom = transform.position;
+                _cc.enabled = false;
+                _vel = Vector3.zero;
+                _nextSkiInput = 0;
+                _pingUntil = 0;
+            }
+            else Yaw += Mathf.DeltaAngle(_lastSkiYaw, ski.Yaw);
+
+            _skiMount = Mathf.MoveTowards(_skiMount, 1, dt / .22f);
+            if (!_wasRiding || _skiMount < 1f)
+                Yaw = Mathf.LerpAngle(Yaw, ski.Yaw, 1f - Mathf.Exp(-dt * 13f));
+            _wasRiding = true;
+            _lastSkiYaw = ski.Yaw;
+            transform.position = Vector3.Lerp(_skiMountFrom, JetSkiView.RiderFeet(hull), Mathf.SmoothStep(0, 1, _skiMount));
+            Cam.transform.localPosition = Vector3.up * (Eye - _skiMount * .30f);
+
+            if (input.UseDown || input.Jump)
+            {
+                G.Act(new MAct { Verb = Verb.JetSkiLeave });
+                return;
+            }
+
+            double now = Time.unscaledTimeAsDouble;
+            bool changed = input.Move != _sentSkiInput || input.Run != _sentDrift;
+            if (!changed && (input.Move == Vector2.zero || now < _nextSkiInput)) return;
+            _sentSkiInput = input.Move;
+            _sentDrift = input.Run;
+            _nextSkiInput = now + .05;
+            G.Act(new MAct { Verb = Verb.JetSkiDrive, A = (short)(input.Run ? 1 : 0), V = new Vector3(input.Move.x, 0, input.Move.y) });
+        }
+
+        void HopOffJetSki()
+        {
+            _wasRiding = false;
+            var ski = G.W.JetSki;
+            var normal = JetSki.Right(ski.Yaw);
+            if (Vector2.Dot(ski.Position, normal) < 0) normal = -normal;
+            var side = new Vector3(normal.x, 0, normal.y);
+            transform.position = JetSkiView.RiderFeet(G.JetSkiPose) + side * .99f;
+            Cam.transform.localPosition = Vector3.up * Eye;
+            _cc.enabled = true;
+            _vel = side * 3.2f + Vector3.up * (JumpSpeed * .78f) +
+                new Vector3(ski.Velocity.x, 0, ski.Velocity.y) * .14f;
+        }
 
         Ladder FindLadder()
         {
@@ -349,12 +430,28 @@ namespace SLA.Game
         void Interact()
         {
             Target = null; Prompt = null; PromptKey = null; PromptKey2 = null; PromptFill = -1; Hint = null;
-            if (In.HotbarKey > 0) G.Act(new MAct { Verb = Verb.HardwareSelect, A = In.HotbarKey });
+            if (In.HotbarKey > 0)
+            {
+                SelectedTool = RaidTool.None;
+                G.Act(new MAct { Verb = Verb.HardwareSelect, A = In.HotbarKey });
+            }
+            int held = G.HeldBy(G.Me);
+            int hardware = DataCenter.Held(G.W, G.Me);
+            if (!Raid.Owned(G.W, SelectedTool) || held >= 0 || hardware >= 0) SelectedTool = RaidTool.None;
+            if (In.KitKey > 0 && Raid.Owned(G.W, (RaidTool)In.KitKey))
+            {
+                if (held >= 0 || hardware >= 0) G.Toast("FREE YOUR HANDS FIRST");
+                else SelectedTool = SelectedTool == (RaidTool)In.KitKey ? RaidTool.None : (RaidTool)In.KitKey;
+            }
+            if (In.PlaceClick && SelectedTool is RaidTool.Flare or RaidTool.Bandage or RaidTool.Rifle)
+            {
+                Session.SendOwn(Wire);
+                G.Act(new MAct { Verb = Verb.RaidUseTool, A = (short)SelectedTool });
+            }
             var ray = new Ray(Cam.transform.position, Cam.transform.forward);
             int n = Physics.RaycastNonAlloc(ray, Hits, 14f, ~0, QueryTriggerInteraction.Collide);
             System.Array.Sort(Hits, 0, n, HitCmp);
             AimPoint = ray.GetPoint(14f);
-            int held = G.HeldBy(G.Me);
             for (int k = 0; k < n; k++)
             {
                 var h = Hits[k];
@@ -371,6 +468,12 @@ namespace SLA.Game
                     AimPoint = h.point;
                     break;
                 }
+                if (!it.isActiveAndEnabled)
+                {
+                    if (h.collider.isTrigger) continue;
+                    AimPoint = h.point;
+                    break;
+                }
                 if (it.Kind == Interactable.K.Item && (it.Index == held ||
                     G.W.Items[it.Index].State is ItemState.Gone or ItemState.Stowed)) continue;
                 if (h.distance > Reach(it.Kind)) continue;
@@ -378,8 +481,8 @@ namespace SLA.Game
                 break;
             }
             var W = G.W;
-            int hardware = DataCenter.Held(W, G.Me);
-            bool useTarget = Target && (CanPickUp(Target, hardware, W) || Target.Kind is Interactable.K.Drift or Interactable.K.Ladder);
+            hardware = DataCenter.Held(W, G.Me);
+            bool useTarget = Target && (CanPickUp(Target, hardware, W) || Target.Kind is Interactable.K.Drift or Interactable.K.Ladder or Interactable.K.JetSki);
             if (hardware >= 0 && !_onLadder && !useTarget) PlaceHardware((HardwareKind)hardware, ray);
             else
             {
@@ -396,6 +499,14 @@ namespace SLA.Game
                 else if (In.Throw) G.Act(new MAct { Verb = Verb.Throw, V = G.HeldPose(held), W = _vel + Cam.transform.forward * 6.5f + Vector3.up * 1.5f });
             }
             if (_onLadder) Hint = "W / S CLIMB   SPACE LET GO";
+            else if (Hint == null)
+                Hint = SelectedTool switch
+                {
+                    RaidTool.Flare => $"LMB FIRE FLARE   {W.Raid.FlareRounds} LEFT",
+                    RaidTool.Rifle => $"LMB FIRE   {W.Raid.RifleRounds} ROUNDS",
+                    RaidTool.Bandage => $"LMB BANDAGE SELF   {W.Raid.Bandages} LEFT",
+                    _ => null,
+                };
             if (In.Ping) { _pingUntil = Time.unscaledTimeAsDouble + 1.2; G.Act(new MAct { Verb = Verb.Ping, V = AimPoint }); }
         }
 
@@ -568,6 +679,30 @@ namespace SLA.Game
                     }
                     break;
                 }
+                case Interactable.K.JetSki:
+                    if (W.JetSki.State != JetSkiState.Afloat) break;
+                    if (W.JetSki.Rider >= 0) { Prompt = "JET SKI IN USE"; break; }
+                    if (W.JetSki.Velocity.sqrMagnitude > 9f) { Prompt = "WAIT FOR THE JET SKI TO SLOW"; break; }
+                    if (held >= 0 || DataCenter.Held(W, G.Me) >= 0) { Prompt = "FREE YOUR HANDS TO BOARD"; break; }
+                    if (Vector3.Distance(EyePos, JetSki.BoardingPoint(W)) > JetSki.BoardingReach) { Prompt = "GET CLOSER TO THE SEAT"; break; }
+                    PromptKey = "E"; Prompt = "BOARD JET SKI";
+                    if (In.UseDown)
+                    {
+                        Session.SendOwn(Wire);
+                        G.Act(new MAct { Verb = Verb.JetSkiBoard });
+                    }
+                    break;
+                case Interactable.K.RaidLoot:
+                    PromptKey = "E"; Prompt = "SALVAGE RAIDER RIFLE";
+                    if (In.UseDown)
+                    {
+                        Session.SendOwn(Wire);
+                        G.Act(new MAct { Verb = Verb.RaidLoot, A = (short)t.Index });
+                    }
+                    break;
+                case Interactable.K.RaidHull:
+                    DescribeRaidRepair(RaidRepair.Hull);
+                    break;
                 case Interactable.K.Expansion:
                     PromptKey = "E";
                     Prompt = $"BUILD DECK   PLANKS {W.Startup.Planks}/{G.T.planksPerDeck}   TAPE {W.Startup.Tape}/{G.T.tapePerDeck}";
@@ -583,6 +718,12 @@ namespace SLA.Game
                     var item = W.Hardware[t.Index];
                     string name = DataCenter.Name(kind);
                     if (item.State is not (HardwareState.Delivered or HardwareState.Placed)) break;
+                    var repair = Raid.HardwareTarget(kind);
+                    if (item.State == HardwareState.Placed && Raid.Damage(W, repair) > 0)
+                    {
+                        DescribeRaidRepair(repair);
+                        break;
+                    }
                     if (kind == HardwareKind.Laptop && item.State == HardwareState.Placed)
                     {
                         PromptKey = "E";
@@ -592,7 +733,8 @@ namespace SLA.Game
                     }
                     if (kind == HardwareKind.Computer && item.State == HardwareState.Placed)
                     {
-                        Prompt = W.WorkstationLinked ? (DataCenter.Online(G.T, W) ? "WORKSTATION LINKED · PUBLIC SERVICE ONLINE" : "WORKSTATION LINKED · WAITING FOR COOLING")
+                        Prompt = W.WorkstationLinked ? (DataCenter.Online(G.T, W) ? "WORKSTATION LINKED · PUBLIC SERVICE ONLINE" :
+                            Raid.ServiceDisabled(W) ? "PUBLIC SERVICE OFFLINE · REPAIR RAID DAMAGE" : "WORKSTATION LINKED · WAITING FOR COOLING")
                             : W.Racks[1].Installed ? "CONNECT WORKSTATION TO THE SERVER RACK" : "FIT A SERVER MODULE IN THE RACK FIRST";
                         if (!W.WorkstationLinked && W.Racks[1].Installed)
                         {
@@ -624,6 +766,21 @@ namespace SLA.Game
                     break;
                 }
             }
+        }
+
+        void DescribeRaidRepair(RaidRepair repair)
+        {
+            int damage = Raid.Damage(G.W, repair);
+            if (damage == 0) return;
+            if (!G.W.Raid.Wrench) { Prompt = "BUY A WRENCH TO REPAIR " + Raid.Name(repair); return; }
+            if (SelectedTool != RaidTool.Wrench) { PromptKey = "6"; Prompt = "EQUIP WRENCH"; return; }
+            PromptKey = "E";
+            Prompt = repair == RaidRepair.Hull
+                ? $"PATCH HULL   {G.T.raidRepairPlanks} PLANKS / {G.T.raidRepairTape} TAPE"
+                : $"REPAIR {Raid.Name(repair)}   ${Raid.RepairCost(G.T, repair)}";
+            if (!In.UseDown) return;
+            Session.SendOwn(Wire);
+            G.Act(new MAct { Verb = Verb.RaidRepairStart, A = (short)repair });
         }
 
         public static string ItemName(int slot) => slot switch

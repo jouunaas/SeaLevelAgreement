@@ -328,6 +328,11 @@ def describe_startup(tuning):
     print(f"Manual requests to fund PC, cabinet and first server: {orders} at ${startup['manualPay']} each")
     print(f"Each request has {startup['promptSeconds']} s to type and a {startup['renderSeconds']} s base render")
     print(f"Each deck extension costs {startup['planksPerDeck']} planks and {startup['tapePerDeck']} tape")
+    ski = tuning["jetSki"]
+    print(f"Jet ski: ${shop['jetski']}, {ski['deliverySeconds']:g} s surfacing, {ski['topSpeed'] * 3.6:.0f} km/h top speed")
+    raid = tuning["raid"]
+    print(f"Raids: first roll {raid['grace']:g} s after the first server, {raid['chance']:.0%} per check")
+    print(f"Repairs: ${raid['pcCost']} PC, ${raid['rackCost']} rack, {raid['repairPlanks']} planks and {raid['repairTape']} tape per hull patch")
 
 
 if __name__ == "__main__":

@@ -22,6 +22,9 @@ namespace SLA.Audio
                 "clank" => Make(name, 0.9f, Clank),
                 "clank2" => Make(name, 0.6f, t => Clank(t * 1.4f) * 0.8f),
                 "splash" => Make(name, 1.1f, Splash),
+                "jetski" => Make(name, .8f, JetMotor),
+                "raid-shot" => Make(name, .31f, t => (N() * .70f + Mathf.Sin(t * 981f) * .26f) * Mathf.Exp(-t * 29f)),
+                "raid-flare" => Make(name, .48f, t => (N() * .54f + Mathf.Sin(t * (2110f - t * 225f)) * .24f) * Mathf.Exp(-t * 8f)),
                 "chime" => Make(name, 1.4f, Chime),
                 "click" => Make(name, 0.05f, t => Mathf.Sin(t * 2 * Mathf.PI * 1800) * Mathf.Exp(-t * 120) * 0.5f),
                 "cough" => Make(name, 0.9f, Cough),
@@ -59,6 +62,13 @@ namespace SLA.Audio
             return s * 0.45f;
         }
         static float _lp;
+        static float JetMotor(float t)
+        {
+            float pulse = t * Mathf.PI * 2f * 95f;
+            float ripple = .8f + .2f * Mathf.Sin(t * Mathf.PI * 2f * 20f);
+            return (Mathf.Sin(pulse) * .40f + Mathf.Sin(pulse * 2f) * .16f + Mathf.Sin(pulse * 5f) * .09f) * ripple;
+        }
+
         static float Splash(float t)
         {
             _lp += (N() - _lp) * (0.25f + 0.5f * Mathf.Exp(-t * 4));

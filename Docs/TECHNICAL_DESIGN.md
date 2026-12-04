@@ -91,7 +91,7 @@ waterline receding across the sloped bed through the whole −4 m sweep. The off
 
 ## Simulation (host only)
 
-New games use the shared startup state in wire protocol `sla-7`. It includes subscriber names, strikes, request
+New games use the shared startup state in wire protocol `sla-9`. It includes subscriber names, strikes, request
 text, identifiers and timers, resources, drifting items, and the two deck attachments. The host reads manually typed
 request templates and applicant names from the subscriber text files in StreamingAssets. It checks nearby laptop
 use and validates the typed prompt with case, punctuation, and extra whitespace normalized. Timers use real seconds.
@@ -101,6 +101,18 @@ gangway and workboat while keeping the existing raft and laptop business. Any cr
 returns to the raft. The open ocean holds the sea level steady while counting the water vaporized. The host installs
 cooling once the first server is fitted and the table and rack clear the equipment footprint. The legacy harbour
 contract loop remains available to older saves and its existing regression scenarios.
+
+The jet ski uses a separate host-owned state for its delivery timer, position, velocity, heading and rider.
+The host steps it at 30 Hz, with different drag along and across the hull. Drift lowers the lateral grip, and
+the hull slides along the raft edges and fitted extensions. Guests interpolate the snapshots. The local view
+follows the surface height and wave slope, draws a wake, and poses the driver with the hull. Saves retain the
+purchase and location. The seat clears on disconnect or continue.
+
+The host rolls for raids once a server is fitted at sea. It owns the boat phases, individual raiders, loot, crew damage,
+stock and repair session. Shots use the existing world cast for cover. Hull damage lowers freeboard, equipment damage
+reduces performance, and a failed component pauses public requests. The PC uses a timing challenge and the rack uses
+an ordered port sequence. Fees are charged at completion. Hull patches spend plank and tape stock immediately.
+Data and damage persist in the save. An active repair is released on disconnect or continue.
 
 Hardware is part of the host-owned `WorldWire` snapshot and save. The snapshot includes the order state, flight
 clock, owner, deck coordinates, rotation and public service counters. The first queued order starts the configurable
@@ -159,7 +171,7 @@ player only.
 Topology: one host (listen server), up to three guests, LAN or direct IP over **Telepathy (TCP 7788)**. No relay
 and no Steam lobby (a paper design only, see `GAME_DESIGN.md` Slice boundaries). Steam is used only to say who a
 player is (auth ticket, persona name, avatar; see [The founder](#the-founder-avatar-voice-identity-badge)). Wire
-protocol `sla-7` (Founder outfits, identity, voice and badge scans, the data centre hotbar, batched deliveries and the tutorial departure). The host's pause menu shows
+protocol `sla-9` (Founder outfits, identity, voice and badge scans, raft equipment, the ocean transition, jet ski state and raids). The host's pause menu shows
 what a friend types into JOIN (`Hud.LocalAddresses`): up to two IPv4 addresses of interfaces that are up, adapters
 with an IPv4 gateway first (Windows can list an unreachable Hyper-V "Default Switch" first), 169.254 skipped. Shown
 on screen only; never sent anywhere. The `coop` host checks it and saves `host_pause_invite.png`.

@@ -65,7 +65,7 @@ namespace SLA.Sim
             w.Startup.ManualCompleted > 0 && DataCenter.Placed(w, HardwareKind.Table) && DataCenter.Placed(w, HardwareKind.Laptop);
         public static bool Plant(in WorldWire w) => !w.Startup.Enabled || w.Racks[0].Installed;
         public static bool HasWing(in WorldWire w, int side) => (w.Startup.DeckWings & (1 << side)) != 0;
-        public static bool ShopVisible(in WorldWire w, string id) => w.Startup.Enabled
+        public static bool ShopVisible(in WorldWire w, string id) => id == JetSki.ShopId || Raid.Supply(id) ? AtSea(w) : w.Startup.Enabled
             ? AtSea(w) || id is "table" or "laptop"
             : id != "laptop";
         public static bool CanBuy(in WorldWire w, string id) => ShopVisible(w, id) &&
@@ -336,6 +336,12 @@ namespace SLA.Sim
             if (!Startup.AtSea(W) || Busy() || side is < 0 or > 1 || Startup.HasWing(W, side)) return;
             var at = Startup.WingLatch(L, W.FloatY, side);
             if (Vector3.Distance(Eye(p), at) > 2.8f) return;
+            byte wings = (byte)(W.Startup.DeckWings | 1 << side);
+            if (W.JetSki.State != JetSkiState.Unowned && !JetSki.Fits(L, wings, W.JetSki.Position, W.JetSki.Yaw))
+            {
+                RefuseOnce(p, "MOVE THE JET SKI OUT OF THE WAY");
+                return;
+            }
             if (W.Startup.Planks < T.planksPerDeck || W.Startup.Tape < T.tapePerDeck)
             {
                 RefuseOnce(p, $"NEEDS {T.planksPerDeck} PLANKS AND {T.tapePerDeck} DUCT TAPE");
@@ -343,7 +349,7 @@ namespace SLA.Sim
             }
             W.Startup.Planks -= T.planksPerDeck;
             W.Startup.Tape -= T.tapePerDeck;
-            W.Startup.DeckWings |= (byte)(1 << side);
+            W.Startup.DeckWings = wings;
             Ev(EventKind.Toast, p, 0, at, "NEW DECK SPACE READY");
         }
     }

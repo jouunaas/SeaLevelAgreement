@@ -1,5 +1,16 @@
 # Sea Level Agreement: handoff
 
+Open-ocean raids unlock after the first server is fitted. The main terminal sells the wrench, flare gun and
+bandages. Raiders damage the crew, hull, PC and rack. The PC uses a timing repair and the rack uses ordered ports.
+Use the wrench at the winch to patch the hull with salvage. Rifles drop in the water when raiders are downed.
+The [Blender preview](evidence/raids/forge.jpg) was reviewed, and the managed raid checks passed. Live combat
+and repair input still need a Unity playtest.
+
+The open-ocean terminal shop sells a $195 jet ski. The ski rises and bounces next to the raft before boarding opens.
+Use **E** to board, **W/S** to accelerate or brake and reverse, **A/D** to steer, **Shift** to drift and **E/Space** to hop off.
+The terminal can recall an unattended ski. The [Blender preview](evidence/jet-ski/forge.png) was reviewed.
+The C# checks passed for purchase, motion, rider ownership, collision and recovery. The in-game ride is pending.
+
 The harbour is the tutorial. After the first paid laptop request, use **Start Game** at the main terminal to take
 the same raft into open ocean. The desk, laptop, subscribers and earnings carry over. The voyage is saved and shared
 with the crew. Once at sea, expand the raft and upgrade the automatic AI service. The managed check passed 70
@@ -29,7 +40,7 @@ The hidden Unity startup playtest (`Tools/sla.sh startup`) and Unity prop checks
 with a voice-driven mouth (crew voice chat, push to talk on V), gaze and blinks, four expressions (Alt+1–4), colours and
 hats in a wardrobe on the title screen and in the pause menu, and a badge (HOLD B) that clocks you in at the
 terminal. Its own handoff, with controls, paths, tests, what is not verified and how to add a hat or a palette:
-**[FOUNDER.md](FOUNDER.md)**. Wire protocol `sla-7` supports the founder, hotbar, batched deliveries and tutorial departure.
+**[FOUNDER.md](FOUNDER.md)**. Wire protocol `sla-9` includes the shared raid, tool, damage and repair state.
 
 **2026-12-03, later: the Character Creator.** `Character Creator.cmd` opens the sauna game's Character Creator, ported
 and set up for the founder: its bones, weights (the Voxel Heat Diffuse plugin and the brush), the game's poses, a

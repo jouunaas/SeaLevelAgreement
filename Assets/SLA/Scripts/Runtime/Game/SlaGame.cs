@@ -31,8 +31,11 @@ namespace SLA.Game
         public float FinaleT;
         float _arrivalUntil;
         public float ArrivalFade => Mathf.Clamp01((_arrivalUntil - Time.unscaledTime) * 2f);
-        public bool UiOpen => TerminalOpen || LaptopOpen || Paused || PostTuning || ArrivalFade > .4f || (Hud && Hud.ResultShowing);
+        public bool RepairOpen => Raid.Repairing(W, Me);
+        public bool UiOpen => TerminalOpen || LaptopOpen || RepairOpen || Paused || PostTuning || ArrivalFade > .4f || (Hud && Hud.ResultShowing);
+        RaidView _raidView;
         public bool IsHostSide => Sim != null;
+        public Pose JetSkiPose => JetSkiView.HullPose(W, T, L, IsHostSide ? _acc : 0f);
         public float Speed = 1;
 
         const float StepDt = 1f / 30f;
@@ -61,6 +64,9 @@ namespace SLA.Game
             V.Build();
             DataViews = new GameObject("Data centre").AddComponent<DataCenterViews>();
             DataViews.Build(this);
+            new GameObject("Jet ski").AddComponent<JetSkiView>().Build(this);
+            _raidView = new GameObject("Raids").AddComponent<RaidView>();
+            _raidView.Build(this);
             Hud = gameObject.AddComponent<Hud>();
             Pump = PumpVoice.Attach(H.Pump);
             Ambience.Attach(gameObject);
@@ -244,11 +250,19 @@ namespace SLA.Game
             else if (_buf.Count > 0 && _buf.Sample(NetClock.RenderTime, out var s)) W = s;
             if (Startup.AtSea(W) && !H.AtSea) ArriveAtSea();
 
-            if (!Args.Automated && !FinaleCamera && !TerminalOpen && !LaptopOpen && !Hud.ResultShowing && Input.GetKeyDown(KeyCode.F8))
+            if (!Args.Automated && RepairOpen)
+            {
+                if (W.Raid.Repair == RaidRepair.Computer && Input.GetKeyDown(KeyCode.E)) TapRaidRepair();
+                if (W.Raid.Repair == RaidRepair.Rack)
+                    for (short port = 1; port <= 3; port++)
+                        if (Input.GetKeyDown(KeyCode.Alpha0 + port)) TapRaidRepair(port);
+            }
+            if (!Args.Automated && !FinaleCamera && !TerminalOpen && !LaptopOpen && !RepairOpen && !Hud.ResultShowing && Input.GetKeyDown(KeyCode.F8))
                 TogglePostTuning();
             if (!Args.Automated && Input.GetKeyDown(KeyCode.Escape))
             {
-                if (PostTuning) TogglePostTuning();
+                if (RepairOpen) Act(new MAct { Verb = Verb.RaidRepairCancel });
+                else if (PostTuning) TogglePostTuning();
                 else if (LaptopOpen) LaptopOpen = false;
                 else if (TerminalOpen) CloseTerminal();
                 else if (Hud.ResultShowing) Hud.DismissResult();
@@ -367,6 +381,24 @@ namespace SLA.Game
             }
             if (a.DeliveryFlight > 0 && b.DeliveryFlight >= a.DeliveryFlight)
                 w.DeliveryFlight = Mathf.Lerp(a.DeliveryFlight, b.DeliveryFlight, t);
+            if (a.JetSki.State == b.JetSki.State)
+            {
+                w.JetSki.Position = Vector2.Lerp(a.JetSki.Position, b.JetSki.Position, t);
+                w.JetSki.Velocity = Vector2.Lerp(a.JetSki.Velocity, b.JetSki.Velocity, t);
+                w.JetSki.Yaw = Mathf.LerpAngle(a.JetSki.Yaw, b.JetSki.Yaw, t);
+                w.JetSki.YawRate = Mathf.Lerp(a.JetSki.YawRate, b.JetSki.YawRate, t);
+                w.JetSki.Steering = Mathf.Lerp(a.JetSki.Steering, b.JetSki.Steering, t);
+                w.JetSki.DeliveryTime = Mathf.Lerp(a.JetSki.DeliveryTime, b.JetSki.DeliveryTime, t);
+            }
+            if (a.Raid.Phase == b.Raid.Phase && a.Raid.Phase != RaidPhase.Quiet)
+            {
+                w.Raid.Boat = Vector2.Lerp(a.Raid.Boat, b.Raid.Boat, t);
+                w.Raid.Yaw = Mathf.LerpAngle(a.Raid.Yaw, b.Raid.Yaw, t);
+                w.Raid.Seconds = Mathf.Lerp(a.Raid.Seconds, b.Raid.Seconds, t);
+            }
+            if (a.Raid.Repair == b.Raid.Repair && a.Raid.Repairer == b.Raid.Repairer &&
+                b.Raid.RepairClock >= a.Raid.RepairClock)
+                w.Raid.RepairClock = Mathf.Lerp(a.Raid.RepairClock, b.Raid.RepairClock, t);
             if (a.Startup.Drift != null && b.Startup.Drift != null && a.Startup.Drift.Length == b.Startup.Drift.Length)
             {
                 w.Startup.Drift = (DriftWire[])b.Startup.Drift.Clone();
@@ -426,6 +458,18 @@ namespace SLA.Game
                 case EventKind.DeliveryImpact: DataViews.Impact(e.Pos); Hud.Toast(e.Text, LabUi.Gold); Synth.Play("clank2", e.Pos, .65f); break;
                 case EventKind.PublicPrompt: Hud.PublicPrompt(e.Text); break;
                 case EventKind.SubscriberFailed: Hud.SubscriberFailed(e.Text, e.A); Synth.Play("fail", null, 0.3f); break;
+                case EventKind.RaidShot:
+                    _raidView.Shot(e);
+                    if (mine) Hud.RaidHit();
+                    break;
+                case EventKind.RaidRescue:
+                    if (mine && Player)
+                    {
+                        TerminalOpen = LaptopOpen = Paused = PostTuning = false;
+                        Player.RaidRecovery = true;
+                        Hud.Toast(e.Text, LabUi.Red);
+                    }
+                    break;
             }
         }
 
@@ -459,6 +503,15 @@ namespace SLA.Game
             int slot = DataCenter.OrderSlot(W, DataCenter.ShopSlot(T.shop[shopItem].id));
             Act(new MAct { Verb = Verb.Buy, A = (short)shopItem, B = (short)(slot + 1) });
         }
+
+        public void RecallJetSki()
+        {
+            Session.SendOwn(Player.Wire);
+            Act(new MAct { Verb = Verb.JetSkiRecall });
+        }
+
+        public void TapRaidRepair(short port = 0) =>
+            Act(new MAct { Verb = Verb.RaidRepairTap, A = W.Raid.RepairStep, B = port, F = Raid.Marker(W.Raid.RepairClock, T) });
 
         public int HeldBy(sbyte id)
         {

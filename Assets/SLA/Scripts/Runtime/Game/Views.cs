@@ -450,11 +450,20 @@ namespace SLA.Game
                 var prev = a.Shown;
                 a.Shown = Vector3.Lerp(a.Shown, a.Wire.Pos, k);
                 a.ShownYaw = Mathf.LerpAngle(a.ShownYaw, a.Wire.Yaw, k);
+                bool riding = JetSki.Riding(W, a.Id);
+                var rotation = Quaternion.Euler(0, a.ShownYaw, 0);
+                if (riding)
+                {
+                    var hull = G.JetSkiPose;
+                    a.Shown = JetSkiView.RiderFeet(hull);
+                    a.ShownYaw = W.JetSki.Yaw;
+                    rotation = hull.rotation;
+                }
                 float speed = dt > 0 ? new Vector2(a.Shown.x - prev.x, a.Shown.z - prev.z).magnitude / dt : 0;
                 var f = a.Wire.Flags;
-                if (a.Actor) { DriveFounder(a, W, prev, dt); continue; }
+                if (a.Actor) { DriveFounder(a, W, prev, rotation, riding, dt); continue; }
                 bool swim = (f & PFlags.Swimming) != 0, climb = (f & PFlags.Climbing) != 0;
-                a.Root.SetPositionAndRotation(a.Shown, Quaternion.Euler(0, a.ShownYaw, 0));
+                a.Root.SetPositionAndRotation(a.Shown, rotation);
                 float ph = Time.time * (speed > 3.5f ? 11f : 7.5f);
                 float sw = Mathf.Clamp01(speed / 3f);
                 a.Body.localRotation = Quaternion.Euler(swim ? 55f : climb ? -5f : sw * 6f, 0, 0);
@@ -477,15 +486,16 @@ namespace SLA.Game
         // ================================================================ founders
 
         /// <summary>One remote founder for this frame: motion, hands, expression, outfit, voice, attention, the badge.</summary>
-        void DriveFounder(Avatar a, WorldWire W, Vector3 prev, float dt)
+        void DriveFounder(Avatar a, WorldWire W, Vector3 prev, Quaternion rotation, bool riding, float dt)
         {
             var actor = a.Actor; var f = a.Wire.Flags;
-            a.Root.SetPositionAndRotation(a.Shown, Quaternion.Euler(0, a.ShownYaw, 0));
+            a.Root.SetPositionAndRotation(a.Shown, rotation);
             var v = dt > 0 ? (a.Shown - prev) / dt : Vector3.zero;
             if (v.sqrMagnitude > 400) v = Vector3.zero;                       // a snap (rejoin, a big correction)
             a.Vel = Vector3.Lerp(a.Vel, v, 1 - Mathf.Exp(-dt * 10f));
             actor.Velocity = a.Vel;
-            actor.Swim = (f & PFlags.Swimming) != 0; actor.Climb = (f & PFlags.Climbing) != 0;
+            actor.RidingJetSki = riding;
+            actor.Swim = !riding && (f & PFlags.Swimming) != 0; actor.Climb = !riding && (f & PFlags.Climbing) != 0;
             actor.Winch = (f & PFlags.Winching) != 0; actor.Crane = (f & PFlags.Crane) != 0;
             int held = G.HeldBy(a.Id);
             if (held != a.Held) { a.Held = held; a.HeldSince = held >= 0 ? Time.time : -9; }

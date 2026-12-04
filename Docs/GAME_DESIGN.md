@@ -39,6 +39,21 @@ planks and two tape. Use E on a yellow bracket at the rail to build a section of
 The open ocean stays at the same waterline as the rig vaporizes water. The legacy harbour scenarios below describe
 the original contract loop used by older saves and regression tests.
 
+The open-ocean shop sells a one-seat jet ski for $195. It rises from under the water along the starboard side
+and bobs before it can be boarded. Look at the seat and press **E** to board. **W** accelerates, **S** brakes and
+reverses, **A/D** steer, and **Shift** lets the stern slide through a turn. Press **E** or **Space** to hop into the water.
+The terminal can recall an unattended ski that has drifted away.
+
+Pirate launches can approach after the first server is fitted, with a grace period before the first roll. The two
+raiders fire at exposed players, the raft, and the desktop PC or server rack. If their boat is repelled, any floating
+rifles they dropped remain available for the crew to pick up. Riders and swimmers can reach them after the shooting stops.
+
+The terminal stocks a shared wrench, a flare gun with refillable flares, and bandages. Press **6** for the wrench,
+**7** for the flare gun, **8** for bandages, and **9** for a recovered rifle. **Left-click** fires or applies a bandage.
+With the wrench equipped, use **E** on the damaged PC to complete its timing challenge, on the rack to reconnect its
+ports in order, or at the recovery winch to patch the hull with planks and tape. Equipment repairs charge the crew
+after a successful repair. A failed component pauses the public service until repaired.
+
 **Central rule: success changes the physical worksite.** Every meaningful drop creates a problem, reveals a resource or
 opens a route. Every major upgrade visibly retires a chore the crew remembers doing by hand. The starter float, its
 piling height marks and the first dangling hose stay in view as long as the game lasts.

@@ -24,6 +24,12 @@ cancellation, manual payment, departure with the fitted laptop, ladder step-off,
 `Tools/pacing.py --startup` reports the opening
 budget and the manual work needed for automation.
 
+Jet ski verification covers underwater delivery, boarding authority, acceleration, lateral drift, raft and extension
+collision, dismount, save recovery and recall. Boarding reach, camera feel and the wake still need a Unity playtest.
+
+Raid verification covers unlock timing, chance rolls, approach, damage, bandages, rifle loot, both repair puzzles,
+material costs, and recovery from a save. The Unity playtest still needs to check live combat and repair input.
+
 1. Host item physics and the hose length rule (yank, hang): greybox first, tuned in the tour.
 2. Held-item presentation across peers (in hands, not snapshot-lagged).
 3. Crane on the keyboard (slew A/D, reach W/S, hoist R/F). Fallback: a snap-to-pad assist within 1.5 m.

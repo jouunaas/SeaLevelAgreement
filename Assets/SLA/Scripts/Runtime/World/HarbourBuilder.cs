@@ -29,7 +29,7 @@ namespace SLA.World
     /// <summary>Marks a collider the player can use (Game.Player's interaction ray reads it).</summary>
     public sealed class Interactable : MonoBehaviour
     {
-        public enum K : byte { Item, Primer, Reel, Terminal, BracketHigh, BracketLow, CraneControls, Ladder, Hardware, Drift, Expansion }
+        public enum K : byte { Item, Primer, Reel, Terminal, BracketHigh, BracketLow, CraneControls, Ladder, Hardware, Drift, Expansion, JetSki, RaidLoot, RaidHull }
         public K Kind; public int Index;
         public Renderer[] Glow;
     }

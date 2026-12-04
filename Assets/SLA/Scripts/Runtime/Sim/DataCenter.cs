@@ -139,7 +139,7 @@ namespace SLA.Sim
             w.WorkstationLinked && Placed(w, HardwareKind.Computer) && w.Racks[1].Installed && Startup.Plant(w);
 
         public static bool Online(Tuning t, in WorldWire w) =>
-            Ready(w) && w.Cooling >= t.rackHeat * .35f && w.Racks[1].State != 3;
+            Ready(w) && w.Cooling >= t.rackHeat * .35f && w.Racks[1].State != 3 && !Raid.ServiceDisabled(w);
 
         public static float CoolingHealth(Tuning t, in WorldWire w)
         {
@@ -163,7 +163,8 @@ namespace SLA.Sim
         {
             float capacity = 1 + (w.Racks[1].Installed ? ExpansionCapacity(t, w) : 0);
             float compute = Compute(t, w) / (t.rackCompute * capacity);
-            return Mathf.Clamp01(Mathf.Min(CoolingHealth(t, w), compute));
+            float condition = 1f - .0065f * Mathf.Max(w.Raid.ComputerDamage, w.Raid.RackDamage);
+            return Mathf.Clamp01(Mathf.Min(CoolingHealth(t, w), compute) * condition);
         }
 
         public static string DeckRule(Layout l, HardwareKind kind, Vector2 xz, int turns, in WorldWire w)
