@@ -24,7 +24,8 @@ namespace SLA.Creator
         const int FaceTab = 3;
         static readonly string[] Moods = { "deadpan", "pleased", "suspicious", "panic" };
         static readonly string[] ShapeNames = { "mouthOpenModel", "mouthSmileLeft", "mouthSmileRight", "mouthFrownLeft", "mouthFrownRight",
-                                                "mouthStretchLeft", "mouthStretchRight", "mouthFunnel", "mouthPress", "mouthUpperUp", "tongueOut" };
+                                                "mouthStretchLeft", "mouthStretchRight", "mouthFunnel", "mouthPress", "mouthUpperUp", "tongueOut",
+                                                "browInnerUpLeft", "browInnerUpRight", "browOuterUpLeft", "browOuterUpRight", "browDownLeft", "browDownRight" };
         static readonly string[] Markers = { "Eye R", "Eye L", "Jaw hinge", "Chin" };
 
         GameObject _faceGo; FounderActor _faceActor; string _faceFrom = "";
@@ -35,6 +36,7 @@ namespace SLA.Creator
         sealed class EyeEdit { public Vector3 d; public float rScale = 1f, dUp, dLo; }
         readonly EyeEdit[] _eyeEd = { new EyeEdit(), new EyeEdit() };   // R, L
         Vector3 _hingeD, _chinD; float _jwStart = 0.35f, _jwWidth = 0.30f, _jwNeck = 0.55f, _seam = 0.15f;
+        float _brLift, _brLength = 1f, _brThick = 1f, _brTilt;   // (2026-12-03) the brows' build: the profile's face.brows
         readonly Dictionary<string, float> _shapeStr = new Dictionary<string, float>();
         bool _faceBlock, _faceMkDirty; int _mkSel;
         // the forge's own fit (build/game/face_auto.json, else the installed manifest)
@@ -215,6 +217,7 @@ namespace SLA.Creator
                 // the profile's face block: absolute places -> offsets from the fit
                 _faceBlock = false; _eyeEd[0] = new EyeEdit(); _eyeEd[1] = new EyeEdit(); _hingeD = _chinD = Vector3.zero;
                 _jwStart = 0.35f; _jwWidth = 0.30f; _jwNeck = 0.55f; _seam = 0.15f; _shapeStr.Clear();
+                _brLift = 0f; _brLength = 1f; _brThick = 1f; _brTilt = 0f;
                 string pf = Path.Combine(_dir, "profile.json");
                 var prof = File.Exists(pf) ? Json.Parse(File.ReadAllText(pf)) : null;
                 if (prof != null && prof.Has("face"))
@@ -236,6 +239,7 @@ namespace SLA.Creator
                     if (fb.Has("jaw")) { var jw = fb.Obj("jaw"); if (jw.ContainsKey("hinge")) _hingeD = V(jw.Arr("hinge")) - _hinge; if (jw.ContainsKey("chin")) _chinD = V(jw.Arr("chin")) - _chin; }
                     if (fb.Has("jaw_weights")) { var w = fb.Obj("jaw_weights"); _jwStart = w.F("start", 0.35f); _jwWidth = w.F("width", 0.30f); _jwNeck = w.F("neck_fade", 0.55f); }
                     _seam = fb.F("seam", 0.15f);
+                    if (fb.Has("brows")) { var b = fb.Obj("brows"); _brLift = b.F("lift", 0f); _brLength = b.F("length", 1f); _brThick = b.F("thickness", 1f); _brTilt = b.F("tilt", 0f); }
                     if (fb.Has("shapes")) foreach (var kv in fb.Obj("shapes")) if (kv.Value is double x) _shapeStr[kv.Key] = (float)x;
                 }
                 _faceMkDirty = false;
@@ -267,6 +271,8 @@ namespace SLA.Creator
             if (Mathf.Abs(_jwStart - 0.35f) > 1e-3f || Mathf.Abs(_jwWidth - 0.30f) > 1e-3f || Mathf.Abs(_jwNeck - 0.55f) > 1e-3f)
                 parts.Add(string.Format(ci, "\"jaw_weights\": {{\"start\": {0:0.###}, \"width\": {1:0.###}, \"neck_fade\": {2:0.###}}}", _jwStart, _jwWidth, _jwNeck));
             if (Mathf.Abs(_seam - 0.15f) > 1e-3f) parts.Add(string.Format(ci, "\"seam\": {0:0.###}", _seam));
+            if (Mathf.Abs(_brLift) > 1e-3f || Mathf.Abs(_brLength - 1f) > 1e-3f || Mathf.Abs(_brThick - 1f) > 1e-3f || Mathf.Abs(_brTilt) > 1e-3f)
+                parts.Add(string.Format(ci, "\"brows\": {{\"lift\": {0:0.###}, \"length\": {1:0.###}, \"thickness\": {2:0.###}, \"tilt\": {3:0.###}}}", _brLift, _brLength, _brThick, _brTilt));
             var sh = new List<string>();
             foreach (var kv in _shapeStr) if (Mathf.Abs(kv.Value - 1f) > 1e-3f) sh.Add(string.Format(ci, "\"{0}\": {1:0.###}", kv.Key, kv.Value));
             if (sh.Count > 0) parts.Add("\"shapes\": {" + string.Join(", ", sh) + "}");
@@ -439,7 +445,9 @@ namespace SLA.Creator
         {
             "mouthOpenModel" => "Mouth open", "mouthSmileLeft" => "Smile L", "mouthSmileRight" => "Smile R", "mouthFrownLeft" => "Frown L",
             "mouthFrownRight" => "Frown R", "mouthStretchLeft" => "Stretch L", "mouthStretchRight" => "Stretch R", "mouthFunnel" => "Funnel (oo)",
-            "mouthPress" => "Press", "mouthUpperUp" => "Upper lip up", "tongueOut" => "Tongue out", _ => k,
+            "mouthPress" => "Press", "mouthUpperUp" => "Upper lip up", "tongueOut" => "Tongue out",
+            "browInnerUpLeft" => "Brow inner up L", "browInnerUpRight" => "Brow inner up R", "browOuterUpLeft" => "Brow outer up L",
+            "browOuterUpRight" => "Brow outer up R", "browDownLeft" => "Brow down L", "browDownRight" => "Brow down R", _ => k,
         };
 
         void FaceBuildGui()
@@ -480,6 +488,9 @@ namespace SLA.Creator
             _jwNeck = F("Neck fade", _jwNeck, 0.2f, 1.2f, "0.00");
             _seam = F("Lips' seam", _seam, 0f, 0.5f, "0.00");
             GUILayout.Label("Share starts / width: where between the upper and the lower lip the jaw takes over, and how softly. Neck fade: how far (mouth widths) from the neck the jaw lets go. Lips' seam: where the closed lips meet (0 the upper lip, 0.5 halfway).", _sSmall);
+            GUILayout.Label("Brows (built on a shell just outside each upper lid)", _sHead);
+            _brLift = F("Brows higher", _brLift, -0.08f, 0.08f, "+0.00;-0.00;0"); _brLength = F("Brows longer", _brLength, 0.7f, 1.3f, "0.00");
+            _brThick = F("Brows thicker", _brThick, 0.6f, 1.6f, "0.00"); _brTilt = F("Tail lower", _brTilt, -0.15f, 0.25f, "+0.00;-0.00;0");
             GUILayout.Label("Shape strength (1 = the forge's)", _sHead);
             foreach (var k in ShapeNames)
             {

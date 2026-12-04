@@ -30,10 +30,19 @@ Material:
     m_Ints: []
     m_Floats:
     - _AO: 0.8
+    - _Blush: 0
+    - _Catch: 0
     - _ChinShadow: 0.5
+    - _Coat: 1
     - _Cull: 0
+    - _EyePart: 0
     - _Grime: 0
+    - _Heather: 0
     - _Highlight: 0
+    - _InnerLip: 0
+    - _IrisDetail: 0
+    - _Lash: 0
+    - _LidShadow: 0
     - _Marks: 0
     - _Metallic: 0
     - _Paint: 0
@@ -43,11 +52,22 @@ Material:
     - _ShadeSat: 0.2
     - _Sheen: 0.1
     - _Smoothness: 0.55
+    - _UVMetre: 4
     - _VertexTint: 0
+    - _Weave: 0
+    - _WeaveCells: 400
+    - _WeaveKind: 0
     - _Wrap: 0.32
     m_Colors:
     - _BaseColor: {r: 0.98, g: 0.47, b: 0.12, a: 1}
     - _EmissionColor: {r: 0, g: 0, b: 0, a: 1}
+    - _EyeLc: {r: 0, g: 0, b: 0, a: 0}
+    - _EyeRc: {r: 0, g: 0, b: 0, a: 0}
+    - _GazeL: {r: 0, g: 0, b: 1, a: 0}
+    - _GazeR: {r: 0, g: 0, b: 1, a: 0}
+    - _HeadFwV: {r: 0, g: 0, b: 1, a: 0}
     - _HeadOcc: {r: 0, g: 0, b: 0, a: 0}
+    - _HeadUpV: {r: 0, g: 1, b: 0, a: 0}
+    - _MouthC: {r: 0, g: 0, b: 0, a: 0}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

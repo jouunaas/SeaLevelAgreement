@@ -178,7 +178,7 @@ first: the forge's founders bent badly. The plan, the donor map and every change
 ## The founder's look (2026-12-03)
 
 The owner asked for three steps toward a premium look, one at a time: 1 a character shader pass, 2 eyebrows and a
-real mouth, 3 secondary motion. **Step 1 is done; 2 and 3 are not started.**
+real mouth, 3 secondary motion. **All three are done** (step 1 the shader, below; steps 2 and 3 after it).
 
 - **What changed for the eye:** soft warm falloff into shade instead of a hard grey terminator, a light rim on
   the shadow side and limb edges, a contact shadow under the chin and collar, and the faceted chin, lid smudges and
@@ -210,8 +210,153 @@ real mouth, 3 secondary motion. **Step 1 is done; 2 and 3 are not started.**
 - **A trade-off:** reading the shadow map toward the light also thins shadows that near things cast on the founder
   (a cap's brim on the forehead, an arm across the chest) by up to 17 cm at the terminator.
 - **Left:** a faint fine weave on skin in close-ups is the SSAO's interleaved-gradient noise (`AOMethod: 1`);
-  blue noise would remove it and is another global renderer change, not made. Hats stay on `SLA/Stylized`. The
-  mouth-corner dent is shaded softer but still there (step 2).
+  blue noise would remove it and is another global renderer change, not made. Hats stay on `SLA/Stylized`.
+
+### Step 2: brows and a real mouth
+
+- **Brows:** the forge builds one per eye (`build_brow`, material `FND_Brow`). The face sits so high on this head that
+  every hat's hem covers the forehead, so each brow lies on a shell just outside its upper lid (1.10 eye radii from
+  the eye's centre; the lid is 1.05). A lid turns about the same centre, so it can never cut a brow.
+  - Six shapes: `browInnerUp`, `browOuterUp` and `browDown`, each per side, turned about the eye's centre. Inner up
+    plus outer up at 1 raise the brow 25 degrees.
+  - The game keeps each brow 4 degrees above its upper lid's edge (`FounderActor.BrowGuard`, angles from the
+    manifest's new `brows` block). A wide-open lid (panic, surprise, a look up) lifts the brows with it.
+  - Every face in `faces.json` (and the coded moods) has brow values. Brows lift on loud syllables and dip with a
+    blink.
+  - Colour: a deep shade of each player's skin (`FounderActor.BrowTint`).
+  - The Creator's Face tab has the six brow shapes and four build sliders (higher, longer, thicker, tail lower),
+    saved in the profile's `face.brows`.
+- **Hats:** `hat_fit` now checks clearance to the brows at rest and raised 20 degrees. The beanie clears them by
+  3.7 mm. The cap's hem was raised 14 mm (`forge_hat_cap.py` `zcut`): it touched before, now 4.8 mm.
+- **Mouth:**
+  - The inside darkens with depth behind the lips (`mouth_depth` in the forge's AO; `FounderLook` Mouth `ao` 1.0).
+  - A gum ridge (`FND_Gum`) over the tooth's root moves with the tooth in every shape.
+  - Smile and frown were re-sculpted. The corners slide over the face instead of off it, the smile raises and
+    rounds the cheek, and the frown rolls the lower lip out and bunches the chin on its side.
+- **The mouth-corner dent** is fixed in `close_mouth` (`corner_relax`). The left corner's worst pit went from 3.25 mm
+  to 0.80 mm below its neighbours (the right corner is 0.55 mm).
+
+### Step 3: secondary motion
+
+All of it is in `FounderActor`, simulated by each observer (nothing replicated); `Spring` is a damped, sub-stepped
+spring.
+
+- **The head follows the eyes:** when the look jumps, the eyes get there first. The head waits 0.11 s, turns on a
+  spring that overshoots a little and settles, and the eyes counter-turn to stay on target. The chest is a slower
+  spring.
+- **Stopping and starting:** stopping tips the body forward and setting off tips it back, then it settles with a
+  wobble (from the forward acceleration).
+- **Breathing:** the shoulders rise with each breath. After running, breathing is faster and deeper; it builds over
+  about 3 s of running and calms over about 10 s.
+- **New joints** (the rig has 36): `Mic`, a hinge at the ear cup that the boom and its tip now hang on, springs from
+  how the head moves. `Belly` sits behind the polo's front (65 polo vertices, up to 60 %) and bounces with the steps.
+  The graft keeps the belly's whole share (`sla_graft.py`). A model without these joints gets stand-ins, so an older
+  `Founder.fbx` still plays.
+- **The badge:** the reel bounces with the steps, and the card twists on its clip when the body turns sharply.
+
+### Steps 2 and 3: tests (2026-12-03, hidden runs)
+
+- **Build OK.** The Creator's check passes (40 checks). check-props: 249 PASS, 0 FAIL (36 bones, worst 0.01 mm;
+  17 shapes; 19 materials; hats fit). The founder test: 76 PASS, 0 FAIL in 83 s.
+- **New founder checks:**
+  - `founder_brows_gum_joints`: six brow shapes, FND_Brow and FND_Gum, real Mic and Belly joints, the manifest's brows.
+  - `founder_brows_clear_lids`: the brows stay at least 3.6 degrees above the lids (closest: panic), over 12 faces
+    and a blink in each.
+  - `founder_eyes_lead_head_settles`: at 83 ms the eyes are at 30 degrees and the head at 0.1. The head overshoots
+    19 % and is within 1.5 degrees after 0.50 s.
+  - `founder_secondary_motion`: the stop lean peaks at 2.3 degrees, under 0.5 after 0.40 s. On the move the belly
+    reaches 3.3 degrees and the mic 7.6. At rest the mic stays within 0.13 degrees. Exertion is 0.98 after a 3 s run.
+  - `founder_springs_uneven_frames`: the body moves at 5 m/s with 20, 14 and 17 ms frames in turn. The mic peaks
+    at 8.1 degrees and the belly at 3.0, and the mic is at 0.17 degrees 1.5 s after the stop. The springs read
+    acceleration as a difference of velocities, each over its own frame's dt. The first version divided one
+    second difference by dt squared, and uneven frames at a steady speed read as ~70 m/s^2.
+- **Evidence:** `Docs/evidence/founder-brows-motion/`:
+  - before/after faces against step 1;
+  - the lineup;
+  - the brows on six faces (one under the cap);
+  - the stop strip (frames 0-40 of a stop from a run).
+- **Test-harness fix:** a camera render between hand ticks in the same frame showed the last frame's skinning.
+  The first brow and stop shots were all one stale pose. `FounderFaceAndMotion` now yields a frame before each shot.
+  The lineup's founder 0 was mid-blink in its shot (it is in the founder's first lineup frame too). It is not a
+  lid defect.
+- **Not verified:**
+  - the springs on a real remote player (uneven frames are covered; interpolated network snapshots are not);
+  - the first-person view with the mic swinging;
+  - the owner's mouse on the Creator's brow sliders.
+- **Seen and left:** the `pleased` close-up (`1_2_expr_pleased.png`) shows a flat skin-coloured sheet inside the
+  upper lip. The open mouth there is speech (the frame is taken while the guest talks), not the smile. The sheet
+  is still there after the premium pass: see its "Left".
+
+### Step 4: the premium pass (2026-12-03, unasked design changes, each with its own strength)
+
+The owner asked to push the founder's look as far as possible after steps 1-3. No reference images are in the
+project (searched here and in the parent folder), so nothing was compared against them. The brief's direction was
+used instead. Every new term has a strength in `FounderLook` (`LashLine`, `Blush`, `InnerLip`, `IrisDetail`,
+`LidShadow`, `Catchlight`, `Weave`, `Coat`) or `FounderActor.ArmRelax`. 0 gives the look before.
+
+- **Eyes** (`SLA/Character`'s eye path, `_EyePart` 1-3 on `FND_EyeWhite`/`Iris`/`Pupil`):
+  - the iris: radial fibres (faded out before they alias), a lighter ring by the pupil, a dark outer ring and a
+    lower glow;
+  - the white: warmer towards the corners;
+  - the lids' contact shadow, from the lids' live edges;
+  - two soft catchlights placed from the viewer, as bright as the sky and the sun allow.
+  - The data comes per founder each frame (`FounderActor.PushEyes`, from `PushLook`, on the renderer's own
+    property block): each eyeball's centre and radius, its gaze, the head's up and forward, and the four lid edges
+    (`LidEdges`). A pixel picks its eye by its distance to each ball's surface, because the eyes differ in size and
+    overlap. Without the data, the eyes keep the old look.
+- **Forge masks** in the vertex colour (r stays the AO), all stored inverted so white means none:
+  - g = 1 - a lash line on the upper lids' edge, in the brows' depth of the skin colour;
+  - b = 1 - warmer, rosier cheeks;
+  - a = 1 - the lips' inside: lip red where the mouth's inner skin was beige (`lash_mask`, `blush_mask`,
+    `inner_lip_mask`, `masks`).
+  - The Creator's castmesh carries all four channels.
+  - `FounderActor.HasFaceMasks` (per mesh: some vertex alpha under 0.5) turns the skin's three mask terms off for a
+    body without them, on the skin slot's block. Checked only on a bare mesh: `founder_body` is the only body, so
+    no second body was there to try it on.
+  - `_MouthC` (`FounderActor.PushMouth`, on the skin slot's block): the skin's back faces within the mouth's width
+    (full to 70 %, gone at 100 %, about 19 cm) are lip red. It is active and changed nothing visible in any frame.
+    Whether the branch runs at all was not confirmed (the test checks only that the mouth is pushed). Kept: it is
+    one branch on back faces.
+- **Cloth:** a pique knit on the polo and a plain weave on the shorts, as relief (a surface-gradient bump on the box
+  UVs, no tangents) with a little yarn colour. It fades out before a cell is a pixel, so it shows only up close.
+  **Hats** now use `SLA/Character` at runtime (`FounderLook.HatMaterial`: one instance per prop material; the
+  prop's own material is untouched): a rib knit on the beanie, cotton on the cap, the logo with a coat.
+- **Plastics:** a clear-coat lobe on the headset, reel, buttons, clip, clogs (less) and card.
+- **Idle arms:** standing with empty hands, the arms hang a little closer and forward with softer elbows. This is a
+  layer weighted by idle; walking, carrying, the badge, the winch, the crane and the poses' tuning are unchanged.
+- **Tests:** founder 78 PASS, 0 FAIL. New checks:
+  - `founder_premium_look`: material values; 244 lash-line, 265 cheek and 199 inner-lip vertices (g under 0.5,
+    b under 0.7, a under 0.5); the masks found on this body and not on a bare mesh; the mouth pushed (0.192 m);
+    eye data pushed; the right lids' edges are 26.6/-16.8 degrees open and -9.3/-7.6 mid-blink (closed: the sign
+    is right).
+  - `founder_hat_on_look`: 6 hat materials on `SLA/Character`.
+  - New frames: `founder_eyes_{front,side,blink,surprised}`, `founder_cloth_close`.
+  - Creator check: PASS, 40 checks. check-props: 249 PASS, 0 FAIL. Build OK; no exceptions but the usual socket
+    shutdown.
+- **Evidence:** `Docs/evidence/founder-premium/`. Before is the end of steps 2-3, after is this pass, same cameras.
+- **Found and fixed on the way:**
+  - The first inner-lip mask was bounded only in width and height, so it painted the back of the head lip red
+    (seen in `4_harbour.png`). It is now bounded in depth too, and must face a point inside the cavity.
+  - A smile fix was tried and measured, then reverted: the open mouth in the pleased frame was speech, not the
+    smile.
+  - The masks were first stored straight (g = the lash line, b = the cheeks), so a body with white or no vertex
+    colour would have read as one big lash line and blush. Now stored inverted, and gated per mesh.
+- **Left:**
+  - **The beige sheet remains:** talking while smiling, close up, a flat skin-coloured sheet still shows inside the
+    upper lip at the founder's right corner (`5_2`), and the open mouth's left wall in panic (`5_4`) is beige too.
+    Both frames are the same as before this pass there. Still unknown: whether it is a front or a back face, and
+    which material slot draws it. The inner-lip mask (a box and a facing test at rest) misses it. The back-face
+    tint did not change it, but it was not shown to work on a known back face. Next: with the smile and talk
+    shapes applied, find the sheet's faces and slot (for example a debug colour per slot and per face side), then
+    mask them in the forge.
+  - Older than this work, seen in the Creator check: `4_first_person_idle.png` shows the whole founder in the skin
+    colour in every check since the first one (`Captures/creator-check`, 16:22, before steps 1-4). Also a faint
+    triangle on the right cheek in `14_face_talking.png`, the same in `Captures/creator-23`. Neither looked into.
+  - Not measured: frame time with the new shader paths, catchlights in shade or indoors, the arms in first
+    person, any view from inside or very near the head, anything in motion beyond the existing checks.
+  - At play distance the pass is subtle: the eyes read crisper, while the knit, the fibres and the blush need
+    close-ups.
+  - The blush is kept low (0.2): the owner's design has none.
 
 ## The vertical slice (2026-12-02)
 
@@ -481,7 +626,7 @@ Still to do: a 4-player version.
   and the slack red hose zig-zags once the sea is far down (visible in `finale_mark.png`).
   (The white stripe across the crane post is the old-waterline salt mark: the crane stood in the sea up to there.)
 - **The founder**: see [FOUNDER.md](FOUNDER.md#not-verified-and-known-defects) (live Steam, real microphones and
-  two PCs are not verified; a small dent at one mouth corner). A faint SSAO weave shows on skin in close-ups (see
+  two PCs are not verified). A faint SSAO weave shows on skin in close-ups (see
   [The founder's look](#the-founders-look-2026-12-03)).
 - **The Character Creator** has all eight tabs (CREATOR_PORT slices 1-5). It was driven by its scripted check, not yet by
   the owner's mouse. The face's weights are three values, not a brush. Hold poses don't play in the game yet (no emote

@@ -7,6 +7,11 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
+      name: FND_Brow
+    second: {fileID: 2100000, guid: ae604cc5be3807d42bb544f490066b37, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
       name: FND_Button
     second: {fileID: 2100000, guid: d58bad7158995d44696515dff677fe43, type: 2}
   - first:
@@ -34,6 +39,11 @@ ModelImporter:
       assembly: UnityEngine.CoreModule
       name: FND_EyeWhite
     second: {fileID: 2100000, guid: aa3a42b2d4e51934db32f5e8e9d069b4, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: FND_Gum
+    second: {fileID: 2100000, guid: 62ce8b07410a6824bbb9bd80655e9ae2, type: 2}
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule

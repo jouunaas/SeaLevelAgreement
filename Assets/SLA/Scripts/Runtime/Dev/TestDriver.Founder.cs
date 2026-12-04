@@ -38,6 +38,13 @@ namespace SLA.Dev
             ShotAt(name, eye + fwd * dist + right * side + Vector3.up * 0.02f, eye - Vector3.up * 0.12f, 24f);
         }
 
+        /// <summary>A close-up framed on the eyes and brows (FaceShot aims under the eyes, at the mouth).</summary>
+        void BrowShot(string name, FounderActor f)
+        {
+            var eye = f.EyePoint; var fwd = f.transform.forward; var right = f.transform.right;
+            ShotAt(name, eye + fwd * 1.3f + right * 0.15f + Vector3.up * 0.1f, eye + Vector3.up * 0.04f, 24f);
+        }
+
         void Say(string sig) => File.WriteAllText(Signal(sig), $"{Time.realtimeSinceStartup:0.000}");
         IEnumerator Await(string sig, float seconds = 60) { yield return WaitFor(() => File.Exists(Signal(sig)), seconds); }
 
@@ -295,7 +302,160 @@ namespace SLA.Dev
                   string.Join(", ", actors.Select(a => a.HatId)));
             ShotAt("founder_wardrobe_lineup", basePos - fwd * 2.8f + Vector3.up * 1.35f, basePos + Vector3.up * 0.95f, 46f);
             ShotAt("founder_harbour_light", basePos - fwd * 6.5f + right * 3.5f + Vector3.up * 2.2f, basePos + Vector3.up * 0.9f, 40f);
+            yield return FounderFaceAndMotion(actors[3], actors[2], actors[0]);
             Destroy(root.gameObject);
+        }
+
+        /// <summary>(2026-12-03) The brows and the mouth, then the springs and the head following the eyes, on a lineup founder
+        /// ticked by hand at 60 Hz (deterministic: no frame times in it).</summary>
+        IEnumerator FounderFaceAndMotion(FounderActor a, FounderActor capped, FounderActor shot)
+        {
+            const float dt = 1f / 60f;
+            var smr = a.GetComponentInChildren<SkinnedMeshRenderer>(); var mesh = smr ? smr.sharedMesh : null;
+            int browShapes = 0;
+            if (mesh) for (int i = 0; i < mesh.blendShapeCount; i++) if (mesh.GetBlendShapeName(i).StartsWith("brow")) browShapes++;
+            var mats = smr ? smr.sharedMaterials.Where(m => m).Select(m => m.name).ToArray() : new string[0];
+            bool browMat = mats.Any(n => n.StartsWith("FND_Brow")), gumMat = mats.Any(n => n.StartsWith("FND_Gum"));
+            bool joints = a.Joint("Mic") && a.Joint("Belly") && System.Array.IndexOf(a.StandIns, "Mic") < 0 && System.Array.IndexOf(a.StandIns, "Belly") < 0;
+            bool man = FounderActor.Rig?.brows?.L?.low != null && FounderActor.Rig.brows.L.low.Length == 3;
+            Check("founder_brows_gum_joints", browShapes == 6 && browMat && gumMat && joints && man,
+                  $"{browShapes} brow shapes; FND_Brow {browMat}, FND_Gum {gumMat}; Mic and Belly joints {(joints ? "in the rig" : "missing")}; manifest brows {man}");
+
+            // every face of the table (and the coded moods) and a blink in each: the brows never sink under the upper lids
+            var names = new List<string>();
+            if (FounderActor.Faces != null) foreach (var fd in FounderActor.Faces.Faces) names.Add(fd.name);
+            foreach (var n in new[] { "deadpan", "pleased", "suspicious", "panic" }) if (!names.Contains(n)) names.Add(n);
+            var look = a.EyePoint + a.transform.forward * 3f;
+            a.Velocity = Vector3.zero;
+            float worst = 99f; string worstAt = "-";
+            foreach (var n in names)
+            {
+                a.FaceOverride = n;
+                for (int k = 0; k < 40; k++) { a.Attend(look, "camera", 2); a.Tick(dt); if (a.BrowMargin < worst) { worst = a.BrowMargin; worstAt = n; } }
+                a.BlinkNow();
+                for (int k = 0; k < 12; k++) { a.Attend(look, "camera", 2); a.Tick(dt); if (a.BrowMargin < worst) { worst = a.BrowMargin; worstAt = n + " (blink)"; } }
+            }
+            Check("founder_brows_clear_lids", worst >= 2f && names.Count >= 4,
+                  $"the brows' lower edge stays {worst:0.0} deg or more above the upper lids' edge (closest: {worstAt}) over {names.Count} faces and their blinks");
+            a.FaceOverride = null;
+            foreach (var n in new[] { "surprised", "angry", "sad", "happy", "panic" })   // on the row's other end: a clear view
+            {
+                shot.FaceOverride = n;
+                for (int k = 0; k < 45; k++) { shot.Attend(P.Cam.transform.position, "camera", 2); shot.Tick(dt); }
+                yield return null;   // skinning runs once a frame: a shot between hand ticks would show the last frame's pose
+                BrowShot("founder_brows_" + n, shot);
+            }
+            shot.FaceOverride = null;
+            capped.FaceOverride = "surprised";
+            for (int k = 0; k < 45; k++) { capped.Attend(P.Cam.transform.position, "camera", 2); capped.Tick(dt); }
+            yield return null;
+            BrowShot("founder_brows_cap_surprised", capped);
+            capped.FaceOverride = null;
+
+            // (2026-12-03, the premium pass) the look's data, then the eyes close up (into the shot's camera, to the side,
+            // mid-blink, wide open) and the polo's knit
+            {
+                var smr0 = shot.GetComponentInChildren<SkinnedMeshRenderer>(); var mesh0 = smr0 ? smr0.sharedMesh : null;
+                int lash = 0, blush = 0, inner = 0;
+                if (mesh0 && mesh0.isReadable) foreach (var c in mesh0.colors) { if (c.g < 0.5f) lash++; if (c.b < 0.7f) blush++; if (c.a < 0.5f) inner++; }   // (stored inverted)
+                var bare = new Mesh { vertices = new[] { Vector3.zero, Vector3.right, Vector3.up }, triangles = new[] { 0, 1, 2 } };
+                bool gate = shot.FaceMasks && !FounderActor.HasFaceMasks(bare); UnityEngine.Object.Destroy(bare);
+                Material Mat(string n) => smr0 ? smr0.sharedMaterials.FirstOrDefault(m => m && m.name.StartsWith(n)) : null;
+                var iris = Mat("FND_Iris"); var skin = Mat("FND_Skin"); var polo = Mat("FND_Polo");
+                bool lookMats = iris && iris.GetFloat("_EyePart") == 2 && iris.GetFloat("_IrisDetail") > 0 && iris.GetFloat("_Catch") > 0 &&
+                            skin && skin.GetFloat("_Lash") > 0 && polo && polo.GetFloat("_Weave") > 0;
+                shot.FaceOverride = null;
+                for (int k = 0; k < 30; k++) { shot.Attend(P.Cam.transform.position, "camera", 2); shot.Tick(dt); }
+                var open = shot.LidEdges; var pushed = shot.EyePushed;
+                shot.BlinkNow();
+                for (int k = 0; k < 5; k++) { shot.Attend(P.Cam.transform.position, "camera", 2); shot.Tick(dt); }
+                var mid = shot.LidEdges;
+                for (int k = 0; k < 20; k++) { shot.Attend(P.Cam.transform.position, "camera", 2); shot.Tick(dt); }
+                Check("founder_premium_look", lookMats && gate && shot.MouthPushed.w > 0.1f && lash > 60 && blush > 40 && inner > 10 && pushed.w > 0.08f && pushed.w < 0.14f &&
+                      open.x - open.y > 20f && mid.x - mid.y < open.x - open.y - 30f,
+                      $"materials {(lookMats ? "set" : "missing")}; masks on this body {shot.FaceMasks}, gate {gate}; mouth pushed {shot.MouthPushed.w:0.000} m; lash line {lash}, cheek {blush} and inner-lip {inner} vertices; eye radius pushed {pushed.w:0.000} m; " +
+                      $"the right lids' edges open {open.x:0.0}/{open.y:0.0} deg, mid-blink {mid.x:0.0}/{mid.y:0.0}");
+            }
+            var hats = capped.HatSocket ? capped.HatSocket.GetComponentsInChildren<Renderer>().SelectMany(r => r.sharedMaterials).Where(m => m).ToArray() : new Material[0];
+            Check("founder_hat_on_look", hats.Length > 0 && hats.All(m => m.shader && m.shader.name == FounderLook.ShaderName),
+                  $"{hats.Length} hat materials, on {string.Join(", ", hats.Select(m => m.shader ? m.shader.name : "-").Distinct())}");
+            foreach (var (n, face, aside, blinkAt) in new[] { ("front", "", 0f, -1), ("side", "", 1.2f, -1), ("blink", "", 0f, 4), ("surprised", "surprised", 0f, -1) })
+            {
+                shot.FaceOverride = face == "" ? null : face;
+                var eye = shot.EyePoint; var sf = shot.transform.forward; var sr = shot.transform.right;
+                var cam = eye + sf * 0.95f + sr * 0.08f + Vector3.up * 0.06f;
+                var lookAt = aside == 0 ? cam : eye + sf * 1.2f + sr * aside;
+                for (int k = 0; k < 45; k++) { shot.Attend(lookAt, "camera", 2); shot.Tick(dt); }
+                if (blinkAt >= 0) { shot.BlinkNow(); for (int k = 0; k < blinkAt; k++) { shot.Attend(lookAt, "camera", 2); shot.Tick(dt); } }
+                yield return null;
+                ShotAt("founder_eyes_" + n, cam, eye + Vector3.up * 0.02f, 24f);
+                yield return null;   // (a blink would finish in the next hand ticks; the frame is taken)
+            }
+            shot.FaceOverride = null;
+            {
+                var sp = shot.transform.position; var sf = shot.transform.forward; var sr = shot.transform.right;
+                for (int k = 0; k < 20; k++) { shot.Attend(P.Cam.transform.position, "camera", 2); shot.Tick(dt); }
+                yield return null;
+                ShotAt("founder_cloth_close", sp + sf * 0.85f + sr * 0.25f + Vector3.up * 1.05f, sp + Vector3.up * 1.0f, 30f);
+            }
+            yield return null;
+
+            // the eyes lead: a target 50 degrees to the side; the eyes are there first, the head follows a beat later on a spring
+            var eye0 = a.EyePoint; var fw = a.transform.forward;
+            for (int k = 0; k < 60; k++) { a.Attend(eye0 + fw * 3f, "camera", 2); a.Tick(dt); }
+            var side = Quaternion.AngleAxis(50f, Vector3.up) * fw;
+            var hy = new List<float>(); var ey = new List<float>();
+            for (int k = 0; k < 90; k++) { a.Attend(eye0 + side * 3f, "camera", 2); a.Tick(dt); hy.Add(a.HeadYaw); ey.Add(a.EyeYaw); }
+            float fin = hy.Skip(80).Average(), peak = hy.Max(v => Mathf.Abs(v));
+            int settle = hy.FindLastIndex(v => Mathf.Abs(v - fin) > 1.5f) + 1;
+            bool lead = Mathf.Abs(ey[4]) > 10f && Mathf.Abs(hy[4]) < 0.3f * Mathf.Abs(ey[4]);
+            float over = Mathf.Abs(fin) > 1f ? peak / Mathf.Abs(fin) - 1f : 0f;
+            Check("founder_eyes_lead_head_settles", lead && over > 0.01f && over < 0.3f && settle * dt < 1.2f,
+                  $"at 83 ms the eyes {ey[4]:0.0} deg, the head {hy[4]:0.0}; the head overshoots {over * 100f:0}% (peak {peak:0.0}, final {fin:0.0}) and is within 1.5 deg after {settle * dt:0.00} s");
+
+            // walk, run, stop: the belly and the mic swing, breathing gets harder, the stop tips the body forward and it settles
+            float bellyMove = 0, micMove = 0;
+            void Run(Vector3 v, int frames) { a.Velocity = v; for (int k = 0; k < frames; k++) { a.Attend(eye0 + fw * 3f, "camera", 2); a.Tick(dt); bellyMove = Mathf.Max(bellyMove, Mathf.Abs(a.BellyDeg)); micMove = Mathf.Max(micMove, a.MicSwing); } }
+            Run(fw * 2.4f, 60);
+            Run(fw * 5.0f, 180);
+            float exert = a.Exertion;
+            a.Velocity = Vector3.zero;
+            float leanPeak = 0; var leanT = new List<float>(); bool finite = true;
+            var cpos = a.transform.position - a.transform.right * 2.8f + Vector3.up * 1.6f;   // the row's open end, over the rail
+            int[] at = { 0, 6, 12, 18, 27, 40 };
+            for (int k = 0; k < 150; k++)
+            {
+                a.Attend(eye0 + fw * 3f, "camera", 2); a.Tick(dt);
+                leanPeak = Mathf.Max(leanPeak, a.Lean); leanT.Add(a.Lean);
+                finite &= float.IsFinite(a.Lean) && float.IsFinite(a.MicSwing) && float.IsFinite(a.BellyDeg) && float.IsFinite(a.ReelDeg) && float.IsFinite(a.Twist);
+                if (System.Array.IndexOf(at, k) >= 0) { yield return null; ShotAt($"founder_motion_stop_{k:00}", cpos, a.transform.position + Vector3.up * 0.85f, 40f, 800, 900); }
+            }
+            int leanSettle = leanT.FindLastIndex(v => Mathf.Abs(v) > 0.5f) + 1;
+            float micRest = 0, bellyStep = 0, prevB = a.BellyDeg;
+            for (int k = 0; k < 60; k++)
+            {
+                a.Attend(eye0 + fw * 3f, "camera", 2); a.Tick(dt);
+                micRest = Mathf.Max(micRest, a.MicSwing); bellyStep = Mathf.Max(bellyStep, Mathf.Abs(a.BellyDeg - prevB)); prevB = a.BellyDeg;
+            }
+            // the game's case: the body really moves (5 m/s) and frames are uneven (50, 72, 60 Hz in turn); the springs must
+            // read the same as at a steady 60 Hz, and be still again after the stop
+            var home = a.transform.position; float[] dts = { 1f / 50f, 1f / 72f, 1f / 60f };
+            float micJit = 0, bellyJit = 0, micJitRest = 0;
+            a.Velocity = fw * 5f;
+            for (int k = 0; k < 150; k++)
+            {
+                float d = dts[k % 3]; a.transform.position += a.Velocity * d;
+                a.Attend(a.EyePoint + fw * 3f, "camera", 2); a.Tick(d);
+                if (k >= 60) { micJit = Mathf.Max(micJit, a.MicSwing); bellyJit = Mathf.Max(bellyJit, Mathf.Abs(a.BellyDeg)); }
+                finite &= float.IsFinite(a.MicSwing) && float.IsFinite(a.BellyDeg);
+            }
+            a.Velocity = Vector3.zero;
+            for (int k = 0; k < 150; k++) { float d = dts[k % 3]; a.Attend(a.EyePoint + fw * 3f, "camera", 2); a.Tick(d); if (k >= 90) micJitRest = Mathf.Max(micJitRest, a.MicSwing); }
+            a.transform.position = home;
+            Check("founder_springs_uneven_frames", finite && micJit < micMove * 1.4f + 1f && bellyJit < bellyMove * 1.4f + 0.5f && micJit > 0.3f && micJitRest < 0.3f,
+                  $"moving at 5 m/s with 20/14/17 ms frames: mic up to {micJit:0.0} deg, belly {bellyJit:0.0} (steady 60 Hz: {micMove:0.0}, {bellyMove:0.0}); 1.5 s after the stop the mic {micJitRest:0.00} deg");
+            Check("founder_secondary_motion", finite && leanPeak > 2f && leanPeak < 10f && leanSettle * dt < 1.8f && bellyMove > 0.3f && micMove > 0.3f && micRest < 0.3f && bellyStep < 0.2f && exert > 0.5f,
+                  $"stop lean peak {leanPeak:0.0} deg, under 0.5 after {leanSettle * dt:0.00} s; belly up to {bellyMove:0.0} deg and mic {micMove:0.0} deg on the move; at rest mic {micRest:0.00} deg, belly step {bellyStep:0.000} deg/frame; exertion after a 3 s run {exert:0.00}; all finite {finite}");
         }
 
         // ================================================================ guest

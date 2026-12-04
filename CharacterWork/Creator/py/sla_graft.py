@@ -112,7 +112,8 @@ for v in body.data.vertices:
     for n in [x for x in cw if x not in BODY and x != "Neck"]:
         cw["Neck"] = cw.get("Neck", 0.0) + cw.pop(n)
     ct = sum(cw.values()) or 1.0
-    mix = {n: w / tot * (1 - g_) for n, w in old.items() if n not in BODY}
+    # (2026-12-03) the forge's soft Belly joint keeps its whole share (the Creator body has no belly joint)
+    mix = {n: w / tot * (1.0 if n == "Belly" else 1 - g_) for n, w in old.items() if n not in BODY}
     for n, w in cw.items(): mix[n] = mix.get(n, 0.0) + g_ * w / ct
     top = sorted(mix.items(), key=lambda kv: -kv[1])[:4]
     top = [(n, w) for n, w in top if w >= 0.004]; s2 = sum(w for _, w in top) or 1.0

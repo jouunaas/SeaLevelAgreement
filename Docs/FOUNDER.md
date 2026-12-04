@@ -56,9 +56,11 @@ to the lower head (`FounderActor.FitHead`, sent as `_HeadOcc` by `PushLook`). `G
 per kind of material and is shared with the Character Creator. The AO is the founder's own bake in
 `forge_founder.py` (`ao`, `smooth_ao`). See HANDOFF, "The founder's look".
 
-**Rig.** 34 joints (`Founder.rig.json`), Generic, no Animator. `FounderActor` poses every joint in code each frame,
+**Rig.** 36 joints (`Founder.rig.json`; `Mic` and `Belly` added 2026-12-03 for the springs), Generic, no Animator.
+`FounderActor` poses every joint in code each frame,
 parents first, each rotation expressed in a named frame (arms in the chest's, legs in the hips', face in the head's),
-then sets blend shapes (11: mouth open, smile/frown/stretch per side, funnel, press, upper lip up, tongue out). Every
+then sets blend shapes (17: mouth open, smile/frown/stretch per side, funnel, press, upper lip up, tongue out, and
+since 2026-12-03 brow inner up / outer up / down per side). Every
 vertex has at most four bones (what Unity skins with), so the game deforms exactly like Blender.
 
 **What the forge repaired on the owner's mesh** (the source file is never written; these happen to the copy):
@@ -199,7 +201,7 @@ steps, but the forge was tuned on this mesh (its part names, the mouth opening, 
    forge overwrites `Founder.blend`).
 2. Edit it in Blender: sculpt the body (`FounderBody`; move the shape keys with it), paint weights, adjust the 11
    shape keys, change a material's colour, nudge a joint of the `Founder` armature. Keep the object, bone and shape
-   names: the game poses those 34 joints and drives those 11 shapes by name. Save.
+   names: the game poses those 36 joints and drives those 17 shapes by name. Save.
 3. `"$BLENDER" --factory-startup -b --python-exit-code 1 -P Tools/CharacterForge/export_founder.py --
    ArtSource/Blender/Founder_Edit.blend` (add `--out <file.fbx>` for a dry run that leaves `Assets` alone, `--ao` to
    bake the vertex AO again after a sculpt). It trims every vertex to four bones (Unity's limit), rewrites the
@@ -217,6 +219,12 @@ eye needs the forge.
 MokkiWeekend's interactive Character Creator (`MokkiWeekend\CharacterWork\Creator`: the Cast Workshop's steps for
 parts, eyes, face points, rig, neutral face, faces, weights, shape and paint, by hand or by an agent through
 `creator.sh`) was **not** brought over; only its jaw, weighting and export ideas were.
+
+## The look's extras (2026-12-03, the premium pass)
+
+Iris detail, the lids' shadow on the eyes, catchlights, a lash line, cheeks, the lips' inside, cloth relief, a
+coat on the plastics, hats on `SLA/Character` and relaxed idle arms. Each has a strength in `FounderLook` (or
+`FounderActor.ArmRelax`), and 0 gives the look before. Details: HANDOFF, "Step 4: the premium pass".
 
 ## Not verified, and known defects
 
@@ -238,9 +246,8 @@ Not verified (each needs a person, a second PC or Steam, which automated runs mu
 
 Known defects and limits:
 
-- **A small dent at one mouth corner** (the founder's left). The source mesh has a creased corner there, and closing its
-  open mouth pulls the crease in; it shows in close-ups, not at play distance. A fix would weld the corner more
-  carefully in `close_mouth`.
+- (Fixed 2026-12-03: the dent at the founder's left mouth corner. `corner_relax` in `close_mouth` lifts the pit from
+  3.25 mm to 0.80 mm below its neighbours.)
 - **The title screen's name field does not show in batch captures** (IMGUI text fields are not replayed by
   `HudRecorder`); it does show in a normal window.
 - **Steam auth is host-side only**: a guest cannot check the host's own identity (the host is trusted, as for
